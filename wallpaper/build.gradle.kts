@@ -8,11 +8,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.aarso.hyle.worlds"
+    namespace = "com.asystemofcells.hyle.worlds"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.aarso.hyle.worlds"
+        applicationId = "com.asystemofcells.hyle.worlds"
         minSdk = 31
         targetSdk = 36
         versionCode = 1

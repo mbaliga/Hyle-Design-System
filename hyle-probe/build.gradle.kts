@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "dev.aarso.hyleprobe"
+    namespace = "com.asystemofcells.hyleprobe"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.aarso.hyleprobe"
+        applicationId = "com.asystemofcells.hyleprobe"
         minSdk = 31
         targetSdk = 36
         versionCode = 1

@@ -16,7 +16,7 @@ material. A single set of design tokens is the source of truth and compiles to
 tokens/*.json   ──►  scripts/build-tokens.js (Style Dictionary)  ──►  every platform
 (W3C DTCG)
    │
-   ├─► Android   hyle/src/main/java/dev/aarso/hyle/tokens/HyleTokens.kt   (Kotlin, Argb)
+   ├─► Android   hyle/src/main/java/com/asystemofcells/hyle/tokens/HyleTokens.kt   (Kotlin, Argb)
    │             hyle/src/main/res/values/hyle_tokens_*.xml               (colors / dimens)
    ├─► Web       build/web/tokens.css · _tokens.scss · tokens.js
    └─► iOS       build/ios/Tokens.swift
@@ -24,7 +24,7 @@ tokens/*.json   ──►  scripts/build-tokens.js (Style Dictionary)  ──►
 
 ### Android side — `:hyle` (the native render contract)
 
-The publishable Kotlin library (`dev.aarso:hyle:0.1.0`): the hand-authored
+The publishable Kotlin library (`com.asystemofcells:hyle:0.1.0`): the hand-authored
 contract — `Finish` (Reflective / Radiant), `Pulse` ("heartbeat, not weather"),
 `RadiantHues` — **plus** the generated `HyleTokens` object compiled from the
 shared token source. `:hyle-probe` is the on-device render harness, and
@@ -34,7 +34,7 @@ runs the Form-World raymarcher (the procedural worlds) as an OpenGL ES 2.0
 
 ```bash
 ./gradlew :hyle:test                 # JVM token tests
-./gradlew :hyle:publishToMavenLocal  # prove it stands alone as dev.aarso:hyle:0.1.0
+./gradlew :hyle:publishToMavenLocal  # prove it stands alone as com.asystemofcells:hyle:0.1.0
 ```
 Requires an Android SDK (`local.properties` → `sdk.dir`), JDK 17.
 
@@ -42,7 +42,7 @@ Requires an Android SDK (`local.properties` → `sdk.dir`), JDK 17.
 
 > **This module is now a tombstone.** The real implementation lives in
 > [`mbaliga/Shared-Libraries-asoc`](https://github.com/mbaliga/Shared-Libraries-asoc)
-> as `dev.aarso:crash-recovery:1.5.0`. See [crash-recovery/MOVED.md](crash-recovery/MOVED.md)
+> as `com.asystemofcells:crash-recovery:1.5.0`. See [crash-recovery/MOVED.md](crash-recovery/MOVED.md)
 > for the migration steps.
 
 It was always a reliability utility rather than a design-system dependency — **zero dependency
@@ -54,9 +54,9 @@ That left those apps carrying the **entire Hyle submodule** to reach a module wi
 with Hyle. Shared-Libraries-asoc is the neutral home that removes the contradiction (**D-V**,
 superseding D-O).
 
-What remains here keeps the `dev.aarso:crash-recovery` coordinate resolvable so that composite
+What remains here keeps the `com.asystemofcells:crash-recovery` coordinate resolvable so that composite
 substitution still matches and consumers get an actionable compile error naming the new home,
-rather than an unhelpful `Could not find dev.aarso:crash-recovery`. It deliberately does **not**
+rather than an unhelpful `Could not find com.asystemofcells:crash-recovery`. It deliberately does **not**
 fail at configuration time — Gradle configures every project in an `includeBuild`, so that would
 break consumers who only use `:hyle`.
 

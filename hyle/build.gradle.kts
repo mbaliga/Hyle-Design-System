@@ -3,7 +3,7 @@
 // side* — tokens + the contract the renderer obeys.
 //
 // This IS Hyle's own repo (mbaliga/Hyle-Design-System) — the single source of truth for
-// `dev.aarso:hyle`. Consumers (Android-IDE-core, …) depend on it via git submodule +
+// `com.asystemofcells:hyle`. Consumers (Android-IDE-core, …) depend on it via git submodule +
 // Gradle `includeBuild`, so the project-level `group`/`version` below are what composite
 // builds substitute against. The `0.1.0` coordinate is permanently retired (it shipped
 // from three divergent copies before this single-sourcing); `0.2.0` was the first
@@ -27,20 +27,20 @@ plugins {
 }
 
 // Coordinate for the publishable AAR. `./gradlew :hyle:publishToMavenLocal` proves the
-// module stands alone as `dev.aarso:hyle`; `includeBuild` consumers match on the
+// module stands alone as `com.asystemofcells:hyle`; `includeBuild` consumers match on the
 // project-level `group`/`version` set below (not the publication block alone).
-val hyleGroup = "dev.aarso"
+val hyleGroup = "com.asystemofcells"
 val hyleArtifact = "hyle"
 val hyleVersion = "0.2.1"
 
 // Project coordinate — REQUIRED for Gradle composite-build (`includeBuild`) dependency
-// substitution: a consumer's `dev.aarso:hyle:<v>` is replaced by this project only when
+// substitution: a consumer's `com.asystemofcells:hyle:<v>` is replaced by this project only when
 // its `group:name` match (`name` = "hyle" from settings `include(":hyle")`).
 group = hyleGroup
 version = hyleVersion
 
 android {
-    namespace = "dev.aarso.hyle"
+    namespace = "com.asystemofcells.hyle"
     compileSdk = 36
 
     defaultConfig {

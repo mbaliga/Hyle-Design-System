@@ -27,7 +27,7 @@ field/form-world.html  ──(extracted)──►  res/raw/world_frag.glsl + wor
   including a token-derived **Hyle** preset (`HyleTokens` material + violet
   accent) and the README's Blade Runner / Gris recipes.
 
-The settings screen is Compose, themed from `dev.aarso.hyle.tokens.HyleTokens`.
+The settings screen is Compose, themed from `com.asystemofcells.hyle.tokens.HyleTokens`.
 
 ## Build & install
 
