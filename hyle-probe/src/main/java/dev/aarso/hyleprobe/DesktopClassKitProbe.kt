@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.aarso.hyle.component.HyleContextMenu
 import dev.aarso.hyle.component.HyleContextMenuItem
-import dev.aarso.hyle.component.HyleField
+import dev.aarso.hyle.cells.HyleField
 import dev.aarso.hyle.component.HyleKeycap
 import dev.aarso.hyle.component.HyleKeycapEmphasis
 import dev.aarso.hyle.component.HyleKeycapPair
@@ -75,7 +75,7 @@ fun HyleFieldProbe() {
             .padding(horizontal = PANEL_DP.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
-        Text("HyleField", color = c.textHigh, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        Text("HyleField (cells: the Aeon selector)", color = c.textHigh, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
 
         ProbeSection("Not selected") {
             HyleField(
@@ -85,7 +85,7 @@ fun HyleFieldProbe() {
                 placeholder = "https://api.example.com",
             )
         }
-        ProbeSection("Selected (focused) — tap in to see the violet tick + border") {
+        ProbeSection("Selected (focused) — tap in to see the violet ring + marker") {
             HyleField(
                 value = selectedValue,
                 onValueChange = { selectedValue = it },
@@ -100,13 +100,12 @@ fun HyleFieldProbe() {
                 mandatory = true,
             )
         }
-        ProbeSection("Error, not selected — red notched tick, no border") {
+        ProbeSection("Error, not selected — red split marker + caption") {
             HyleField(
                 value = errorValue,
                 onValueChange = { },
                 label = "Webhook URL",
-                isError = true,
-                supportingText = "Not a valid URL",
+                error = "Not a valid URL",
             )
         }
         ProbeSection("Error & mandatory — red notched tick, red border, red asterisk") {
@@ -114,9 +113,8 @@ fun HyleFieldProbe() {
                 value = errorValue,
                 onValueChange = { errorValue = it },
                 label = "Model endpoint",
-                isError = true,
                 mandatory = true,
-                supportingText = "Required",
+                error = "Required",
             )
         }
         ProbeSection("Disabled — ghosted grey tick, ghosted text") {
@@ -133,9 +131,6 @@ fun HyleFieldProbe() {
                 onValueChange = { multilineValue = it },
                 label = "Notes",
                 singleLine = false,
-                minLines = 3,
-                maxLines = 5,
-                supportingText = "Up to 5 lines",
             )
         }
     }

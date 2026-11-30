@@ -140,10 +140,11 @@ class HyleKitRenderTest {
                     HyleField(
                         value = spec.text,
                         onValueChange = {},
+                        label = "",
                         modifier = Modifier.fillMaxWidth().focusRequester(requester),
                         mandatory = spec.mandatory,
                         enabled = spec.enabled,
-                        isError = spec.isError,
+                        error = if (spec.isError) "Error" else null,
                     )
                 }
             }

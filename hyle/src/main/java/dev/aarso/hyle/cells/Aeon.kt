@@ -89,7 +89,7 @@ import kotlin.math.sin
 
 /** Shared height for every field-like Aeon control (inputs AND dropdowns), so they
  *  line up. Matches the 32px design box. */
-private val FIELD_MIN_HEIGHT = 32.dp
+private val FIELD_MIN_HEIGHT = dev.aarso.hyle.component.HyleControlHeight
 
 /** The Aeon selector silhouette now lives in CellGeometry.kt, transcribed exactly
  *  from the owner's export rather than approximated by a radius/slant formula. */
