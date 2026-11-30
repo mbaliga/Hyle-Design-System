@@ -67,7 +67,7 @@ enum class HyleModePickerGlyph { LIST, CARD }
 /**
  * Pure layout decisions behind [HyleModePicker], kept free of Compose/Android so they're
  * JVM-testable on their own — the repo's "render is owner-verified on device, the decision
- * logic behind it is unit-tested" convention (see e.g. `HyleFileTabLayout`, `resolveHyleFieldState`).
+ * logic behind it is unit-tested" convention (see e.g. `HyleFileTabLayout`).
  */
 object HyleModePickerLayout {
     /** Below this width two cards no longer fit side by side with a readable two-line
