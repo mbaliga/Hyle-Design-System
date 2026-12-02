@@ -169,10 +169,8 @@ fun <T> HyleTabStrip(
 
     if (orientation == HyleStripOrientation.VERTICAL) {
         BoxWithConstraints(modifier) {
-            val pinned = (if (items.size > 0) HyleTabMetrics.OVERFLOW_BUTTON_DP else 0) +
-                (if (trailing != null) HyleTabMetrics.MIN_TOUCH_DP else 0)
-            val fit = rowsThatFit(maxHeight.value, HyleTabMetrics.RAIL_ITEM_DP.toFloat(), pinned.toFloat())
-            Strip(effectiveMaxVisible(minOf(maxVisible, fit.coerceAtLeast(1)), fontScale))
+            val fit = railRowsFit(maxHeight.value, items.isNotEmpty(), trailing != null)
+            Strip(effectiveMaxVisible(minOf(maxVisible, fit), fontScale))
         }
     } else {
         androidx.compose.foundation.layout.Box(modifier) { Strip(effectiveMaxVisible(maxVisible, fontScale)) }

@@ -48,4 +48,10 @@ class HyleTabStripLogicTest {
     @Test fun `marker priority helper still picks active over bell over new`() {
         assertEquals("ACTIVE", pickMarker(listOf(1 to "NEW", 3 to "ACTIVE", 2 to "BELL")))
     }
+    @Test fun `rail pinned height and fit`() {
+        assertEquals(0, railPinnedDp(false, false)); assertEquals(48, railPinnedDp(true, false))
+        assertEquals(48, railPinnedDp(false, true)); assertEquals(96, railPinnedDp(true, true))
+        assertEquals(5, railRowsFit(412f, true, true)) // (412-96)/54 = 5.85, whole rows only
+        assertEquals(1, railRowsFit(60f, true, true)) // never zero: the active tab must show
+    }
 }

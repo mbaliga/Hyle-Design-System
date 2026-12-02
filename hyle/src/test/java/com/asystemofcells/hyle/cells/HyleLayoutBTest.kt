@@ -126,4 +126,11 @@ class HyleLayoutBTest {
         assertEquals(false to true, segmentSlants(0, 2))
         assertEquals(true to false, segmentSlants(1, 2))
     }
+    @Test fun `segmented toggle height keeps shipped default and floors explicit values at 48`() {
+        assertEquals(36.dp, segmentedToggleHeight(36.dp))
+        assertEquals(48.dp, segmentedToggleHeight(40.dp))
+        assertEquals(48.dp, segmentedToggleHeight(0.dp))
+        assertEquals(48.dp, segmentedToggleHeight(48.dp))
+        assertEquals(56.dp, segmentedToggleHeight(56.dp))
+    }
 }

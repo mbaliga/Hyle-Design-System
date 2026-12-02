@@ -57,4 +57,5 @@ class HyleChoiceCardTest {
         assertFalse(cardToneNeedsWord(HyleCardTone.DEFAULT))
         assertTrue(HyleCardTone.values().filter { it != HyleCardTone.DEFAULT }.all { cardToneNeedsWord(it) })
     }
+    @Test fun `choice card min height honours the 48 dp touch rule`() { assertTrue(CHOICE_CARD_MIN_HEIGHT_DP >= 48) }
 }

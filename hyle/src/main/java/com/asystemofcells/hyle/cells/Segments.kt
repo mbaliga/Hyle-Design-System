@@ -447,7 +447,7 @@ fun HyleSegmentedToggle(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     /** W2b: cell height; default is the shipped 36 dp (designs ask 48). */
-    height: Dp = 36.dp,
+    height: Dp = HYLE_SEGMENTED_SHIPPED_HEIGHT,
     /** W2b: when true the selected option gets a [HyleMark.POINTER] before its label, so selection
      *  is not carried by fill and colour alone. Default false = shipped look. */
     pointerOnSelected: Boolean = false,
@@ -457,6 +457,7 @@ fun HyleSegmentedToggle(
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
     val containerShape = RoundedCornerShape(8.dp)
+    val height = segmentedToggleHeight(height)
     Row(
         modifier = modifier
             .height(height)

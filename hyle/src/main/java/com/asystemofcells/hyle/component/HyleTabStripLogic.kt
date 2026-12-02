@@ -37,6 +37,14 @@ fun rowsThatFit(heightDp: Float, itemDp: Float, pinnedDp: Float = 0f): Int {
     return ((heightDp - pinnedDp) / itemDp).toInt().coerceAtLeast(0)
 }
 
+/** Fixed height the vertical rail reserves before rows: the MORE button when there are items, plus a trailing control. */
+fun railPinnedDp(hasItems: Boolean, hasTrailing: Boolean): Int =
+    (if (hasItems) HyleTabMetrics.OVERFLOW_BUTTON_DP else 0) + (if (hasTrailing) HyleTabMetrics.MIN_TOUCH_DP else 0)
+
+/** Rail rows that fit in [heightDp] given the pinned controls; at least 1 so the active tab always shows. */
+fun railRowsFit(heightDp: Float, hasItems: Boolean, hasTrailing: Boolean): Int =
+    rowsThatFit(heightDp, HyleTabMetrics.RAIL_ITEM_DP.toFloat(), railPinnedDp(hasItems, hasTrailing).toFloat()).coerceAtLeast(1)
+
 /**
  * Where the overflow button's chevron points. Hidden only before: START. Hidden after (alone or with
  * hidden before: the button is a single control, it opens the full list): END. Nothing hidden: null.

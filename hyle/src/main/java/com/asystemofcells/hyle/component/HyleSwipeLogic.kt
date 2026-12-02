@@ -135,3 +135,10 @@ private fun thresholdPx(c: HyleSwipeSideConfig, g: HyleSwipeGeometry): Float? =
 /** Spoken name for an accessibility custom action; never relies on the swipe. */
 fun swipeActionSpoken(label: String, rowLabel: String?): String =
     if (rowLabel.isNullOrBlank()) label else "$label, $rowLabel"
+
+/**
+ * X to feed [HyleSwipeEvent.Down] for the edge-exclusion test. The touch is measured inside the
+ * content box, which is already shifted by [revealOffsetPx], while the geometry's row start is the
+ * undisplaced one; add the offset back so a revealed row is tested at its real window position.
+ */
+fun swipeDownX(localX: Float, revealOffsetPx: Float): Float = localX + revealOffsetPx

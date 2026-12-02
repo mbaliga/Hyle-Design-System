@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.HyleMark
@@ -39,7 +40,8 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
  * Path rules are the caller's [validate]; an error shows as a FAILED glyph + word + message under
  * the field and the confirm control reads as barred (strike mark) not just dimmed. IME Done commits.
  * [rejection] lets the host push a post-commit failure (name exists on disk). `kind` feeds the
- * TalkBack labels ("New file name in src/tide", "Create file Moon.kt", "Cancel new file").
+ * [rejectionNonce]: bump it with each host rejection so two equal rejections in a row both land. The field label
+ * is a stateDescription, not a contentDescription, so TalkBack still reads the typed text. `kind` feeds the TalkBack labels ("New file name in src/tide", "Create file Moon.kt", "Cancel new file").
  */
 @Composable
 fun HyleInlineNameRow(
@@ -51,9 +53,9 @@ fun HyleInlineNameRow(
     modifier: Modifier = Modifier,
     kind: String = "file",
     rejection: HyleNameError? = null,
+    rejectionNonce: Int = 0,
     density: HyleDensity = LocalHyleDensity.current,
 ) {
-    val c = LocalHyleColors.current
     var state by remember { mutableStateOf(initialNameRowState(initialName, validate)) }
     fun dispatch(e: HyleNameRowEvent) {
         val before = state.phase
@@ -64,7 +66,9 @@ fun HyleInlineNameRow(
             else -> {}
         }
     }
-    LaunchedEffect(rejection) { if (rejection != null) dispatch(HyleNameRowEvent.Rejected(rejection)) }
+    // Keyed on the nonce too: a data class compares equal, so a second identical rejection would not
+    // relaunch the effect and the row would stay COMMITTING. Hosts bump [rejectionNonce] per rejection.
+    LaunchedEffect(rejection, rejectionNonce) { if (rejection != null) dispatch(HyleNameRowEvent.Rejected(rejection)) }
     val labels = nameRowLabels(kind, parentPath, state.name)
     val canCommit = state.canCommit
 
@@ -73,7 +77,7 @@ fun HyleInlineNameRow(
             HyleField(
                 value = state.name,
                 onValueChange = { dispatch(HyleNameRowEvent.Edit(it)) },
-                modifier = Modifier.weight(1f).semantics { contentDescription = labels.field },
+                modifier = Modifier.weight(1f).semantics { stateDescription = labels.field },
                 isError = state.error != null,
                 enabled = state.phase != HyleNameRowPhase.COMMITTING,
                 minHeight = 48.dp,

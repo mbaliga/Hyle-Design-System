@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,14 +36,16 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.cells.HyleMark
+import com.asystemofcells.hyle.cells.LocalHyleReducedMotion
+import com.asystemofcells.hyle.cells.systemAnimationsOff
 import com.asystemofcells.hyle.cells.HyleMarkCanvas
 import com.asystemofcells.hyle.cells.HyleMarkSize
 import com.asystemofcells.hyle.theme.LocalHyleColors
@@ -98,7 +101,9 @@ fun HyleSwipeActionRow(
             state = HyleSwipeState()
         }
     }
-    val shown by animateFloatAsState(state.offsetPx, if (dragging) snap() else tween(120), label = "swipe")
+    val reduced = LocalHyleReducedMotion.current || systemAnimationsOff()
+    val shown by animateFloatAsState(state.offsetPx, if (dragging || reduced) snap() else tween(120), label = "swipe")
+    val shownNow by rememberUpdatedState(shown)
     val a11y = (startList.mapIndexed { i, a -> HyleSide.START to (i to a) } + endList.mapIndexed { i, a -> HyleSide.END to (i to a) })
 
     Box(
@@ -112,11 +117,11 @@ fun HyleSwipeActionRow(
             },
     ) {
         if (shown != 0f) {
-            // Underlay: only while the content is moved, hidden from TalkBack (custom actions cover it).
+            // Underlay: only while the content is moved, hidden from TalkBack via clearAndSetSemantics (custom actions cover it).
             val side = if (shown > 0f) HyleSide.START else HyleSide.END
             val list = if (side == HyleSide.START) startList else endList
             Row(
-                Modifier.matchParentSize().semantics(mergeDescendants = false) {},
+                Modifier.matchParentSize().clearAndSetSemantics {},
                 horizontalArrangement = if (side == HyleSide.START) Arrangement.Start else Arrangement.End,
             ) {
                 list.forEachIndexed { i, a ->
@@ -132,7 +137,7 @@ fun HyleSwipeActionRow(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         a.mark?.let { HyleMarkCanvas(it, tint, null, size = HyleMarkSize.MEDIUM) }
-                        Text(a.label.uppercase(), color = tint, style = MaterialTheme.typography.labelSmall, fontSize = 11.sp, maxLines = 1)
+                        Text(a.label.uppercase(), color = tint, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                     }
                 }
             }
@@ -143,7 +148,7 @@ fun HyleSwipeActionRow(
                 .pointerInput(startCfg, endCfg, geo) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        dispatch(HyleSwipeEvent.Down(down.position.x))
+                        dispatch(HyleSwipeEvent.Down(swipeDownX(down.position.x, shownNow)))
                         if (state.ignored) return@awaitEachGesture
                         var total = 0f
                         val slop = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->

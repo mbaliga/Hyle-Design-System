@@ -45,4 +45,14 @@ class HyleNameRowLogicTest {
         assertEquals("New file name in src/tide", l.field); assertEquals("Create file Moon.kt", l.confirm); assertEquals("Cancel new file", l.cancel)
         assertEquals("Create folder", nameRowLabels("folder", "", " ").confirm); assertEquals("New folder name", nameRowLabels("folder", "", "").field)
     }
+    @Test fun `two equal rejections in a row both land`() {
+        val err = HyleNameError("NAME EXISTS ON DISK")
+        var s = reduce(initialNameRowState("", validate), HyleNameRowEvent.Edit("Moon.kt"))
+        s = reduce(s, HyleNameRowEvent.Commit); assertEquals(HyleNameRowPhase.COMMITTING, s.phase)
+        s = reduce(s, HyleNameRowEvent.Rejected(err)); assertEquals(HyleNameRowPhase.ERROR, s.phase)
+        s = reduce(s, HyleNameRowEvent.Edit("Moon2.kt")); s = reduce(s, HyleNameRowEvent.Commit)
+        assertEquals(HyleNameRowPhase.COMMITTING, s.phase)
+        s = reduce(s, HyleNameRowEvent.Rejected(HyleNameError("NAME EXISTS ON DISK")))
+        assertEquals(HyleNameRowPhase.ERROR, s.phase); assertEquals(err, s.error)
+    }
 }

@@ -70,4 +70,9 @@ class HyleSwipeLogicTest {
         assertTrue(run(HyleSwipeEvent.Down(40f), g = g).ignored)
     }
     @Test fun `spoken action`() { assertEquals("Rename, Station.kt", swipeActionSpoken("Rename", "Station.kt")); assertEquals("Rename", swipeActionSpoken("Rename", null)) }
+    @Test fun `down x adds the reveal offset back`() {
+        assertEquals(100f, swipeDownX(100f, 0f), 0f)
+        assertEquals(28f, swipeDownX(100f, -72f), 0f)
+        assertEquals(172f, swipeDownX(100f, 72f), 0f)
+    }
 }

@@ -26,3 +26,16 @@ fun slashSeamRun(height: Float, slope: Float): Float = height * slope
  */
 fun segmentSlants(index: Int, count: Int): Pair<Boolean, Boolean> =
     (index > 0) to (index < count - 1)
+
+/** Shipped [HyleSegmentedToggle] height; kept as the default so existing callers look unchanged. */
+val HYLE_SEGMENTED_SHIPPED_HEIGHT: Dp = 36.dp
+
+/** Touch floor for an explicitly requested toggle height (owner's 48 dp rule). */
+val HYLE_SEGMENTED_MIN_HEIGHT: Dp = 48.dp
+
+/**
+ * Height to apply. The shipped 36 dp default passes through untouched (no visual break); any other
+ * requested height is raised to 48 dp, never below.
+ */
+fun segmentedToggleHeight(requested: Dp): Dp =
+    if (requested == HYLE_SEGMENTED_SHIPPED_HEIGHT || requested >= HYLE_SEGMENTED_MIN_HEIGHT) requested else HYLE_SEGMENTED_MIN_HEIGHT

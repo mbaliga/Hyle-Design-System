@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased (desktop-parity wave W3c: fixes from the W3 review)
+
+No API breaks; all additions have defaults. Code-complete and JVM-tested; gesture, TalkBack and
+reduced-motion behaviour are NEEDS-DEVICE-VALIDATION.
+
+- `HyleInlineNameRow`: new `rejectionNonce: Int = 0`. The rejection effect is keyed on (rejection,
+  nonce) so two equal rejections in a row no longer leave the row stuck COMMITTING; hosts bump the
+  nonce per rejection. The field label is now a `stateDescription` so TalkBack still reads the typed
+  text. Unused `val c` removed.
+- `HyleSwipeActionRow`: underlay hidden from TalkBack with `clearAndSetSemantics`; action label uses
+  the type scale (no `11.sp`); edge-exclusion x adds the reveal offset (`swipeDownX`); snaps instead of
+  tweening under reduced motion (`LocalHyleReducedMotion` or system animations off).
+- `HyleTabStrip`: rail pinned-height arithmetic extracted to pure `railPinnedDp` / `railRowsFit`.
+- `HyleSegmentedToggle`: pure `segmentedToggleHeight`: an explicit height below 48 dp is raised to 48.
+  The shipped 36 dp default passes through unchanged (deviation: flipping it would change every
+  existing caller's look; revisit at the next version bump).
+- Tests: choice-card min height >= 48 pinned; reducer test for repeated equal rejections.
+- Not done: optional adjustable semantics on `HyleStepper` (its two buttons already expose
+  increase/decrease; adding a duplicate path was not judged cheap or clearly better).
+
 ## Unreleased (desktop-parity wave W3a: tab strip and rail, swipe action row, inline name row)
 
 Version still NOT bumped. Additive. Code-complete and JVM-tested (pure logic: 34 new tests); no
