@@ -32,6 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
@@ -59,6 +63,14 @@ data class HyleTreeItem(
     val iconKind: HyleTreeIconKind = HyleTreeIconKind.FILE,
     val hasChildren: Boolean = false,
     val children: List<HyleTreeItem> = emptyList(),
+    /** W2b: styled label (e.g. a filter-match underline). When non-null it is drawn instead of [label];
+     *  [label] stays the plain-text source of truth (keys, spoken text). */
+    val labelAnnotated: AnnotatedString? = null,
+    /** W2b: de-emphasised row (e.g. ignored file). Drawn with the disabled text role AND spoken
+     *  as "dimmed", so the state is never only a colour. */
+    val dimmed: Boolean = false,
+    /** W2b: caller-supplied state word spoken after the label (e.g. "added, staged"). */
+    val spokenState: String? = null,
 )
 
 /** One flattened, renderable row: everything [HyleTree] needs to lay it out, with no tree
@@ -72,6 +84,9 @@ data class HyleTreeRow(
     val depth: Int,
     val hasChildren: Boolean,
     val expanded: Boolean,
+    val labelAnnotated: AnnotatedString? = null,
+    val dimmed: Boolean = false,
+    val spokenState: String? = null,
 )
 
 /**
@@ -99,6 +114,9 @@ fun flattenHyleTree(roots: List<HyleTreeItem>, expandedIds: Set<String>): List<H
                 depth = depth,
                 hasChildren = item.hasChildren,
                 expanded = expanded,
+                labelAnnotated = item.labelAnnotated,
+                dimmed = item.dimmed,
+                spokenState = item.spokenState,
             )
             if (expanded) visit(item.children, depth + 1)
         }
@@ -108,6 +126,38 @@ fun flattenHyleTree(roots: List<HyleTreeItem>, expandedIds: Set<String>): List<H
 }
 
 private val ROW_HEIGHT = 44.dp
+
+/** The shipped row height, kept as the default so existing call sites do not move. */
+internal val HYLE_TREE_LEGACY_ROW_HEIGHT: Dp = ROW_HEIGHT
+
+/**
+ * W2b: tree row height. [density] null (the default of [HyleTree]) keeps the shipped 44 dp so
+ * existing call sites are unchanged; a non-null density uses the plan's A5 table (TOUCH 48,
+ * POINTER 30). Pure, JVM-tested.
+ */
+fun hyleTreeRowHeight(density: HyleDensity?): Dp =
+    if (density == null) HYLE_TREE_LEGACY_ROW_HEIGHT else hyleRowHeight(HyleRowKind.TREE, density)
+
+/** What a tap on the row body does. */
+enum class HyleTreeBodyAction { SELECT, TOGGLE }
+
+/**
+ * W2b pure rule. With [rowTogglesFolders] false (default) the body always selects and the chevron
+ * is a separate target (shipped behaviour). With it true a row that has children toggles
+ * expansion on body tap and the chevron stops being a separate target (phone: one big target).
+ * Leaves always select.
+ */
+fun hyleTreeBodyAction(hasChildren: Boolean, rowTogglesFolders: Boolean): HyleTreeBodyAction =
+    if (hasChildren && rowTogglesFolders) HyleTreeBodyAction.TOGGLE else HyleTreeBodyAction.SELECT
+
+/** Whether the chevron is its own tap target. */
+fun hyleTreeChevronIsTarget(hasChildren: Boolean, rowTogglesFolders: Boolean): Boolean =
+    hasChildren && !rowTogglesFolders
+
+/** Spoken row text: label, optional caller state, "dimmed" when dimmed. Never colour-only. */
+fun hyleTreeSpokenLabel(row: HyleTreeRow): String =
+    listOfNotNull(row.label, row.spokenState?.takeIf { it.isNotBlank() }, if (row.dimmed) "dimmed" else null)
+        .joinToString(", ")
 private val INDENT_UNIT = 18.dp
 private val CHEVRON_SLOT = 28.dp
 private val ICON_SIZE = 18.dp
@@ -131,6 +181,12 @@ fun HyleTree(
     modifier: Modifier = Modifier,
     onLongPress: ((String) -> Unit)? = null,
     icon: @Composable (HyleTreeRow) -> Unit = { HyleTreeDefaultIcon(it.iconKind) },
+    /** W2b: null keeps the shipped 44 dp rows; set to opt into the density table. */
+    density: HyleDensity? = null,
+    /** W2b: optional slot at the row's trailing edge (git status, size, ...). */
+    trailing: (@Composable (HyleTreeRow) -> Unit)? = null,
+    /** W2b: whole folder row toggles expansion (see [hyleTreeBodyAction]). */
+    rowTogglesFolders: Boolean = false,
 ) {
     val rows = remember(roots, expandedIds) { flattenHyleTree(roots, expandedIds) }
     LazyColumn(modifier.fillMaxWidth()) {
@@ -142,6 +198,9 @@ fun HyleTree(
                 onSelect = { onSelect(row.id) },
                 onLongPress = onLongPress?.let { { it(row.id) } },
                 icon = icon,
+                rowHeight = hyleTreeRowHeight(density),
+                trailing = trailing,
+                rowTogglesFolders = rowTogglesFolders,
             )
         }
     }
@@ -155,8 +214,14 @@ private fun HyleTreeRowView(
     onSelect: () -> Unit,
     onLongPress: (() -> Unit)?,
     icon: @Composable (HyleTreeRow) -> Unit,
+    rowHeight: Dp,
+    trailing: (@Composable (HyleTreeRow) -> Unit)?,
+    rowTogglesFolders: Boolean,
 ) {
     val c = LocalHyleColors.current
+    val bodyAction = hyleTreeBodyAction(row.hasChildren, rowTogglesFolders)
+    val chevronTarget = hyleTreeChevronIsTarget(row.hasChildren, rowTogglesFolders)
+    val onBody = if (bodyAction == HyleTreeBodyAction.TOGGLE) onToggleExpand else onSelect
     val haptics = rememberHyleHaptics()
     val bodyInteraction = remember { MutableInteractionSource() }
     val pressed by bodyInteraction.collectIsPressedAsState()
@@ -172,7 +237,11 @@ private fun HyleTreeRowView(
     Box(
         Modifier
             .fillMaxWidth()
-            .height(ROW_HEIGHT)
+            .height(rowHeight)
+            .semantics(mergeDescendants = true) {
+                contentDescription = hyleTreeSpokenLabel(row)
+                if (row.hasChildren) stateDescription = if (row.expanded) "expanded" else "collapsed"
+            }
             .background(highlight)
             .drawBehind { drawIndentGuides(depth = row.depth, indentUnit = INDENT_UNIT, color = c.outline) }
             .then(
@@ -180,13 +249,13 @@ private fun HyleTreeRowView(
                     Modifier.combinedClickable(
                         interactionSource = bodyInteraction,
                         indication = null,
-                        onClick = { haptics.tap(); onSelect() },
+                        onClick = { haptics.tap(); onBody() },
                         onLongClick = { haptics.tap(); onLongPress() },
                     )
                 } else {
                     Modifier.clickable(interactionSource = bodyInteraction, indication = null) {
                         haptics.tap()
-                        onSelect()
+                        onBody()
                     }
                 },
             )
@@ -199,8 +268,8 @@ private fun HyleTreeRowView(
             // path, and here the chevron and the body are two DIFFERENT ordinary taps rather
             // than one gesture standing in for both).
             Box(
-                Modifier.width(CHEVRON_SLOT).height(ROW_HEIGHT).then(
-                    if (row.hasChildren) {
+                Modifier.width(CHEVRON_SLOT).height(rowHeight).then(
+                    if (chevronTarget) {
                         Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -222,12 +291,19 @@ private fun HyleTreeRowView(
             }
             Box(Modifier.size(ICON_SIZE), contentAlignment = Alignment.Center) { icon(row) }
             Spacer(Modifier.width(8.dp))
+            val labelColor = when {
+                row.dimmed -> c.textDisabled
+                selected -> c.textHigh
+                else -> c.textMid
+            }
             Text(
-                row.label,
-                color = if (selected) c.textHigh else c.textMid,
+                row.labelAnnotated ?: AnnotatedString(row.label),
+                color = labelColor,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
+                modifier = if (trailing != null) Modifier.weight(1f) else Modifier,
             )
+            if (trailing != null) trailing(row)
         }
     }
 }

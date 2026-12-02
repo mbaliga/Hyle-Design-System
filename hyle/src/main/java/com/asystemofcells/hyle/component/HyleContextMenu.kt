@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,9 @@ data class HyleContextMenuItem(
     val destructive: Boolean = false,
     val enabled: Boolean = true,
     val icon: (@Composable () -> Unit)? = null,
+    /** W2b: shortcut hint (e.g. "Ctrl+C"). Supplied by the caller's own shortcut map, never
+     *  hard-coded in Hyle. Drawn only when the menu's `showKeycaps` is true. */
+    val trailingKeycap: String? = null,
 )
 
 /** One row to render, plus whether a hairline separator precedes it. */
@@ -73,8 +78,25 @@ fun planHyleContextMenu(items: List<HyleContextMenuItem>): List<HyleContextMenuR
     return rows
 }
 
+/** W2b pure rule: keycaps appear only when a hardware keyboard is attached (caller decides). */
+fun shouldShowKeycaps(hwKeyboardAttached: Boolean): Boolean = hwKeyboardAttached
+
+/** The keycap text to draw for [item], or null. Blank keycaps count as none. */
+fun hyleMenuKeycapFor(item: HyleContextMenuItem, showKeycaps: Boolean): String? =
+    if (showKeycaps) item.trailingKeycap?.takeIf { it.isNotBlank() } else null
+
+/** Spoken text for a row: label, then the shortcut when it is shown. */
+fun hyleMenuSpokenLabel(item: HyleContextMenuItem, showKeycaps: Boolean): String =
+    hyleMenuKeycapFor(item, showKeycaps)?.let { "${item.label}, shortcut $it" } ?: item.label
+
+/** Shipped minimum row height, used when no density is given so existing menus do not move. */
+internal val HYLE_MENU_LEGACY_ROW_HEIGHT = 46.dp
+
+/** W2b: row min height. null density keeps the shipped 46 dp; else the A5 table (TOUCH 48, POINTER 34). */
+fun hyleMenuRowHeight(density: HyleDensity?): androidx.compose.ui.unit.Dp =
+    if (density == null) HYLE_MENU_LEGACY_ROW_HEIGHT else hyleRowHeight(HyleRowKind.MENU, density)
+
 private val MENU_SHAPE = RoundedCornerShape(14.dp)
-private val ROW_MIN_HEIGHT = 46.dp // "generous row height"
 
 /**
  * The popup itself. Positioned relative to wherever it's composed (wrap the pressed row in a
@@ -90,12 +112,14 @@ fun HyleContextMenu(
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     offset: DpOffset = DpOffset.Zero,
+    showKeycaps: Boolean = false,
+    density: HyleDensity? = null,
 ) {
     if (!expanded) return
     val c = LocalHyleColors.current
-    val density = LocalDensity.current
-    val offsetPx = remember(offset, density) {
-        with(density) { IntOffset(offset.x.roundToPx(), offset.y.roundToPx()) }
+    val pxDensity = LocalDensity.current
+    val offsetPx = remember(offset, pxDensity) {
+        with(pxDensity) { IntOffset(offset.x.roundToPx(), offset.y.roundToPx()) }
     }
     Popup(
         offset = offsetPx,
@@ -106,6 +130,8 @@ fun HyleContextMenu(
             items = items,
             onItemClick = { id -> onDismissRequest(); onItemClick(id) },
             modifier = modifier,
+            showKeycaps = showKeycaps,
+            density = density,
         )
     }
 }
@@ -120,6 +146,8 @@ fun HyleContextMenuCard(
     items: List<HyleContextMenuItem>,
     onItemClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showKeycaps: Boolean = false,
+    density: HyleDensity? = null,
 ) {
     val c = LocalHyleColors.current
     val rows = remember(items) { planHyleContextMenu(items) }
@@ -139,13 +167,13 @@ fun HyleContextMenuCard(
                     modifier = Modifier.padding(vertical = 6.dp, horizontal = 8.dp),
                 )
             }
-            HyleContextMenuRowView(row.item, onClick = { onItemClick(row.item.id) })
+            HyleContextMenuRowView(row.item, showKeycaps, hyleMenuRowHeight(density), onClick = { onItemClick(row.item.id) })
         }
     }
 }
 
 @Composable
-private fun HyleContextMenuRowView(item: HyleContextMenuItem, onClick: () -> Unit) {
+private fun HyleContextMenuRowView(item: HyleContextMenuItem, showKeycaps: Boolean, minHeight: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
     val textColor = when {
@@ -161,7 +189,8 @@ private fun HyleContextMenuRowView(item: HyleContextMenuItem, onClick: () -> Uni
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = ROW_MIN_HEIGHT)
+            .heightIn(min = minHeight)
+            .semantics(mergeDescendants = true) { contentDescription = hyleMenuSpokenLabel(item, showKeycaps) }
             .then(
                 if (item.enabled) {
                     Modifier.clickable { haptics.tap(); onClick() }
@@ -177,6 +206,21 @@ private fun HyleContextMenuRowView(item: HyleContextMenuItem, onClick: () -> Uni
                 CompositionLocalProvider(LocalContentColor provides iconColor) { item.icon.invoke() }
             }
         }
-        Text(item.label, style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 1)
+        val keycap = hyleMenuKeycapFor(item, showKeycaps)
+        if (keycap == null) {
+            Text(item.label, style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 1)
+        } else {
+            Text(item.label, style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 1, modifier = Modifier.weight(1f))
+            Text(
+                keycap,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (item.enabled) c.textMid else c.textDisabled,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .border(1.dp, c.hairline, RoundedCornerShape(5.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
     }
 }

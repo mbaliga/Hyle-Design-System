@@ -8,6 +8,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -439,26 +446,41 @@ fun HyleSegmentedToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    /** W2b: cell height; default is the shipped 36 dp (designs ask 48). */
+    height: Dp = 36.dp,
+    /** W2b: when true the selected option gets a [HyleMark.POINTER] before its label, so selection
+     *  is not carried by fill and colour alone. Default false = shipped look. */
+    pointerOnSelected: Boolean = false,
+    /** W2b: false drops the rounded container fill and hairline (the selected cell stays filled). */
+    container: Boolean = true,
 ) {
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
-    val container = RoundedCornerShape(8.dp)
+    val containerShape = RoundedCornerShape(8.dp)
     Row(
         modifier = modifier
-            .height(36.dp)
-            .clip(container)
-            .background(c.raised, container)
-            .border(1.dp, c.hairline, container),
+            .height(height)
+            .then(
+                if (container) {
+                    Modifier
+                        .clip(containerShape)
+                        .background(c.raised, containerShape)
+                        .border(1.dp, c.hairline, containerShape)
+                } else {
+                    Modifier
+                },
+            )
+            .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { i, label ->
             val isSelected = i == selected
-            val slantStart = i > 0
-            val slantEnd = i < options.lastIndex
+            val (slantStart, slantEnd) = segmentSlants(i, options.size)
             val cellShape = HyleSegmentShape(slantStart = slantStart, slantEnd = slantEnd)
             Box(
                 modifier = Modifier
-                    .height(36.dp)
+                    .height(height)
+                    .semantics(mergeDescendants = true) { role = Role.RadioButton; this.selected = isSelected }
                     .then(
                         if (isSelected) {
                             Modifier.clip(cellShape).background(c.violet, cellShape)
@@ -481,16 +503,18 @@ fun HyleSegmentedToggle(
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = when {
-                        !enabled -> c.textDisabled
-                        isSelected -> c.onViolet
-                        else -> c.textMid
-                    },
-                    maxLines = 1,
-                )
+                val labelColor = when {
+                    !enabled -> c.textDisabled
+                    isSelected -> c.onViolet
+                    else -> c.textMid
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (pointerOnSelected && isSelected) {
+                        HyleMarkCanvas(HyleMark.POINTER, labelColor, null, size = HyleMarkSize.SMALL)
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(label, style = MaterialTheme.typography.labelMedium, color = labelColor, maxLines = 1)
+                }
             }
         }
     }

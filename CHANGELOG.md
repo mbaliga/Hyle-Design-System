@@ -34,6 +34,39 @@ core). Banner and confirm take `HyleStatusSpec` / plain actions as the plan sket
 `HyleButton` has no height parameter (not added: smaller, reversible). `HyleConfirmDialog` takes a
 `layout` parameter and `visible`; the gate's tick/typed state is held inside and resets per spec.
 
+## Unreleased (desktop-parity wave W2b: layout changes to shipped components)
+
+Additive; version still NOT bumped. Every new parameter defaults so the shipped look and
+behaviour of existing call sites is unchanged (grepped Android-IDE-core: HyleContextMenu in
+LoopRoom/StageView/SettingsRoom, HyleSegmentedToggle, HyleSlashTabBar and HyleTree callers pass no
+new args). Code-complete and JVM-tested; render, tap targets, long-press, hardware-keyboard keycaps
+and TalkBack phrasing are NEEDS-DEVICE-VALIDATION.
+
+Added:
+- `HyleTree`: `density: HyleDensity?` (null = shipped 44 dp; TOUCH 48, POINTER 30 via `hyleTreeRowHeight`),
+  `trailing` slot, `rowTogglesFolders` (whole folder row toggles, chevron stops being a separate
+  target; pure `hyleTreeBodyAction`, `hyleTreeChevronIsTarget`). `HyleTreeItem`/`HyleTreeRow` gain
+  defaulted `labelAnnotated`, `dimmed`, `spokenState`; `flattenHyleTree` carries them. Row semantics:
+  spoken label (`hyleTreeSpokenLabel`: label, state, "dimmed") + expanded/collapsed state.
+- `HyleContextMenu`/`HyleContextMenuCard`: `showKeycaps`, `density: HyleDensity?` (null = shipped 46 dp;
+  TOUCH 48, POINTER 34); `HyleContextMenuItem.trailingKeycap`; pure `shouldShowKeycaps`,
+  `hyleMenuKeycapFor`, `hyleMenuSpokenLabel`, `hyleMenuRowHeight`. Keycap text comes from the caller.
+- `HyleSlashTabBar`: `showPointerOnSelected` (POINTER mark before the selected label), `height`
+  (raised to 48 dp minimum), `seamSlope` (default `HyleSeam.SLOPE`; pass `HyleSlope.SHARED` for 0.2,
+  owner Q2). Tabs now carry `Role.Tab` + selected semantics. Pure `slashBarHeight`, `slashSeamRun`.
+- `HyleSegmentedToggle`: `height` (default 36 dp), `pointerOnSelected`, `container`. Pure `segmentSlants`
+  extracted from the shipped inline logic. Group `selectableGroup`, options `Role.RadioButton` + selected.
+- `hyle-probe`: "Layout B" tab (`LayoutBProbe`).
+
+Consumers affected: none required. `HyleTreeItem`/`HyleTreeRow` are data classes, so `copy`/destructuring
+of the new trailing components only.
+
+Deviations from the plan: `showPointerOnSelected` defaults FALSE (plan said true) because this wave's
+rule is "defaults leave the current look unchanged"; callers wanting the colour-blind-safe pointer opt in
+(flip is a one-line owner decision). Tree `density` is nullable rather than defaulting to TOUCH 48 so
+the shipped 44 dp stays; same for the menu 46 dp. `rowTogglesFolders` toggles only (does not also
+select). `spokenState` on the tree item is the caller-supplied state word the plan's a11y line asks for.
+
 ## Unreleased (desktop-parity wave W1b: atoms B)
 
 Additive and source compatible; no version bump. Code-complete and JVM-tested; nothing here has
