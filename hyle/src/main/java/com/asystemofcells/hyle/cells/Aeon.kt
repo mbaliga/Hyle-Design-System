@@ -394,8 +394,8 @@ fun HyleDropdownField(
  * primary = violet fill, pressed steps down the ramp; secondary = raised fill with a hairline
  * edge. [HyleButtonStyle.FIELD] (opt-in): field-card with a leaning tick, 16dp radius, 48dp target.
  * All state resolution is the pure [resolveHyleButton]. [secondary] is superseded by [tone]
- * and only seeds its default. Disabled is DASHED + barred-circle glyph in every style (never
- * hue alone); pass [disabledReason] to replace the label with what blocks the action.
+ * and only seeds its default. Disabled is DASHED + barred-circle glyph in FIELD, or in CLASSIC only
+ * when [strongDisabled] is set (CLASSIC otherwise keeps its pre-W1b disabled look); pass [disabledReason] to replace the label with what blocks the action.
  * Render, press feel and focus ring are NEEDS-DEVICE-VALIDATION.
  */
 @Composable
@@ -409,6 +409,7 @@ fun HyleButton(
     tone: HyleButtonTone = if (secondary) HyleButtonTone.SECONDARY else HyleButtonTone.PRIMARY,
     glyph: HyleMark? = null,
     disabledReason: String? = null,
+    strongDisabled: Boolean = false,
 ) {
     val c = LocalHyleColors.current
     val roles = com.asystemofcells.hyle.theme.LocalHyleRoles.current
@@ -416,7 +417,7 @@ fun HyleButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val d = resolveHyleButton(style, tone, enabled, pressed, focused, glyph)
+    val d = resolveHyleButton(style, tone, enabled, pressed, focused, glyph, strongDisabled)
     val field = style == HyleButtonStyle.FIELD
     val shape = if (field) RoundedCornerShape(com.asystemofcells.hyle.theme.HyleRadius.CARD) else RoundedCornerShape(6.dp)
     val fill = when (d.fill) {

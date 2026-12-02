@@ -24,8 +24,12 @@ Added:
 Consumers affected: `HyleFieldColorRole` gained `WATCHED` (only `HyleButton` emits it): any
 exhaustive `when` over that enum in a consumer needs a branch. `HyleFieldDecision` gained a
 defaulted `glowRole` field (data class: `copy`/destructuring of the new last component only).
-Visible change to the default CLASSIC button: a DISABLED button now draws a dashed outline and a
-barred-circle glyph (owner accessibility rule: state never by tone alone).
+W1c correction: the default CLASSIC button's disabled look is UNCHANGED from the shipped one
+(inset fill, textDisabled label, no glyph, hairline edge only on secondary). The dashed outline,
+barred-circle glyph and textMid label apply only to `HyleButtonStyle.FIELD` or when a caller passes
+`strongDisabled = true` (new `HyleButton`/`resolveHyleButton` parameter, default false). Core
+disabled-button sites to eyeball in the device smoke (default look must be unchanged):
+`LoopPackageImportDialog.kt`, `LoopToolUi.kt` in Android-IDE-core.
 
 Deviations from the plan: `HyleSnackbarMessage` takes `mark` + `word` instead of `HyleStatusSpec`
 (W1a's type; swap when it lands); `classifyTyped`/`HyleTypedConfirmField` default `trim = true`

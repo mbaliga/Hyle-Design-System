@@ -18,14 +18,35 @@ class HyleButtonDecisionTest {
     private fun d(s: HyleButtonStyle, t: HyleButtonTone, e: Boolean, p: Boolean, f: Boolean) =
         resolveHyleButton(s, t, e, p, f)
 
-    @Test fun `matrix - disabled is always dashed with barred circle and no focus ring`() {
-        for ((st, e, pf) in all) if (!e) {
+    @Test fun `matrix - FIELD disabled is always dashed with barred circle and no focus ring`() {
+        for ((st, e, pf) in all) if (!e && st.first == HyleButtonStyle.FIELD) {
             val r = d(st.first, st.second, e, pf.first, pf.second)
             assertEquals(HyleButtonBorder.DASHED, r.borderStyle)
             assertEquals(HyleMark.UNAVAILABLE_BARRED_CIRCLE, r.glyph)
             assertEquals(HyleButtonLabelRole.MID, r.labelRole)
             assertFalse(r.focusRing)
         }
+    }
+
+    @Test fun `CLASSIC disabled keeps the pre-W1b look - inset, textDisabled, no glyph, no dash`() {
+        for (t in HyleButtonTone.values()) for (p in listOf(true, false)) for (f in listOf(true, false)) {
+            val r = d(HyleButtonStyle.CLASSIC, t, false, p, f)
+            assertEquals(if (t == HyleButtonTone.TEXT) HyleButtonFill.NONE else HyleButtonFill.INSET, r.fill)
+            assertEquals(HyleButtonLabelRole.DISABLED, r.labelRole)
+            assertNull(r.glyph); assertNull(r.tickRole); assertFalse(r.focusRing)
+            assertTrue(r.borderStyle != HyleButtonBorder.DASHED)
+        }
+        val prim = d(HyleButtonStyle.CLASSIC, HyleButtonTone.PRIMARY, false, false, false)
+        assertEquals(HyleButtonBorder.NONE, prim.borderStyle); assertNull(prim.borderLine)
+        val sec = d(HyleButtonStyle.CLASSIC, HyleButtonTone.SECONDARY, false, false, false)
+        assertEquals(HyleButtonBorder.SOLID, sec.borderStyle); assertEquals(HyleButtonLine.HAIRLINE, sec.borderLine)
+    }
+
+    @Test fun `CLASSIC disabled opts in to the strong look explicitly`() {
+        val r = resolveHyleButton(HyleButtonStyle.CLASSIC, HyleButtonTone.PRIMARY, false, false, false, null, strongDisabled = true)
+        assertEquals(HyleButtonBorder.DASHED, r.borderStyle)
+        assertEquals(HyleMark.UNAVAILABLE_BARRED_CIRCLE, r.glyph)
+        assertEquals(HyleButtonLabelRole.MID, r.labelRole)
     }
 
     @Test fun `matrix - danger never fills`() {

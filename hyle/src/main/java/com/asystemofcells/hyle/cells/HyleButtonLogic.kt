@@ -5,7 +5,7 @@ import com.asystemofcells.hyle.component.HyleFieldColorRole
 /**
  * Pure decision logic for [HyleButton] (plan B6). No Compose or Android types, so the whole
  * matrix is JVM-tested (`HyleButtonDecisionTest`). State is never hue alone: a disabled button
- * is DASHED + barred-circle glyph + a label that says why; a watched button always carries the
+ * is (FIELD, or opt-in) DASHED + barred-circle glyph + a label that says why; a watched button always carries the
  * RING glyph; a danger button is never filled.
  */
 enum class HyleButtonStyle {
@@ -39,7 +39,9 @@ data class HyleButtonDecision(
 )
 
 /**
- * One decision table for every style x tone x state. [glyph] is the caller's optional glyph
+ * One decision table for every style x tone x state. The dashed + barred-circle disabled look
+ * applies to [HyleButtonStyle.FIELD] or when [strongDisabled] is set; CLASSIC otherwise keeps its
+ * pre-W1b disabled look (W1c). [glyph] is the caller's optional glyph
  * (used only when the state does not force one).
  */
 fun resolveHyleButton(
@@ -49,9 +51,24 @@ fun resolveHyleButton(
     pressed: Boolean,
     focused: Boolean,
     glyph: HyleMark? = null,
+    strongDisabled: Boolean = false,
 ): HyleButtonDecision {
     val field = style == HyleButtonStyle.FIELD
     if (!enabled) {
+        if (!field && !strongDisabled) {
+            // CLASSIC keeps the pre-W1b shipped look: inset fill, textDisabled label, no glyph of
+            // its own, and the hairline edge only where a secondary-style edge was always drawn.
+            val edged = tone != HyleButtonTone.PRIMARY && tone != HyleButtonTone.TEXT
+            return HyleButtonDecision(
+                tickRole = null,
+                fill = if (tone == HyleButtonTone.TEXT) HyleButtonFill.NONE else HyleButtonFill.INSET,
+                borderStyle = if (edged) HyleButtonBorder.SOLID else HyleButtonBorder.NONE,
+                borderLine = if (edged) HyleButtonLine.HAIRLINE else null,
+                glyph = glyph,
+                labelRole = HyleButtonLabelRole.DISABLED,
+                focusRing = false,
+            )
+        }
         return HyleButtonDecision(
             tickRole = if (field) HyleFieldColorRole.GREY else null,
             fill = if (tone == HyleButtonTone.TEXT) HyleButtonFill.NONE else HyleButtonFill.INSET,
