@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased (desktop-parity wave W1b: atoms B)
+
+Additive and source compatible; no version bump. Code-complete and JVM-tested; nothing here has
+been looked at on a device (render, glow, press feel, focus ring, IME, snackbar placement are
+NEEDS-DEVICE-VALIDATION).
+
+Added:
+- `cells/HyleButtonLogic`: `HyleButtonStyle { CLASSIC, FIELD }`, `HyleButtonTone { PRIMARY, SECONDARY,
+  TEXT, DANGER_OUTLINE, WATCHED_OUTLINE }`, pure `resolveHyleButton(...)` -> `HyleButtonDecision`.
+  `HyleButton` gains `style`, `tone`, `glyph`, `disabledReason` (default CLASSIC, so the default
+  look is unchanged; flipping to FIELD is owner question Q4). `secondary` still works and only seeds
+  `tone`. FIELD = field card with leaning tick, 16 dp radius, 48 dp target.
+- `theme/HyleRadius.CARD` (16 dp, from `radiusXl`).
+- `component/HyleField`: `leading`, `trailing`, `minHeight` (default 52 dp), `focusGlow` (violet,
+  focused and not errored only); `HyleFieldDecision.glowRole`; `resolveHyleField(..., focusGlow)`.
+- `component/HyleTypedConfirmField`, `HyleTypedMatch`, `classifyTyped` (case-sensitive exact; typed
+  text trimmed by default, owner question Q5 safe default), status word + glyph + error state.
+- `cells/HyleSnackbar`: `HyleSnackbarHost`, `HyleSnackbarState`, `HyleSnackbarMessage`, pure
+  `reduceSnackbar`, `snackbarDurationMs` (8000 with action, 4000 without), `snackbarAnnouncement`.
+- `hyle-probe`: "Atoms B" tab (`AtomsBProbe`).
+
+Consumers affected: `HyleFieldColorRole` gained `WATCHED` (only `HyleButton` emits it): any
+exhaustive `when` over that enum in a consumer needs a branch. `HyleFieldDecision` gained a
+defaulted `glowRole` field (data class: `copy`/destructuring of the new last component only).
+Visible change to the default CLASSIC button: a DISABLED button now draws a dashed outline and a
+barred-circle glyph (owner accessibility rule: state never by tone alone).
+
+Deviations from the plan: `HyleSnackbarMessage` takes `mark` + `word` instead of `HyleStatusSpec`
+(W1a's type; swap when it lands); `classifyTyped`/`HyleTypedConfirmField` default `trim = true`
+(plan said false; task Q5 default wins); no error glow (Hyle has no danger glow kind).
+
 ## Unreleased (desktop-parity wave W0: foundations)
 
 Version is NOT bumped here (plan: 0.3.0 ships after wave W2; patch bumps otherwise). All

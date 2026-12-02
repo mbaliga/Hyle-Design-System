@@ -146,4 +146,23 @@ class HyleFieldStateTest {
         assertTrue(resolveHyleField(true, true, false, false).tickHasNotch)
         assertTrue(resolveHyleField(true, true, true, false).tickHasNotch)
     }
+
+    // ── W1b: focus glow decision ──────────────────────────────────────────────────────
+
+    @Test fun `glow only when requested, focused and not errored`() {
+        assertNull(resolveHyleField(true, false, true, false).glowRole)                       // not requested
+        assertEquals(HyleFieldColorRole.VIOLET, resolveHyleField(true, false, true, false, focusGlow = true).glowRole)
+        assertNull(resolveHyleField(true, false, false, false, focusGlow = true).glowRole)    // not focused
+        assertNull(resolveHyleField(true, true, true, false, focusGlow = true).glowRole)      // error: no glow kind
+        assertNull(resolveHyleField(false, false, true, false, focusGlow = true).glowRole)    // disabled
+    }
+
+    @Test fun `field never emits the WATCHED role`() {
+        for (e in listOf(true, false)) for (er in listOf(true, false)) for (f in listOf(true, false)) for (m in listOf(true, false)) {
+            val d = resolveHyleField(e, er, f, m, focusGlow = true)
+            assertTrue(d.tickRole != HyleFieldColorRole.WATCHED)
+            assertTrue(d.borderRole != HyleFieldColorRole.WATCHED)
+            assertTrue(d.asteriskRole != HyleFieldColorRole.WATCHED)
+        }
+    }
 }
