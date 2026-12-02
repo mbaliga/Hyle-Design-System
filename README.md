@@ -129,6 +129,16 @@ The provenance hues are aligned across platforms: `provenance.native`
 (`#C7EF9E`) matches `RadiantHues.RADIUM`, `provenance.cloud` (`#35E0FF`) matches
 `RadiantHues.COLD_CYAN`.
 
+Fractional dimensions (e.g. `font.size.micro` = 9.5) compile to a rounded `Int` AND an
+exact `...Exact: Float` constant on Kotlin (`HyleTokens.Dimension.fontSizeMicroExact`).
+
+### Desktop-parity foundations (wave W0, see `CHANGELOG.md`)
+
+`HyleSlope`, `HyleRoles` (dark from tokens, light PROPOSED), the `HyleMark` glyph set,
+`hyleGlow` / `hyleStatusPulse`, `HyleDensity`, and the pure helpers `HyleCodeTextSize`,
+`HyleGestureGuard`, `planTabWindow`, `pickMarker`. JVM-tested; look and feel are
+owner-verified on a device (the probe's Foundations tab).
+
 ### Accessibility (hard gates from the ethos)
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a

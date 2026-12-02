@@ -27,7 +27,7 @@ class HyleProbeActivity : ComponentActivity() {
         setContent {
             val tabs = listOf(
                 "Radiant glow", "Glass + sand", "Ferrofluid bead", "Lens", "Atoms",
-                "Field", "Toggle", "Keycap", "Tree", "Context menu",
+                "Field", "Toggle", "Keycap", "Tree", "Context menu", "Foundations",
             )
             val pagerState = rememberPagerState { tabs.size }
             val scope = rememberCoroutineScope()
@@ -57,6 +57,7 @@ class HyleProbeActivity : ComponentActivity() {
                         7 -> HyleKeycapProbe()
                         8 -> HyleTreeProbe()
                         9 -> HyleContextMenuProbe()
+                        10 -> FoundationsProbe()
                     }
                 }
 
