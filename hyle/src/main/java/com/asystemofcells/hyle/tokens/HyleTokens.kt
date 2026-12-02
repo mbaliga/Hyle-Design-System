@@ -89,6 +89,7 @@ object HyleTokens {
         const val sizeBorderThin: Int = 1
         const val sizeBorderThick: Int = 2
         const val fontSizeMicro: Int = 10
+        const val fontSizeMicroExact: Float = 9.5f
         const val fontSizeLabel: Int = 11
         const val fontSizeXs: Int = 12
         const val fontSizeSm: Int = 14

@@ -101,7 +101,14 @@ StyleDictionary.registerFormat({
       .map((t) => `        const val ${t.name}: Argb = 0x${t.$value.replace('#', '').toUpperCase()}L`);
     const dims = dictionary.allTokens
       .filter((t) => t.$type === 'dimension')
-      .map((t) => `        const val ${t.name}: Int = ${t.$value}`);
+      .flatMap((t) => {
+        const rows = [`        const val ${t.name}: Int = ${t.$value}`];
+        // The Int above is rounded (9.5 -> 10). When the source value is fractional, also emit
+        // the exact value as a Float so nothing has to guess (e.g. fontSizeMicroExact = 9.5f).
+        const exact = parseFloat(t.original.$value);
+        if (!Number.isInteger(exact)) rows.push(`        const val ${t.name}Exact: Float = ${exact}f`);
+        return rows;
+      });
     const durations = dictionary.allTokens
       .filter((t) => t.$type === 'duration')
       .map((t) => `        const val ${t.name}: Int = ${t.$value}`);
