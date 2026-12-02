@@ -147,6 +147,14 @@ owner-verified on a device (the probe's Foundations tab).
 Every state keeps a glyph AND a word. JVM-tested logic; gestures, key repeat, haptics,
 TalkBack phrasing and render are owner-verified (probe tab "Atoms A").
 
+### Desktop-parity layout A (wave W2a, see `CHANGELOG.md`)
+
+`HyleConfirmDialog` + `planHyleConfirm` (safe first and focused, risky last and outlined, tick or
+typed gate), `HyleBanner` (persistent notice, up to three actions, ERROR is assertive),
+`HyleChoiceCard` + `HyleChoiceGroup` (radio card with SELECTED / NOT AVAILABLE words) and
+`HyleCardTone` on `HyleCard`. JVM-tested logic; scrim, IME, focus restoration, Back and TalkBack
+are owner-verified (probe tab "Layout A").
+
 ### Accessibility (hard gates from the ethos)
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a

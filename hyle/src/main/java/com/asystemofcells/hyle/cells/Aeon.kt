@@ -515,24 +515,30 @@ fun HyleButton(
  * Aeon card: raised fill, hairline edge, 10dp corners — the box register for grouped content.
  * Optionally clickable/selectable (e.g. a picker row) — [onClick] makes it tappable, and
  * [selected] swaps the fill to a violet-dim tint with a violet border so a selected card reads
- * distinctly without touching hue outside the violet/cyan axis.
+ * distinctly without touching hue outside the violet/cyan axis. [tone] (additive, default unchanged)
+ * changes the edge: PENDING_DASHED is a dashed accent edge, WARNING / DANGER / CLOUD recolour it; a
+ * tone never carries meaning alone, the caller adds the word (see [cardToneNeedsWord]).
  */
 @Composable
 fun HyleCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     selected: Boolean = false,
+    tone: HyleCardTone = HyleCardTone.DEFAULT,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalHyleColors.current
+    val roles = com.asystemofcells.hyle.theme.LocalHyleRoles.current
     val haptics = com.asystemofcells.hyle.cells.rememberHyleHaptics()
     val shape = RoundedCornerShape(10.dp)
+    val edge = resolveHyleCardBorder(tone, selected)
+    val edgeColour = hyleCardLineColour(edge.line, c, roles)
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (selected) c.violetDim else c.raised, shape)
-            .border(1.dp, if (selected) c.violet else c.hairline, shape)
+            .hyleCardEdge(edge, edgeColour, shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClick = { haptics.tap(); onClick() })

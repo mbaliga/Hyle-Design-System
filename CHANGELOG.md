@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased (desktop-parity wave W2a: layout A, confirm dialog, banner, choice card)
+
+Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
+here has been looked at on a device (blur scrim, IME with the typed gate, focus restoration, Back
+gesture, TalkBack phrasing, docked 32 dp actions are NEEDS-DEVICE-VALIDATION).
+
+Added (package `com.asystemofcells.hyle.cells`):
+- `HyleConfirmDialog` / `HyleConfirmContent` + pure `planHyleConfirm(spec, gateSatisfied, docked)`
+  (`HyleConfirmLogic.kt`): one anatomy. Safe answer first, filled, initial focus, Back/Esc/ground
+  maps to it; optional neutral second; risky last, outlined (DANGER_OUTLINE with a bolt glyph, or
+  WATCHED_OUTLINE with the ring), disabled with its reason until a TICK (`HyleCheckbox`) or TYPED
+  (`HyleTypedConfirmField`) gate is met. Stacked unless docked. Blank or "OK" labels and a non-risky
+  `riskyTone` fail fast. Built on `HyleFocusLens`.
+- `HyleBanner` + pure `bannerLive`, `checkBannerActions` (max 3), `bannerActionHeightDp` (48 / 32),
+  `bannerEdge`, `bannerSpoken` (`HyleBannerLogic.kt`): persistent non-modal notice, status glyph +
+  word first, ERROR announces assertively. `HyleLive` enum.
+- `HyleChoiceCard` + `HyleChoiceGroup` + pure `choiceState` (`HyleCardLogic.kt`, `HyleChoiceCard.kt`):
+  radio card, 64 dp, selected = tick-in-ring + SELECTED, unavailable = dashed + lock + NOT AVAILABLE +
+  reason (a reason is required when disabled).
+- `HyleCardTone { DEFAULT, PENDING_DASHED, WARNING, DANGER, CLOUD }` and a `tone` parameter on
+  `HyleCard` (default DEFAULT = unchanged look), pure `resolveHyleCardBorder`.
+- `hyle-probe`: "Layout A" tab (`LayoutAProbe`).
+
+Consumers affected: `HyleCard` gained `tone` BEFORE its trailing `content` lambda (callers using the
+trailing lambda or named arguments are unaffected; a caller passing `content` positionally as the
+4th argument would break, none known). New enums only; no existing exhaustive `when` changes.
+
+Deviations from the plan: `HyleSuggestionCard` is NOT a component (plan D7 body says Hyle gets only
+the dashed frame as `HyleCardTone.PENDING_DASHED`; the word and the pending/used state machine are
+core). Banner and confirm take `HyleStatusSpec` / plain actions as the plan sketches, but the docked
+32 dp action height is applied through Material's `LocalMinimumInteractiveComponentSize` because
+`HyleButton` has no height parameter (not added: smaller, reversible). `HyleConfirmDialog` takes a
+`layout` parameter and `visible`; the gate's tick/typed state is held inside and resets per spec.
+
 ## Unreleased (desktop-parity wave W1b: atoms B)
 
 Additive and source compatible; no version bump. Code-complete and JVM-tested; nothing here has
