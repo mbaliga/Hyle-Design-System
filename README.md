@@ -147,6 +147,11 @@ owner-verified on a device (the probe's Foundations tab).
 Every state keeps a glyph AND a word. JVM-tested logic; gestures, key repeat, haptics,
 TalkBack phrasing and render are owner-verified (probe tab "Atoms A").
 
+### Desktop-parity composites B (wave W3b, see `CHANGELOG.md`)
+`HyleSplitPane` / `HyleSplitDivider` / `HylePaneFrame`, `HyleMatchText`, `HyleWrapGutter`,
+`HyleStepper` / `HyleLadderStepper`. Pure logic is JVM-tested; pointer, key, glow and TalkBack behaviour
+are owner-verified (probe tab "Composites B").
+
 ### Desktop-parity layout A (wave W2a, see `CHANGELOG.md`)
 
 `HyleConfirmDialog` + `planHyleConfirm` (safe first and focused, risky last and outlined, tick or

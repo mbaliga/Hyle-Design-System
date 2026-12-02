@@ -26,6 +26,50 @@ Tab widths 98/121 are exposed in `HyleTabMetrics` but tabs share the width equal
 Confirm/cancel buttons in the name row are glyph-only 48 dp (tick, cross; barred circle when commit is off);
 the error line carries glyph and word (FAILED).
 
+## Unreleased (desktop-parity wave W3b: composites B)
+
+Version still NOT bumped. Additive. Code-complete and JVM-tested (pure logic: 53 new tests); nothing
+here has been looked at on a device. Pointer hover and resize cursor, drag feel, double-click
+equalise, hardware arrow / F6 keys, glow, the 2 px match underline, gutter row alignment at large font
+scales and TalkBack phrasing are NEEDS-DEVICE-VALIDATION (no 5120 x 1440 display here either).
+
+Added (package `com.asystemofcells.hyle.component`):
+- `HyleSplitPane` + `HyleSplitDivider` + `HylePaneFrame`, pure `HyleSplitMath.kt` (`equalise`,
+  `normaliseRatios`, `dragDivider`, `arrowResize`, `applyDividerKey`, `hitArea`, `focusCycle`,
+  `paneSizesPx`, `splitFits`, `dividerPercent`, `dividerSpoken`, `paneHeaderHeightDp`): 1..4 panes, side
+  by side or stacked; the caller owns the ratios and the focused index. Divider = 4 dp bar in a 28 dp
+  hit area (overlaid on the 8 dp gutter), drag, double-click or Enter equalises, arrows (Shift = bigger
+  step), F6 / Shift+F6 cycle focus, hover / drag lights the bar, keyboard focus shows glyph + word
+  RESIZE; TalkBack gets both neighbours' shares and Grow / Shrink / Equalise actions. `HylePaneFrame`:
+  header 48 dp touch / 40 dp docked (`HyleDensity`), focused = glyph + word (default FOCUS) + lit top edge
+  + accent ring.
+- `HyleMatchText` + pure `matchRanges`, `matchSegments`, `hyleMatchAnnotated` (`HyleMatchLogic.kt`):
+  matched characters bold + underlined + accent; plain text to TalkBack.
+- `HyleWrapGutter` + pure `continuationRows`, `wrapGutterRows`, `visualRowCount`, `gutterDigits`,
+  `gutterWidthDp`, `wrapGutterSpoken` (`HyleWrapGutterLogic.kt`): number on the first visual row of a
+  logical line, the drawn `HyleMark.WRAP_CONTINUATION` on continuation rows; the caller supplies
+  `TextLayoutResult.lineCount` per line.
+- `HyleStepper` (integer range) and `HyleLadderStepper` (fixed ladder, e.g. `HyleCodeTextSize.LADDER`) +
+  pure `stepValue`, `stepIndex`, `stepperEdges`, `stepperEdgeWord`, `stepperKeyDelta`, `stepperCellDp`
+  (`HyleStepperLogic.kt`): drawn minus / plus, 48 dp touch / 32 dp docked, dead end = dashed edge AND the
+  word MIN / MAX / FIXED, focused button = pointer glyph + LOWER / RAISE, "Raise tokens limit" spoken
+  names, Up/Down/PageUp/PageDown/Home/End on the value.
+- `hyle-probe`: "Composites B" tab (`CompositesBProbe`).
+
+Consumers affected: none (new files only; no existing signature, enum or default changed).
+
+Deviations from the plan (smaller, reversible choices):
+- Open question Q6 (FOCUS vs FOCUSED PANE) is not decided: `HylePaneFrame(focusWord = "FOCUS")` is a parameter.
+- `arrowResize` takes `totalPx` and `minPx` (the plan sketch had only `stepPx`; the clamp needs both).
+- `minSizeDp` is `minSize: Dp`; `onFocusedChange` is an optional addition so F6 can work (the focus cycle
+  is in the plan's test list but no callback was sketched).
+- Divider tooltip is a hover / focus `Popup`, not Material's TooltipBox (no new dependency, same pattern as `HyleKey`).
+- `HyleMatchText` uses the platform underline (no thickness control in `SpanStyle`) instead of the design's 2 px.
+- `HyleStepper` has no typed entry and no hold-to-repeat (the plan sketch has neither; the design's "field"
+  is a display cell here). Two functions (`HyleStepper`, `HyleLadderStepper`) instead of one overloaded
+  `HyleStepper(range | steps)`, so a call never has to guess which one it means.
+- Positions for `matchRanges` are UTF-16 indices; no code-point translation.
+
 ## Unreleased (desktop-parity wave W2a: layout A, confirm dialog, banner, choice card)
 
 Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
