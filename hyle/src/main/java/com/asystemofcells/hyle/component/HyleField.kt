@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -236,6 +237,8 @@ fun HyleField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 5,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** W3a: IME action handler (inline name row commits on Done). Default none = unchanged. */
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     /** Optional content between the tick and the text (e.g. a search glyph). Give it a 48dp target if interactive. */
     leading: (@Composable () -> Unit)? = null,
@@ -334,6 +337,7 @@ fun HyleField(
                         cursorBrush = SolidColor(c.violet),
                         visualTransformation = visualTransformation,
                         keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
                         interactionSource = interaction,
                         modifier = Modifier.fillMaxWidth(),
                     )

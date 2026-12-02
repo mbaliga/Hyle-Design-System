@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased (desktop-parity wave W3a: tab strip and rail, swipe action row, inline name row)
+
+Version still NOT bumped. Additive. Code-complete and JVM-tested (pure logic: 34 new tests); no
+gesture, slant clipping, IME or TalkBack behaviour has been seen on a device (all
+NEEDS-DEVICE-VALIDATION).
+
+Added (package `com.asystemofcells.hyle.component`):
+- `HyleTabStrip`, `HyleTabCell`, `HyleTabOverflowButton` + pure `HyleTabStripLogic.kt`
+  (`maxVisibleFor`, `effectiveMaxVisible`, `rowsThatFit`, `overflowSide`, `tabOverflowSpoken`,
+  `HyleTabMetrics` 98/121 dp, `HyleSide`, `HyleStripOrientation`). Uses `planTabWindow`; never draws a
+  cut tab; one tab at font scale >= 1.5; VERTICAL = rail. Selected tab carries the pointer glyph.
+- `HyleSwipeActionRow` + pure state machine `reduceSwipe` (`HyleSwipeLogic.kt`): max 2 actions per
+  side, 72x48, `HyleSwipeCommit.RevealOnly` / `OnThreshold(0.40)`, drags starting in the system gesture
+  strip (at least 24 dp) ignored, every action also a TalkBack custom action.
+- `HyleInlineNameRow` + pure `reduceNameRow` (`HyleNameRowLogic.kt`): editing/error/committing/cancelled,
+  error disables commit, IME Done commits, host can push `rejection`.
+- `HyleField` gained `keyboardActions` (default unchanged).
+- `hyle-probe`: "Composites A" tab.
+
+Deviations from the plan: `HyleSwipeActionRow` takes `endActions` (the plan's `actions`) plus optional
+`startActions` and per-side commit modes, because git needs stage-on-right and discard-on-left on one row.
+`HyleTabOverflow` has no `hiddenBefore/hiddenAfter` (derived from the window) and gains `noun`/`flagMarks`.
+Tab widths 98/121 are exposed in `HyleTabMetrics` but tabs share the width equally instead of fixed dp.
+Confirm/cancel buttons in the name row are glyph-only 48 dp (tick, cross; barred circle when commit is off);
+the error line carries glyph and word (FAILED).
+
 ## Unreleased (desktop-parity wave W2a: layout A, confirm dialog, banner, choice card)
 
 Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
