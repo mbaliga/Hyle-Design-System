@@ -139,6 +139,14 @@ exact `...Exact: Float` constant on Kotlin (`HyleTokens.Dimension.fontSizeMicroE
 `HyleGestureGuard`, `planTabWindow`, `pickMarker`. JVM-tested; look and feel are
 owner-verified on a device (the probe's Foundations tab).
 
+### Desktop-parity atoms A (wave W1a, see `CHANGELOG.md`)
+
+`HyleStatusLabel` + `HyleStatuses` (nine shared words) + `HyleFileChangeMark`,
+`HyleProvenanceMark` (+ `Provenance.Network`), `HyleCheckbox`, `HyleToggle` words,
+`HyleOptionToggle`, `HyleSegmentedMeter` (+ `hyleStripes`), `HyleKey` + `HyleModifierMachine`.
+Every state keeps a glyph AND a word. JVM-tested logic; gestures, key repeat, haptics,
+TalkBack phrasing and render are owner-verified (probe tab "Atoms A").
+
 ### Accessibility (hard gates from the ethos)
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a

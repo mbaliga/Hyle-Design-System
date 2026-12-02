@@ -3,22 +3,32 @@ package com.asystemofcells.hyle.component
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.tokens.HyleTokens
 
 /**
  * HyleToggle — desktop-class kit §1B (docs/design/desktop-class-kit.md). A **rounded-square**
@@ -54,15 +64,87 @@ fun resolveHyleToggleTrackRole(checked: Boolean, enabled: Boolean): HyleToggleTr
     else -> HyleToggleTrackRole.OFF
 }
 
+/**
+ * The two words a toggle can show beside its track. The word names the STATE, not the action
+ * (agent design rule): ALLOWED / ASK, STAGE / LEAVE, APPLIED / SKIPPED. [off] is also what a
+ * DISABLED toggle reads (the reason for disabling belongs in the label).
+ */
+data class HyleToggleWords(val on: String, val off: String) {
+    companion object {
+        val ON_OFF = HyleToggleWords("ON", "OFF")
+        val ALLOWED_ASK = HyleToggleWords("ALLOWED", "ASK")
+        val STAGE_LEAVE = HyleToggleWords("STAGE", "LEAVE")
+        val APPLIED_SKIPPED = HyleToggleWords("APPLIED", "SKIPPED")
+    }
+}
+
+/** The word shown for a toggle state. A disabled toggle reads its OFF word. Pure. */
+fun toggleWord(checked: Boolean, enabled: Boolean, words: HyleToggleWords = HyleToggleWords.ON_OFF): String =
+    if (checked && enabled) words.on else words.off
+
+/**
+ * [words] = null (default) keeps the toggle exactly as before: track only. With words, the state
+ * word is drawn beside the track and spoken as the state description, and the whole row (min
+ * 48 dp high) is the target, so state is read by thumb position AND word, never colour.
+ * (Plan B5 sketched a non-null default; null is the source- and look-compatible choice.)
+ */
 @Composable
 fun HyleToggle(
     checked: Boolean,
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    words: HyleToggleWords? = null,
 ) {
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    if (words == null) {
+        ToggleTrack(
+            checked, enabled,
+            modifier.then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked, enabled = enabled, role = Role.Switch, indication = null,
+                        interactionSource = interaction,
+                        onValueChange = { haptics.tap(); onCheckedChange(it) },
+                    )
+                } else Modifier,
+            ),
+        )
+        return
+    }
+    val word = toggleWord(checked, enabled, words)
+    Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked, enabled = enabled, role = Role.Switch, indication = null,
+                        interactionSource = interaction,
+                        onValueChange = { haptics.tap(); onCheckedChange(it) },
+                    )
+                } else Modifier,
+            )
+            .semantics { stateDescription = word.lowercase() },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ToggleTrack(checked, enabled, Modifier)
+        Text(
+            word,
+            color = if (enabled) c.textHigh else c.textDisabled,
+            fontSize = HyleTokens.Dimension.fontSizeLabel.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
+        )
+    }
+}
+
+@Composable
+private fun ToggleTrack(checked: Boolean, enabled: Boolean, modifier: Modifier) {
+    val c = LocalHyleColors.current
     val role = resolveHyleToggleTrackRole(checked, enabled)
     // Thumb position carries the state independently of colour (WCAG dual-channel): even
     // read in greyscale, "thumb at the trailing edge" still reads as on.
@@ -81,21 +163,7 @@ fun HyleToggle(
         modifier
             .size(width = TRACK_WIDTH, height = TRACK_HEIGHT)
             .clip(trackShape)
-            .background(trackColor, trackShape)
-            .then(
-                if (onCheckedChange != null) {
-                    Modifier.toggleable(
-                        value = checked,
-                        enabled = enabled,
-                        role = Role.Switch,
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onValueChange = { haptics.tap(); onCheckedChange(it) },
-                    )
-                } else {
-                    Modifier
-                },
-            ),
+            .background(trackColor, trackShape),
     ) {
         Box(
             Modifier

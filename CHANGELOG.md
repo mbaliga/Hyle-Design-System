@@ -31,6 +31,44 @@ Deviations from the plan: `HyleSnackbarMessage` takes `mark` + `word` instead of
 (W1a's type; swap when it lands); `classifyTyped`/`HyleTypedConfirmField` default `trim = true`
 (plan said false; task Q5 default wins); no error glow (Hyle has no danger glow kind).
 
+## Unreleased (desktop-parity wave W1a: atoms A)
+
+Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
+here has been looked at on a device. Gestures, key repeat, haptics, pulse, TalkBack phrasing and
+the light theme are NEEDS-DEVICE-VALIDATION.
+
+Added (package `com.asystemofcells.hyle`):
+- `cells/HyleStatusLabel`: `HyleStatusLabel`, `HyleStatusSpec`, `HyleStatusRole`, `HyleStatuses`
+  (the nine words shared by all five surfaces), `checkStatusTable` (reusable integrity check),
+  `formatWordDetail`, `statusSpoken`, `statusColor`; `HyleFileChangeMark` (bare glyph = working tree,
+  leaning plate = staged; MODIFIED / ADDED / DELETED / CONFLICT only).
+- `cells/HyleProvenanceMark`: `HyleProvenanceMark`, `HyleProvenanceSource`, `HyleProvenanceText`
+  (label and spoken builders). `watched` is a caller input (owner question Q10).
+- `Provenance.Network` (cold cyan, hollow ring, same as Cloud: the WORD tells them apart) and
+  `Provenance.withNetwork`.
+- `component/HyleCheckbox`: `HyleCheckbox`, `HyleCheckState`, `HyleCheckboxLogic`
+  (next, parentState, description, disabledNote).
+- `component/HyleToggle`: new optional `words: HyleToggleWords?` (default null = unchanged look),
+  `HyleToggleWords` (ON/OFF, ALLOWED/ASK, STAGE/LEAVE, APPLIED/SKIPPED), `toggleWord`.
+- `component/HyleOptionToggle`: boolean find-bar option (glyph + word, tick AND fill when on),
+  `optionToggleDescription`.
+- `cells/HyleSegmentedMeter`: `HyleSegmentedMeter`, `HyleMeterMode`, `HyleMeterLogic`
+  (`planSegments`, `meterTwin`, stripes), `Modifier.hyleStripes`.
+- `component/HyleKey` + `HyleKeyLogic`: `HyleKey`, `HyleKeyModifierState`, `HyleModifierMachine`,
+  `RepeatTimer` (injected clock), `ctrlByte`, `HyleKeyRowLogic` (`fitsInRow`, `shouldShowKeyRow`).
+- `hyle-probe`: "Atoms A" tab (`AtomsAProbe`).
+
+Consumers affected (plan Q13): `Provenance` is a sealed interface and gained `Network`, so any
+exhaustive `when` over `Provenance` needs a new branch. `Provenance.all` is deliberately UNCHANGED
+(still OnDevice, Cloud) so iteration-based code and the existing distinct-glyph invariant keep
+working. `HyleToggle` gained a trailing defaulted parameter (source compatible).
+`HyleFieldColorRole.WATCHED` and the `HyleButton` tones are NOT in this wave (W1b).
+
+Deviations from the plan, with reasons: `HyleToggle.words` defaults to null, not ON_OFF, so existing
+toggles do not change; `planSegments` groups proportionally (12 segments for 3 of 40) because the
+plan's "each = ceil(40/12)" would give 10; `HyleKeyRow` layout helper not built (not in this wave's
+list), only its pure rules; `HyleFileChangeMark` draws nothing for unsupported marks.
+
 ## Unreleased (desktop-parity wave W0: foundations)
 
 Version is NOT bumped here (plan: 0.3.0 ships after wave W2; patch bumps otherwise). All

@@ -105,8 +105,28 @@ sealed interface Provenance {
         override val finish: Finish = Finish.Radiant(hue, Pulse.WATCHED)
     }
 
+    /**
+     * From-elsewhere over the network (e.g. an SSH session): the same cold cyan and hollow ring
+     * as [Cloud]; the WORD (NETWORK vs CLOUD) is what tells them apart, so it must always be
+     * shown beside the mark. Added in wave W1a: a new case in a sealed interface, so a consumer
+     * with an exhaustive `when` over [Provenance] must add a branch (see CHANGELOG).
+     */
+    data object Network : Provenance {
+        override val hue: Argb = RadiantHues.COLD_CYAN
+        override val glyph: Glyph = Glyph.HOLLOW_RING
+        override val finish: Finish = Finish.Radiant(hue, Pulse.WATCHED)
+    }
+
     companion object {
+        /**
+         * The two original sources. [Network] is deliberately NOT in this list: it shares hue and
+         * glyph with [Cloud], so adding it would break the "any two differ by glyph" invariant that
+         * consumers iterating [all] rely on. Use [withNetwork] to include it.
+         */
         val all: List<Provenance> = listOf(OnDevice, Cloud)
+
+        /** [all] plus [Network]. */
+        val withNetwork: List<Provenance> = listOf(OnDevice, Cloud, Network)
     }
 }
 
