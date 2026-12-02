@@ -42,7 +42,7 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 @Composable
 fun AtomsBProbe() {
     val c = LocalHyleColors.current
-    val ink = Color(0xFFECE8E4)
+    val ink = com.asystemofcells.hyle.theme.LocalHyleColors.current.textHigh
     var typed by remember { mutableStateOf("") }
     var match by remember { mutableStateOf(HyleTypedMatch.EMPTY) }
     var search by remember { mutableStateOf("") }
@@ -51,7 +51,7 @@ fun AtomsBProbe() {
     var undone by remember { mutableStateOf(0) }
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF16161A)).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(com.asystemofcells.hyle.theme.LocalHyleColors.current.ink).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Atoms B (W1b)", color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

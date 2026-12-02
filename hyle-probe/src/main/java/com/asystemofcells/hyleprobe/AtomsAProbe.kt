@@ -58,8 +58,8 @@ import com.asystemofcells.hyle.theme.lightHyleRoles
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AtomsAProbe() {
-    var light by remember { mutableStateOf(false) }
-    var reduced by remember { mutableStateOf(false) }
+    val light = LocalProbeSettings.current.light
+    val reduced = LocalProbeSettings.current.reducedMotion
     val roles = if (light) lightHyleRoles() else darkHyleRoles()
     val bg = if (light) LSurface1 else Color(0xFF16161A)
     val ink = if (light) Color(0xFF1A1C1F) else Color(0xFFECE8E4)
@@ -72,8 +72,6 @@ fun AtomsAProbe() {
             Text("Atoms A (W1a)", color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text("NEEDS-DEVICE-VALIDATION: pulse, key repeat, haptics, TalkBack, light theme.", color = ink, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("THEME: " + if (light) "LIGHT (PROPOSED)" else "DARK", ink) { light = !light }
-                Chip("MOTION: " + if (reduced) "REDUCED" else "NORMAL", ink) { reduced = !reduced }
             }
 
             Section("Status labels (nine shared words)", ink)

@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased (desktop-parity W0 to W3 consolidated; wave W4: probe index, renders, docs)
+
+Plan version for the whole set: 0.3.0 (NOT bumped here; the owner ships it). This section is the
+one-page summary of the five wave entries below. Everything is additive; every new parameter defaults
+to the shipped look. Code-complete and JVM-tested; no render, glow, gesture, IME or TalkBack behaviour
+has been seen on a device (NEEDS-DEVICE-VALIDATION; checklist in `docs/CORE-ADOPTION.md`).
+
+W4 added:
+- `hyle-probe` is now a two-level index (`ProbeHome` grouped by wave, `ProbeIndex.kt`) with a shared
+  `ProbeScaffold`: theme (light values are PROPOSED), TOUCH/POINTER density, font scale 100/150/200
+  (a simulation), reduced motion, RTL, system Back to the index. The old 10-tab pager is kept as
+  "Existing (legacy)" (`LegacyProbe.kt`). Probe screens are per wave family; the index line names every
+  component on each screen.
+- `HyleWaveRenderTest` (`-Dhyle.renders=true` only, same opt-in as `HyleKitRenderTest`): 14 scenes of
+  the W1 to W3 components in dark and light, asserts compose without throwing, nonzero size and
+  semantics present; PNGs in `hyle/build/renders/wave-*`.
+- `docs/CORE-ADOPTION.md`: core file per component, default-flip candidates, naming note, device checklist.
+- README: component overview and pointer to the adoption list.
+
+Consumers affected, whole set (plan Q13): `Provenance` gained `Network` and `HyleFieldColorRole` gained
+`WATCHED` (exhaustive `when` needs a branch); `HyleCard` gained `tone` before the trailing lambda;
+`HyleTreeItem`, `HyleTreeRow`, `HyleFieldDecision` gained trailing defaulted fields (data class
+`copy` / destructuring only). No existing default was flipped: `HyleButton` stays CLASSIC (Q4),
+`HyleSeam.SLOPE` stays 0.2714 (Q2), `showPointerOnSelected` stays false, segmented height stays 36 dp.
+Dark roles follow `tokens/*.json`; light roles are PROPOSED (Q1). `PHILOSOPHY.md` is not amended (Q12;
+see `docs/PROPOSAL-status-words.md`).
+
+Deviation from the plan (W4): probe screens are one per wave family, not one file per component
+(the plan allows "component or component family"; 25-plus tiny files would add no information).
+Roles/slope/greyscale marks live on the Foundations screen. Probe screens that had their own theme
+and motion toggles now read the scaffold's.
 ## Unreleased (desktop-parity wave W3c: fixes from the W3 review)
 
 No API breaks; all additions have defaults. Code-complete and JVM-tested; gesture, TalkBack and

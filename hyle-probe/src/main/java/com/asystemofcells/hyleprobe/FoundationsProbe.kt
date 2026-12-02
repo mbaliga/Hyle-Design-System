@@ -54,9 +54,9 @@ import com.asystemofcells.hyle.theme.lightHyleRoles
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun FoundationsProbe() {
-    var light by remember { mutableStateOf(false) }
+    val light = LocalProbeSettings.current.light
     var grey by remember { mutableStateOf(false) }
-    var reduced by remember { mutableStateOf(false) }
+    val reduced = LocalProbeSettings.current.reducedMotion
     val roles = if (light) lightHyleRoles() else darkHyleRoles()
     val bg = if (light) LSurface1 else Color(0xFF16161A)
     val ink = if (light) Color(0xFF1A1C1F) else Color(0xFFECE8E4)
@@ -68,9 +68,7 @@ fun FoundationsProbe() {
             Text("NEEDS-DEVICE-VALIDATION: glow, pulse, mark legibility, light theme are owner-judged.",
                 color = ink, fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ProbeToggle("THEME: " + if (light) "LIGHT (PROPOSED)" else "DARK", ink) { light = !light }
                 ProbeToggle("GREYSCALE: " + if (grey) "ON" else "OFF", ink) { grey = !grey }
-                ProbeToggle("MOTION: " + if (reduced) "REDUCED" else "NORMAL", ink) { reduced = !reduced }
             }
 
             Text("Marks at 10 / 14 / 20 dp", color = ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

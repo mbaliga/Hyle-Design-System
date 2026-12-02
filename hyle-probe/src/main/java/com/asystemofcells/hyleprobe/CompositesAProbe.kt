@@ -39,7 +39,7 @@ import com.asystemofcells.hyle.component.HyleTabStrip
  */
 @Composable
 fun CompositesAProbe() {
-    val ink = Color(0xFFECE8E4)
+    val ink = com.asystemofcells.hyle.theme.LocalHyleColors.current.textHigh
     var active by remember { mutableStateOf(0) }
     var many by remember { mutableStateOf(4) }
     var log by remember { mutableStateOf("nothing yet") }

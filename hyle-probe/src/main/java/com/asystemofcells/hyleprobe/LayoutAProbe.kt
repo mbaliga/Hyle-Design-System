@@ -51,7 +51,7 @@ import com.asystemofcells.hyle.component.LocalHyleDensity
  */
 @Composable
 fun LayoutAProbe() {
-    val ink = Color(0xFFECE8E4)
+    val ink = com.asystemofcells.hyle.theme.LocalHyleColors.current.textHigh
     var showDialog by remember { mutableStateOf(false) }
     var last by remember { mutableStateOf("nothing yet") }
     var choice by remember { mutableStateOf(0) }
@@ -77,7 +77,7 @@ fun LayoutAProbe() {
     )
 
     Column(
-        Modifier.fillMaxSize().background(Color(0xFF16161A)).verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().background(com.asystemofcells.hyle.theme.LocalHyleColors.current.ink).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Text("Layout A (W2a)", color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)

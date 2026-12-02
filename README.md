@@ -160,6 +160,20 @@ typed gate), `HyleBanner` (persistent notice, up to three actions, ERROR is asse
 `HyleCardTone` on `HyleCard`. JVM-tested logic; scrim, IME, focus restoration, Back and TalkBack
 are owner-verified (probe tab "Layout A").
 
+### Desktop-parity component set (waves W0 to W3, summary)
+
+Added in waves W0 to W3, all additive and default-compatible (see `CHANGELOG.md` for each wave):
+foundations (`HyleSlope`, `HyleRoles`, `HyleMark`, `hyleGlow`, `HyleDensity`), atoms (`HyleStatusLabel`,
+`HyleFileChangeMark`, `HyleProvenanceMark`, `HyleCheckbox`, `HyleOptionToggle`, `HyleSegmentedMeter`,
+`HyleKey`, `HyleTypedConfirmField`, `HyleSnackbar`, `HyleButton` style/tone, `HyleField` slots), layout
+(`HyleConfirmDialog`, `HyleBanner`, `HyleChoiceCard`, `HyleCardTone`, `HyleTree` / `HyleContextMenu` /
+`HyleSlashTabBar` / `HyleSegmentedToggle` options) and composites (`HyleTabStrip`, `HyleSwipeActionRow`,
+`HyleInlineNameRow`, `HyleSplitPane`, `HyleMatchText`, `HyleWrapGutter`, `HyleStepper`). Rule for every
+state: a drawn glyph AND a word, never hue or glow alone. Light roles are PROPOSED, not adopted.
+`:hyle-probe` opens on an index grouped by wave with theme / density / font scale / reduced motion / RTL
+toggles; `-Dhyle.renders=true` also writes Robolectric PNGs. Which core file adopts what, the default
+flips awaiting owner approval and the device checklist: `docs/CORE-ADOPTION.md`.
+
 ### Accessibility (hard gates from the ethos)
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a
