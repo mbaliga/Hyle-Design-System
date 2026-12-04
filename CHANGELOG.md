@@ -1,0 +1,298 @@
+# Changelog
+
+## Unreleased (desktop-parity W0 to W3 consolidated; wave W4: probe index, renders, docs)
+
+Plan version for the whole set: 0.3.0 (NOT bumped here; the owner ships it). This section is the
+one-page summary of the five wave entries below. Everything is additive; every new parameter defaults
+to the shipped look. Code-complete and JVM-tested; no render, glow, gesture, IME or TalkBack behaviour
+has been seen on a device (NEEDS-DEVICE-VALIDATION; checklist in `docs/CORE-ADOPTION.md`).
+
+W4 added:
+- `hyle-probe` is now a two-level index (`ProbeHome` grouped by wave, `ProbeIndex.kt`) with a shared
+  `ProbeScaffold`: theme (light values are PROPOSED), TOUCH/POINTER density, font scale 100/150/200
+  (a simulation), reduced motion, RTL, system Back to the index. The old 10-tab pager is kept as
+  "Existing (legacy)" (`LegacyProbe.kt`). Probe screens are per wave family; the index line names every
+  component on each screen.
+- `HyleWaveRenderTest` (`-Dhyle.renders=true` only, same opt-in as `HyleKitRenderTest`): 14 scenes of
+  the W1 to W3 components in dark and light, asserts compose without throwing, nonzero size and
+  semantics present; PNGs in `hyle/build/renders/wave-*`.
+- `docs/CORE-ADOPTION.md`: core file per component, default-flip candidates, naming note, device checklist.
+- README: component overview and pointer to the adoption list.
+
+Consumers affected, whole set (plan Q13): `Provenance` gained `Network` and `HyleFieldColorRole` gained
+`WATCHED` (exhaustive `when` needs a branch); `HyleCard` gained `tone` before the trailing lambda;
+`HyleTreeItem`, `HyleTreeRow`, `HyleFieldDecision` gained trailing defaulted fields (data class
+`copy` / destructuring only). No existing default was flipped: `HyleButton` stays CLASSIC (Q4),
+`HyleSeam.SLOPE` stays 0.2714 (Q2), `showPointerOnSelected` stays false, segmented height stays 36 dp.
+Dark roles follow `tokens/*.json`; light roles are PROPOSED (Q1). `PHILOSOPHY.md` is not amended (Q12;
+see `docs/PROPOSAL-status-words.md`).
+
+Deviation from the plan (W4): probe screens are one per wave family, not one file per component
+(the plan allows "component or component family"; 25-plus tiny files would add no information).
+Roles/slope/greyscale marks live on the Foundations screen. Probe screens that had their own theme
+and motion toggles now read the scaffold's.
+## Unreleased (desktop-parity wave W3c: fixes from the W3 review)
+
+No API breaks; all additions have defaults. Code-complete and JVM-tested; gesture, TalkBack and
+reduced-motion behaviour are NEEDS-DEVICE-VALIDATION.
+
+- `HyleInlineNameRow`: new `rejectionNonce: Int = 0`. The rejection effect is keyed on (rejection,
+  nonce) so two equal rejections in a row no longer leave the row stuck COMMITTING; hosts bump the
+  nonce per rejection. The field label is now a `stateDescription` so TalkBack still reads the typed
+  text. Unused `val c` removed.
+- `HyleSwipeActionRow`: underlay hidden from TalkBack with `clearAndSetSemantics`; action label uses
+  the type scale (no `11.sp`); edge-exclusion x adds the reveal offset (`swipeDownX`); snaps instead of
+  tweening under reduced motion (`LocalHyleReducedMotion` or system animations off).
+- `HyleTabStrip`: rail pinned-height arithmetic extracted to pure `railPinnedDp` / `railRowsFit`.
+- `HyleSegmentedToggle`: pure `segmentedToggleHeight`: an explicit height below 48 dp is raised to 48.
+  The shipped 36 dp default passes through unchanged (deviation: flipping it would change every
+  existing caller's look; revisit at the next version bump).
+- Tests: choice-card min height >= 48 pinned; reducer test for repeated equal rejections.
+- Not done: optional adjustable semantics on `HyleStepper` (its two buttons already expose
+  increase/decrease; adding a duplicate path was not judged cheap or clearly better).
+
+## Unreleased (desktop-parity wave W3a: tab strip and rail, swipe action row, inline name row)
+
+Version still NOT bumped. Additive. Code-complete and JVM-tested (pure logic: 34 new tests); no
+gesture, slant clipping, IME or TalkBack behaviour has been seen on a device (all
+NEEDS-DEVICE-VALIDATION).
+
+Added (package `com.asystemofcells.hyle.component`):
+- `HyleTabStrip`, `HyleTabCell`, `HyleTabOverflowButton` + pure `HyleTabStripLogic.kt`
+  (`maxVisibleFor`, `effectiveMaxVisible`, `rowsThatFit`, `overflowSide`, `tabOverflowSpoken`,
+  `HyleTabMetrics` 98/121 dp, `HyleSide`, `HyleStripOrientation`). Uses `planTabWindow`; never draws a
+  cut tab; one tab at font scale >= 1.5; VERTICAL = rail. Selected tab carries the pointer glyph.
+- `HyleSwipeActionRow` + pure state machine `reduceSwipe` (`HyleSwipeLogic.kt`): max 2 actions per
+  side, 72x48, `HyleSwipeCommit.RevealOnly` / `OnThreshold(0.40)`, drags starting in the system gesture
+  strip (at least 24 dp) ignored, every action also a TalkBack custom action.
+- `HyleInlineNameRow` + pure `reduceNameRow` (`HyleNameRowLogic.kt`): editing/error/committing/cancelled,
+  error disables commit, IME Done commits, host can push `rejection`.
+- `HyleField` gained `keyboardActions` (default unchanged).
+- `hyle-probe`: "Composites A" tab.
+
+Deviations from the plan: `HyleSwipeActionRow` takes `endActions` (the plan's `actions`) plus optional
+`startActions` and per-side commit modes, because git needs stage-on-right and discard-on-left on one row.
+`HyleTabOverflow` has no `hiddenBefore/hiddenAfter` (derived from the window) and gains `noun`/`flagMarks`.
+Tab widths 98/121 are exposed in `HyleTabMetrics` but tabs share the width equally instead of fixed dp.
+Confirm/cancel buttons in the name row are glyph-only 48 dp (tick, cross; barred circle when commit is off);
+the error line carries glyph and word (FAILED).
+
+## Unreleased (desktop-parity wave W3b: composites B)
+
+Version still NOT bumped. Additive. Code-complete and JVM-tested (pure logic: 53 new tests); nothing
+here has been looked at on a device. Pointer hover and resize cursor, drag feel, double-click
+equalise, hardware arrow / F6 keys, glow, the 2 px match underline, gutter row alignment at large font
+scales and TalkBack phrasing are NEEDS-DEVICE-VALIDATION (no 5120 x 1440 display here either).
+
+Added (package `com.asystemofcells.hyle.component`):
+- `HyleSplitPane` + `HyleSplitDivider` + `HylePaneFrame`, pure `HyleSplitMath.kt` (`equalise`,
+  `normaliseRatios`, `dragDivider`, `arrowResize`, `applyDividerKey`, `hitArea`, `focusCycle`,
+  `paneSizesPx`, `splitFits`, `dividerPercent`, `dividerSpoken`, `paneHeaderHeightDp`): 1..4 panes, side
+  by side or stacked; the caller owns the ratios and the focused index. Divider = 4 dp bar in a 28 dp
+  hit area (overlaid on the 8 dp gutter), drag, double-click or Enter equalises, arrows (Shift = bigger
+  step), F6 / Shift+F6 cycle focus, hover / drag lights the bar, keyboard focus shows glyph + word
+  RESIZE; TalkBack gets both neighbours' shares and Grow / Shrink / Equalise actions. `HylePaneFrame`:
+  header 48 dp touch / 40 dp docked (`HyleDensity`), focused = glyph + word (default FOCUS) + lit top edge
+  + accent ring.
+- `HyleMatchText` + pure `matchRanges`, `matchSegments`, `hyleMatchAnnotated` (`HyleMatchLogic.kt`):
+  matched characters bold + underlined + accent; plain text to TalkBack.
+- `HyleWrapGutter` + pure `continuationRows`, `wrapGutterRows`, `visualRowCount`, `gutterDigits`,
+  `gutterWidthDp`, `wrapGutterSpoken` (`HyleWrapGutterLogic.kt`): number on the first visual row of a
+  logical line, the drawn `HyleMark.WRAP_CONTINUATION` on continuation rows; the caller supplies
+  `TextLayoutResult.lineCount` per line.
+- `HyleStepper` (integer range) and `HyleLadderStepper` (fixed ladder, e.g. `HyleCodeTextSize.LADDER`) +
+  pure `stepValue`, `stepIndex`, `stepperEdges`, `stepperEdgeWord`, `stepperKeyDelta`, `stepperCellDp`
+  (`HyleStepperLogic.kt`): drawn minus / plus, 48 dp touch / 32 dp docked, dead end = dashed edge AND the
+  word MIN / MAX / FIXED, focused button = pointer glyph + LOWER / RAISE, "Raise tokens limit" spoken
+  names, Up/Down/PageUp/PageDown/Home/End on the value.
+- `hyle-probe`: "Composites B" tab (`CompositesBProbe`).
+
+Consumers affected: none (new files only; no existing signature, enum or default changed).
+
+Deviations from the plan (smaller, reversible choices):
+- Open question Q6 (FOCUS vs FOCUSED PANE) is not decided: `HylePaneFrame(focusWord = "FOCUS")` is a parameter.
+- `arrowResize` takes `totalPx` and `minPx` (the plan sketch had only `stepPx`; the clamp needs both).
+- `minSizeDp` is `minSize: Dp`; `onFocusedChange` is an optional addition so F6 can work (the focus cycle
+  is in the plan's test list but no callback was sketched).
+- Divider tooltip is a hover / focus `Popup`, not Material's TooltipBox (no new dependency, same pattern as `HyleKey`).
+- `HyleMatchText` uses the platform underline (no thickness control in `SpanStyle`) instead of the design's 2 px.
+- `HyleStepper` has no typed entry and no hold-to-repeat (the plan sketch has neither; the design's "field"
+  is a display cell here). Two functions (`HyleStepper`, `HyleLadderStepper`) instead of one overloaded
+  `HyleStepper(range | steps)`, so a call never has to guess which one it means.
+- Positions for `matchRanges` are UTF-16 indices; no code-point translation.
+
+## Unreleased (desktop-parity wave W2a: layout A, confirm dialog, banner, choice card)
+
+Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
+here has been looked at on a device (blur scrim, IME with the typed gate, focus restoration, Back
+gesture, TalkBack phrasing, docked 32 dp actions are NEEDS-DEVICE-VALIDATION).
+
+Added (package `com.asystemofcells.hyle.cells`):
+- `HyleConfirmDialog` / `HyleConfirmContent` + pure `planHyleConfirm(spec, gateSatisfied, docked)`
+  (`HyleConfirmLogic.kt`): one anatomy. Safe answer first, filled, initial focus, Back/Esc/ground
+  maps to it; optional neutral second; risky last, outlined (DANGER_OUTLINE with a bolt glyph, or
+  WATCHED_OUTLINE with the ring), disabled with its reason until a TICK (`HyleCheckbox`) or TYPED
+  (`HyleTypedConfirmField`) gate is met. Stacked unless docked. Blank or "OK" labels and a non-risky
+  `riskyTone` fail fast. Built on `HyleFocusLens`.
+- `HyleBanner` + pure `bannerLive`, `checkBannerActions` (max 3), `bannerActionHeightDp` (48 / 32),
+  `bannerEdge`, `bannerSpoken` (`HyleBannerLogic.kt`): persistent non-modal notice, status glyph +
+  word first, ERROR announces assertively. `HyleLive` enum.
+- `HyleChoiceCard` + `HyleChoiceGroup` + pure `choiceState` (`HyleCardLogic.kt`, `HyleChoiceCard.kt`):
+  radio card, 64 dp, selected = tick-in-ring + SELECTED, unavailable = dashed + lock + NOT AVAILABLE +
+  reason (a reason is required when disabled).
+- `HyleCardTone { DEFAULT, PENDING_DASHED, WARNING, DANGER, CLOUD }` and a `tone` parameter on
+  `HyleCard` (default DEFAULT = unchanged look), pure `resolveHyleCardBorder`.
+- `hyle-probe`: "Layout A" tab (`LayoutAProbe`).
+
+Consumers affected: `HyleCard` gained `tone` BEFORE its trailing `content` lambda (callers using the
+trailing lambda or named arguments are unaffected; a caller passing `content` positionally as the
+4th argument would break, none known). New enums only; no existing exhaustive `when` changes.
+
+Deviations from the plan: `HyleSuggestionCard` is NOT a component (plan D7 body says Hyle gets only
+the dashed frame as `HyleCardTone.PENDING_DASHED`; the word and the pending/used state machine are
+core). Banner and confirm take `HyleStatusSpec` / plain actions as the plan sketches, but the docked
+32 dp action height is applied through Material's `LocalMinimumInteractiveComponentSize` because
+`HyleButton` has no height parameter (not added: smaller, reversible). `HyleConfirmDialog` takes a
+`layout` parameter and `visible`; the gate's tick/typed state is held inside and resets per spec.
+
+## Unreleased (desktop-parity wave W2b: layout changes to shipped components)
+
+Additive; version still NOT bumped. Every new parameter defaults so the shipped look and
+behaviour of existing call sites is unchanged (grepped Android-IDE-core: HyleContextMenu in
+LoopRoom/StageView/SettingsRoom, HyleSegmentedToggle, HyleSlashTabBar and HyleTree callers pass no
+new args). Code-complete and JVM-tested; render, tap targets, long-press, hardware-keyboard keycaps
+and TalkBack phrasing are NEEDS-DEVICE-VALIDATION.
+
+Added:
+- `HyleTree`: `density: HyleDensity?` (null = shipped 44 dp; TOUCH 48, POINTER 30 via `hyleTreeRowHeight`),
+  `trailing` slot, `rowTogglesFolders` (whole folder row toggles, chevron stops being a separate
+  target; pure `hyleTreeBodyAction`, `hyleTreeChevronIsTarget`). `HyleTreeItem`/`HyleTreeRow` gain
+  defaulted `labelAnnotated`, `dimmed`, `spokenState`; `flattenHyleTree` carries them. Row semantics:
+  spoken label (`hyleTreeSpokenLabel`: label, state, "dimmed") + expanded/collapsed state.
+- `HyleContextMenu`/`HyleContextMenuCard`: `showKeycaps`, `density: HyleDensity?` (null = shipped 46 dp;
+  TOUCH 48, POINTER 34); `HyleContextMenuItem.trailingKeycap`; pure `shouldShowKeycaps`,
+  `hyleMenuKeycapFor`, `hyleMenuSpokenLabel`, `hyleMenuRowHeight`. Keycap text comes from the caller.
+- `HyleSlashTabBar`: `showPointerOnSelected` (POINTER mark before the selected label), `height`
+  (raised to 48 dp minimum), `seamSlope` (default `HyleSeam.SLOPE`; pass `HyleSlope.SHARED` for 0.2,
+  owner Q2). Tabs now carry `Role.Tab` + selected semantics. Pure `slashBarHeight`, `slashSeamRun`.
+- `HyleSegmentedToggle`: `height` (default 36 dp), `pointerOnSelected`, `container`. Pure `segmentSlants`
+  extracted from the shipped inline logic. Group `selectableGroup`, options `Role.RadioButton` + selected.
+- `hyle-probe`: "Layout B" tab (`LayoutBProbe`).
+
+Consumers affected: none required. `HyleTreeItem`/`HyleTreeRow` are data classes, so `copy`/destructuring
+of the new trailing components only.
+
+Deviations from the plan: `showPointerOnSelected` defaults FALSE (plan said true) because this wave's
+rule is "defaults leave the current look unchanged"; callers wanting the colour-blind-safe pointer opt in
+(flip is a one-line owner decision). Tree `density` is nullable rather than defaulting to TOUCH 48 so
+the shipped 44 dp stays; same for the menu 46 dp. `rowTogglesFolders` toggles only (does not also
+select). `spokenState` on the tree item is the caller-supplied state word the plan's a11y line asks for.
+
+## Unreleased (desktop-parity wave W1b: atoms B)
+
+Additive and source compatible; no version bump. Code-complete and JVM-tested; nothing here has
+been looked at on a device (render, glow, press feel, focus ring, IME, snackbar placement are
+NEEDS-DEVICE-VALIDATION).
+
+Added:
+- `cells/HyleButtonLogic`: `HyleButtonStyle { CLASSIC, FIELD }`, `HyleButtonTone { PRIMARY, SECONDARY,
+  TEXT, DANGER_OUTLINE, WATCHED_OUTLINE }`, pure `resolveHyleButton(...)` -> `HyleButtonDecision`.
+  `HyleButton` gains `style`, `tone`, `glyph`, `disabledReason` (default CLASSIC, so the default
+  look is unchanged; flipping to FIELD is owner question Q4). `secondary` still works and only seeds
+  `tone`. FIELD = field card with leaning tick, 16 dp radius, 48 dp target.
+- `theme/HyleRadius.CARD` (16 dp, from `radiusXl`).
+- `component/HyleField`: `leading`, `trailing`, `minHeight` (default 52 dp), `focusGlow` (violet,
+  focused and not errored only); `HyleFieldDecision.glowRole`; `resolveHyleField(..., focusGlow)`.
+- `component/HyleTypedConfirmField`, `HyleTypedMatch`, `classifyTyped` (case-sensitive exact; typed
+  text trimmed by default, owner question Q5 safe default), status word + glyph + error state.
+- `cells/HyleSnackbar`: `HyleSnackbarHost`, `HyleSnackbarState`, `HyleSnackbarMessage`, pure
+  `reduceSnackbar`, `snackbarDurationMs` (8000 with action, 4000 without), `snackbarAnnouncement`.
+- `hyle-probe`: "Atoms B" tab (`AtomsBProbe`).
+
+Consumers affected: `HyleFieldColorRole` gained `WATCHED` (only `HyleButton` emits it): any
+exhaustive `when` over that enum in a consumer needs a branch. `HyleFieldDecision` gained a
+defaulted `glowRole` field (data class: `copy`/destructuring of the new last component only).
+W1c correction: the default CLASSIC button's disabled look is UNCHANGED from the shipped one
+(inset fill, textDisabled label, no glyph, hairline edge only on secondary). The dashed outline,
+barred-circle glyph and textMid label apply only to `HyleButtonStyle.FIELD` or when a caller passes
+`strongDisabled = true` (new `HyleButton`/`resolveHyleButton` parameter, default false). Core
+disabled-button sites to eyeball in the device smoke (default look must be unchanged):
+`LoopPackageImportDialog.kt`, `LoopToolUi.kt` in Android-IDE-core.
+
+Deviations from the plan: `HyleSnackbarMessage` takes `mark` + `word` instead of `HyleStatusSpec`
+(W1a's type; swap when it lands); `classifyTyped`/`HyleTypedConfirmField` default `trim = true`
+(plan said false; task Q5 default wins); no error glow (Hyle has no danger glow kind).
+
+## Unreleased (desktop-parity wave W1a: atoms A)
+
+Version still NOT bumped (0.3.0 ships after W2). Additive. Code-complete and JVM-tested; nothing
+here has been looked at on a device. Gestures, key repeat, haptics, pulse, TalkBack phrasing and
+the light theme are NEEDS-DEVICE-VALIDATION.
+
+Added (package `com.asystemofcells.hyle`):
+- `cells/HyleStatusLabel`: `HyleStatusLabel`, `HyleStatusSpec`, `HyleStatusRole`, `HyleStatuses`
+  (the nine words shared by all five surfaces), `checkStatusTable` (reusable integrity check),
+  `formatWordDetail`, `statusSpoken`, `statusColor`; `HyleFileChangeMark` (bare glyph = working tree,
+  leaning plate = staged; MODIFIED / ADDED / DELETED / CONFLICT only).
+- `cells/HyleProvenanceMark`: `HyleProvenanceMark`, `HyleProvenanceSource`, `HyleProvenanceText`
+  (label and spoken builders). `watched` is a caller input (owner question Q10).
+- `Provenance.Network` (cold cyan, hollow ring, same as Cloud: the WORD tells them apart) and
+  `Provenance.withNetwork`.
+- `component/HyleCheckbox`: `HyleCheckbox`, `HyleCheckState`, `HyleCheckboxLogic`
+  (next, parentState, description, disabledNote).
+- `component/HyleToggle`: new optional `words: HyleToggleWords?` (default null = unchanged look),
+  `HyleToggleWords` (ON/OFF, ALLOWED/ASK, STAGE/LEAVE, APPLIED/SKIPPED), `toggleWord`.
+- `component/HyleOptionToggle`: boolean find-bar option (glyph + word, tick AND fill when on),
+  `optionToggleDescription`.
+- `cells/HyleSegmentedMeter`: `HyleSegmentedMeter`, `HyleMeterMode`, `HyleMeterLogic`
+  (`planSegments`, `meterTwin`, stripes), `Modifier.hyleStripes`.
+- `component/HyleKey` + `HyleKeyLogic`: `HyleKey`, `HyleKeyModifierState`, `HyleModifierMachine`,
+  `RepeatTimer` (injected clock), `ctrlByte`, `HyleKeyRowLogic` (`fitsInRow`, `shouldShowKeyRow`).
+- `hyle-probe`: "Atoms A" tab (`AtomsAProbe`).
+
+Consumers affected (plan Q13): `Provenance` is a sealed interface and gained `Network`, so any
+exhaustive `when` over `Provenance` needs a new branch. `Provenance.all` is deliberately UNCHANGED
+(still OnDevice, Cloud) so iteration-based code and the existing distinct-glyph invariant keep
+working. `HyleToggle` gained a trailing defaulted parameter (source compatible).
+`HyleFieldColorRole.WATCHED` and the `HyleButton` tones are NOT in this wave (W1b).
+
+Deviations from the plan, with reasons: `HyleToggle.words` defaults to null, not ON_OFF, so existing
+toggles do not change; `planSegments` groups proportionally (12 segments for 3 of 40) because the
+plan's "each = ceil(40/12)" would give 10; `HyleKeyRow` layout helper not built (not in this wave's
+list), only its pure rules; `HyleFileChangeMark` draws nothing for unsupported marks.
+
+## Unreleased (desktop-parity wave W0: foundations)
+
+Version is NOT bumped here (plan: 0.3.0 ships after wave W2; patch bumps otherwise). All
+changes are additive. Code-complete and JVM-tested; nothing here has been looked at on a
+device. Glow, pulse, mark legibility at 10 dp and the light theme are NEEDS-DEVICE-VALIDATION.
+
+Added (package `com.asystemofcells.hyle`):
+- `theme/HyleSlope` : `HyleSlope.SHARED` (= `HyleSlant`, 0.2) for NEW geometry. `HyleSeam.SLOPE`
+  (0.2714) is NOT flipped (owner question Q2); a test pins it.
+- `theme/HyleRoles` : `HyleRoles`, `LocalHyleRoles`, `darkHyleRoles()`, `lightHyleRoles()`.
+  Dark follows `tokens/*.json`; light values are PROPOSED (clearly labelled in source) and
+  `UNSPECIFIED` where no design gives one. `Color.kt`, `HyleColors` and `HyleTokens` colours are
+  untouched. Known gap kept visible: light `cloudText` on the proposed `surface3` is 4.35:1.
+- `cells/HyleMark` : 24-entry glyph set, `drawHyleMark`, `HyleMarkCanvas` (contentDescription
+  is a required parameter, null = decorative), `HyleMarkSize`. Pure path data in `MarkShapes`
+  with a Compose-free rasteriser used by `HyleMarkTableTest` to prove distinct silhouettes.
+- `cells/HyleGlow` : `Modifier.hyleGlow(kind, radius)` (layered translucent shapes, no blur or
+  shader), `Modifier.hyleStatusPulse()` (0.72 to 1.0 over 2400 ms, static when reduced),
+  `HyleGlowSpec`, `HyleStatusPulse`, `LocalHyleReducedMotion`. `Pulse.WATCHED` is unchanged.
+- `component/HyleDensity` : `HyleDensity`, `LocalHyleDensity`, `HyleRowKind`, `hyleRowHeight`.
+  `HyleTree` / `HyleContextMenu` do not use it yet (W2). Note the shipped tree row is 44 dp, the
+  design table says 48 dp touch.
+- Pure utilities: `HyleCodeTextSize` (12/14/16/18/20 sp ladder), `HyleGestureGuard`,
+  `planTabWindow` / `HyleTabWindow`, `pickMarker`.
+- `HyleTokens.Dimension.fontSizeMicroExact: Float = 9.5f`. The existing `fontSizeMicro: Int`
+  keeps its value (10) and type so no consumer breaks. `scripts/build-tokens.js` now emits
+  an `...Exact` Float for any fractional dimension; `HyleTokensTest` compares to
+  `tokens/typography.json`.
+- `hyle-probe`: "Foundations" tab (`FoundationsProbe`).
+
+Consumers affected: none. No existing enum or sealed type gained entries in this wave (the
+`Provenance.Network` and `HyleFieldColorRole.WATCHED` additions belong to wave W1 and will be
+listed here when they land).
+
+Docs: `docs/PROPOSAL-status-words.md` (a proposal only; `PHILOSOPHY.md` is not amended).

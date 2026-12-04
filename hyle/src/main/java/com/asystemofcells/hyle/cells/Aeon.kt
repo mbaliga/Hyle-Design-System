@@ -29,6 +29,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -54,13 +55,16 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.component.resolve
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -386,8 +390,13 @@ fun HyleDropdownField(
 }
 
 /**
- * Aeon button (Buttons sheet): 6dp corners, 40dp tall. Primary = violet fill,
- * pressed steps down the ramp; secondary = raised fill with a hairline edge.
+ * Aeon button (Buttons sheet). [HyleButtonStyle.CLASSIC] (default): 6dp corners, 40dp tall;
+ * primary = violet fill, pressed steps down the ramp; secondary = raised fill with a hairline
+ * edge. [HyleButtonStyle.FIELD] (opt-in): field-card with a leaning tick, 16dp radius, 48dp target.
+ * All state resolution is the pure [resolveHyleButton]. [secondary] is superseded by [tone]
+ * and only seeds its default. Disabled is DASHED + barred-circle glyph in FIELD, or in CLASSIC only
+ * when [strongDisabled] is set (CLASSIC otherwise keeps its pre-W1b disabled look); pass [disabledReason] to replace the label with what blocks the action.
+ * Render, press feel and focus ring are NEEDS-DEVICE-VALIDATION.
  */
 @Composable
 fun HyleButton(
@@ -396,39 +405,109 @@ fun HyleButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     secondary: Boolean = false,
+    style: HyleButtonStyle = HyleButtonStyle.CLASSIC,
+    tone: HyleButtonTone = if (secondary) HyleButtonTone.SECONDARY else HyleButtonTone.PRIMARY,
+    glyph: HyleMark? = null,
+    disabledReason: String? = null,
+    strongDisabled: Boolean = false,
 ) {
     val c = LocalHyleColors.current
+    val roles = com.asystemofcells.hyle.theme.LocalHyleRoles.current
     val haptics = com.asystemofcells.hyle.cells.rememberHyleHaptics()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val shape = RoundedCornerShape(6.dp)
-    val fill = when {
-        !enabled -> c.inset
-        secondary -> if (pressed) c.inset else c.raised
-        pressed -> c.violetPressed
-        else -> c.violet
+    val focused by interaction.collectIsFocusedAsState()
+    val d = resolveHyleButton(style, tone, enabled, pressed, focused, glyph, strongDisabled)
+    val field = style == HyleButtonStyle.FIELD
+    val shape = if (field) RoundedCornerShape(com.asystemofcells.hyle.theme.HyleRadius.CARD) else RoundedCornerShape(6.dp)
+    val fill = when (d.fill) {
+        HyleButtonFill.ACCENT -> c.violet
+        HyleButtonFill.ACCENT_PRESSED -> c.violetPressed
+        HyleButtonFill.RAISED -> c.raised
+        HyleButtonFill.INSET -> c.inset
+        HyleButtonFill.NONE -> Color.Transparent
     }
-    val content = when {
-        !enabled -> c.textDisabled
-        secondary -> c.textHigh
-        else -> c.onViolet
+    val content = when (d.labelRole) {
+        HyleButtonLabelRole.ON_ACCENT -> c.onViolet
+        HyleButtonLabelRole.HIGH -> c.textHigh
+        HyleButtonLabelRole.MID -> c.textMid
+        HyleButtonLabelRole.DISABLED -> c.textDisabled
+        HyleButtonLabelRole.DANGER -> roles.dangerText
+        HyleButtonLabelRole.WATCHED -> roles.cloudText
     }
+    val line = when (d.borderLine) {
+        HyleButtonLine.HAIRLINE -> c.hairline
+        HyleButtonLine.MID -> c.textMid
+        HyleButtonLine.DANGER -> roles.dangerText
+        HyleButtonLine.WATCHED -> roles.cloudText
+        null -> Color.Transparent
+    }
+    val label = hyleButtonLabel(text, enabled, disabledReason)
+    val stateDesc = hyleButtonStateDescription(enabled, disabledReason)
+    val tickShape = remember { com.asystemofcells.hyle.component.HyleSlantedSlab(2f) }
     Box(
         modifier = modifier
+            .then(if (field) Modifier.minimumInteractiveComponentSize() else Modifier)
             .heightIn(min = 40.dp)
             .clip(shape)
             .background(fill)
-            .then(if (secondary) Modifier.border(1.dp, c.hairline, shape) else Modifier)
+            .drawBehind {
+                if (d.borderStyle != HyleButtonBorder.NONE) {
+                    val w = 1.dp.toPx()
+                    drawRoundRect(
+                        color = line,
+                        topLeft = Offset(w / 2f, w / 2f),
+                        size = Size(size.width - w, size.height - w),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (field) 16.dp.toPx() else 6.dp.toPx()),
+                        style = Stroke(
+                            width = w,
+                            pathEffect = if (d.borderStyle == HyleButtonBorder.DASHED)
+                                androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null,
+                        ),
+                    )
+                }
+                if (d.focusRing) {
+                    val w = 2.dp.toPx()
+                    drawRoundRect(
+                        color = c.violet,
+                        topLeft = Offset(w / 2f, w / 2f),
+                        size = Size(size.width - w, size.height - w),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (field) 16.dp.toPx() else 6.dp.toPx()),
+                        style = Stroke(width = w),
+                    )
+                }
+            }
+            .semantics(mergeDescendants = true) {
+                if (stateDesc != null) stateDescription = stateDesc
+            }
             .clickable(
                 enabled = enabled,
+                role = Role.Button,
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 onClick = { haptics.tap(); onClick() },
             )
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (field) 14.dp else 18.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (field && d.tickRole != null) {
+                Box(
+                    Modifier
+                        .width(5.dp)
+                        .height(22.dp)
+                        .clip(tickShape)
+                        .background(d.tickRole.resolve(c, roles)),
+                )
+                Spacer(Modifier.width(10.dp))
+            }
+            if (d.glyph != null) {
+                // Decorative: the label beside it already speaks.
+                HyleMarkCanvas(d.glyph, content, null, size = HyleMarkSize.MEDIUM)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+        }
     }
 }
 
@@ -436,24 +515,30 @@ fun HyleButton(
  * Aeon card: raised fill, hairline edge, 10dp corners — the box register for grouped content.
  * Optionally clickable/selectable (e.g. a picker row) — [onClick] makes it tappable, and
  * [selected] swaps the fill to a violet-dim tint with a violet border so a selected card reads
- * distinctly without touching hue outside the violet/cyan axis.
+ * distinctly without touching hue outside the violet/cyan axis. [tone] (additive, default unchanged)
+ * changes the edge: PENDING_DASHED is a dashed accent edge, WARNING / DANGER / CLOUD recolour it; a
+ * tone never carries meaning alone, the caller adds the word (see [cardToneNeedsWord]).
  */
 @Composable
 fun HyleCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     selected: Boolean = false,
+    tone: HyleCardTone = HyleCardTone.DEFAULT,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = LocalHyleColors.current
+    val roles = com.asystemofcells.hyle.theme.LocalHyleRoles.current
     val haptics = com.asystemofcells.hyle.cells.rememberHyleHaptics()
     val shape = RoundedCornerShape(10.dp)
+    val edge = resolveHyleCardBorder(tone, selected)
+    val edgeColour = hyleCardLineColour(edge.line, c, roles)
     Column(
         modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (selected) c.violetDim else c.raised, shape)
-            .border(1.dp, if (selected) c.violet else c.hairline, shape)
+            .hyleCardEdge(edge, edgeColour, shape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(onClick = { haptics.tap(); onClick() })

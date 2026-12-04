@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.cells.HyleGlowKind
+import com.asystemofcells.hyle.cells.hyleGlow
 import com.asystemofcells.hyle.theme.HyleColors
+import com.asystemofcells.hyle.theme.HyleRoles
 import com.asystemofcells.hyle.theme.LocalHyleColors
 
 /**
@@ -66,7 +70,11 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 
 /** The three colour channels every field-state signal (tick / border / asterisk) resolves to.
  *  Kept as roles, not raw [Color]s, so pure logic stays theme-agnostic and JVM-testable. */
-enum class HyleFieldColorRole { GREY, VIOLET, RED }
+enum class HyleFieldColorRole {
+    GREY, VIOLET, RED,
+    /** Cloud / "watched object" tick colour. Emitted only by `HyleButton` (WATCHED_OUTLINE); [HyleField] never produces it. */
+    WATCHED,
+}
 
 /** The four states the spec names verbatim. Mutually exclusive by construction: DISABLED beats
  *  ERROR beats focus — see [resolveHyleFieldState]. */
@@ -85,6 +93,9 @@ data class HyleFieldDecision(
     val asteriskRole: HyleFieldColorRole?,
     /** Disabled text renders in a ghosted (placeholder-grey) tone. */
     val textGhosted: Boolean,
+    /** Focus glow role, non-null only when `focusGlow` was requested AND the field is focused and not errored.
+     *  Glow is never the only focus signal (the border is). No error glow: Hyle has no danger glow kind. */
+    val glowRole: HyleFieldColorRole? = null,
 )
 
 /**
@@ -115,6 +126,7 @@ fun resolveHyleField(
     isError: Boolean,
     focused: Boolean,
     mandatory: Boolean,
+    focusGlow: Boolean = false,
 ): HyleFieldDecision {
     val state = resolveHyleFieldState(enabled, isError, focused)
     val tickRole = when (state) {
@@ -128,6 +140,7 @@ fun resolveHyleField(
     val asteriskVisible = mandatory
     val asteriskRole = if (asteriskVisible) tickRole else null
     val textGhosted = state == HyleFieldState.DISABLED
+    val glowRole = if (focusGlow && borderVisible && state != HyleFieldState.ERROR) HyleFieldColorRole.VIOLET else null
     return HyleFieldDecision(
         state = state,
         tickRole = tickRole,
@@ -137,11 +150,12 @@ fun resolveHyleField(
         asteriskVisible = asteriskVisible,
         asteriskRole = asteriskRole,
         textGhosted = textGhosted,
+        glowRole = glowRole,
     )
 }
 
 private val FIELD_SHAPE_RADIUS = 15.dp // spec: "generously rounded rect (~14-16dp radius)"
-private val FIELD_MIN_HEIGHT = 52.dp
+private val FIELD_MIN_HEIGHT_DEFAULT = 52.dp
 private val TICK_WIDTH = 5.dp
 private val TICK_CORNER = 2.dp
 private val TICK_HEIGHT_SINGLE = 22.dp // "slightly taller than the text line"
@@ -152,7 +166,12 @@ private fun HyleFieldColorRole.color(c: HyleColors): Color = when (this) {
     HyleFieldColorRole.GREY -> c.textMid
     HyleFieldColorRole.VIOLET -> c.violet
     HyleFieldColorRole.RED -> c.error
+    HyleFieldColorRole.WATCHED -> c.cyan
 }
+
+/** Role colour including the roles-aware WATCHED (cloud text) — used by `HyleButton`'s tick. */
+internal fun HyleFieldColorRole.resolve(c: HyleColors, roles: HyleRoles): Color =
+    if (this == HyleFieldColorRole.WATCHED) roles.cloudText else color(c)
 
 /** The slanted leading tick — [HyleSlantedSlab], the leaning-slab shape (locked slope
  *  [HyleSlant]), coloured by state. When [hasNotch] the same silhouette splits into a shorter
@@ -218,12 +237,21 @@ fun HyleField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else 5,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    /** W3a: IME action handler (inline name row commits on Done). Default none = unchanged. */
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    /** Optional content between the tick and the text (e.g. a search glyph). Give it a 48dp target if interactive. */
+    leading: (@Composable () -> Unit)? = null,
+    /** Optional content after the text, before the mandatory asterisk (e.g. a clear or match-count control). */
+    trailing: (@Composable () -> Unit)? = null,
+    minHeight: Dp = FIELD_MIN_HEIGHT_DEFAULT,
+    /** Soft violet glow while focused (never the only focus cue: the border stays). NEEDS-DEVICE-VALIDATION. */
+    focusGlow: Boolean = false,
 ) {
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val decision = resolveHyleField(enabled = enabled, isError = isError, focused = focused, mandatory = mandatory)
+    val decision = resolveHyleField(enabled = enabled, isError = isError, focused = focused, mandatory = mandatory, focusGlow = focusGlow)
     val shape = RoundedCornerShape(FIELD_SHAPE_RADIUS)
     val alignment = if (singleLine) Alignment.CenterVertically else Alignment.Top
 
@@ -239,6 +267,9 @@ fun HyleField(
         Box(
             Modifier
                 .fillMaxWidth()
+                .then(
+                    if (decision.glowRole != null) Modifier.hyleGlow(HyleGlowKind.ACCENT, 10.dp) else Modifier,
+                )
                 .then(
                     // Resting/unfocused/disabled states read as a soft card via shadow rather
                     // than a border; a focused/errored border already carries the emphasis, so
@@ -265,7 +296,7 @@ fun HyleField(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = FIELD_MIN_HEIGHT)
+                    .heightIn(min = minHeight)
                     .padding(
                         start = 10.dp,
                         end = if (decision.asteriskVisible) 10.dp else 16.dp,
@@ -280,6 +311,10 @@ fun HyleField(
                     height = TICK_HEIGHT_SINGLE,
                 )
                 Spacer(Modifier.width(10.dp))
+                if (leading != null) {
+                    leading()
+                    Spacer(Modifier.width(8.dp))
+                }
                 Box(Modifier.weight(1f), contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
                     if (value.isEmpty() && !placeholder.isNullOrEmpty()) {
                         Text(
@@ -302,9 +337,14 @@ fun HyleField(
                         cursorBrush = SolidColor(c.violet),
                         visualTransformation = visualTransformation,
                         keyboardOptions = keyboardOptions,
+                        keyboardActions = keyboardActions,
                         interactionSource = interaction,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(8.dp))
+                    trailing()
                 }
                 if (decision.asteriskVisible) {
                     Spacer(Modifier.width(6.dp))

@@ -131,6 +131,51 @@ The provenance hues are aligned across platforms: `provenance.native`
 (`#C7EF9E`) matches `RadiantHues.RADIUM`, `provenance.cloud` (`#35E0FF`) matches
 `RadiantHues.COLD_CYAN`.
 
+Fractional dimensions (e.g. `font.size.micro` = 9.5) compile to a rounded `Int` AND an
+exact `...Exact: Float` constant on Kotlin (`HyleTokens.Dimension.fontSizeMicroExact`).
+
+### Desktop-parity foundations (wave W0, see `CHANGELOG.md`)
+
+`HyleSlope`, `HyleRoles` (dark from tokens, light PROPOSED), the `HyleMark` glyph set,
+`hyleGlow` / `hyleStatusPulse`, `HyleDensity`, and the pure helpers `HyleCodeTextSize`,
+`HyleGestureGuard`, `planTabWindow`, `pickMarker`. JVM-tested; look and feel are
+owner-verified on a device (the probe's Foundations tab).
+
+### Desktop-parity atoms A (wave W1a, see `CHANGELOG.md`)
+
+`HyleStatusLabel` + `HyleStatuses` (nine shared words) + `HyleFileChangeMark`,
+`HyleProvenanceMark` (+ `Provenance.Network`), `HyleCheckbox`, `HyleToggle` words,
+`HyleOptionToggle`, `HyleSegmentedMeter` (+ `hyleStripes`), `HyleKey` + `HyleModifierMachine`.
+Every state keeps a glyph AND a word. JVM-tested logic; gestures, key repeat, haptics,
+TalkBack phrasing and render are owner-verified (probe tab "Atoms A").
+
+### Desktop-parity composites B (wave W3b, see `CHANGELOG.md`)
+`HyleSplitPane` / `HyleSplitDivider` / `HylePaneFrame`, `HyleMatchText`, `HyleWrapGutter`,
+`HyleStepper` / `HyleLadderStepper`. Pure logic is JVM-tested; pointer, key, glow and TalkBack behaviour
+are owner-verified (probe tab "Composites B").
+
+### Desktop-parity layout A (wave W2a, see `CHANGELOG.md`)
+
+`HyleConfirmDialog` + `planHyleConfirm` (safe first and focused, risky last and outlined, tick or
+typed gate), `HyleBanner` (persistent notice, up to three actions, ERROR is assertive),
+`HyleChoiceCard` + `HyleChoiceGroup` (radio card with SELECTED / NOT AVAILABLE words) and
+`HyleCardTone` on `HyleCard`. JVM-tested logic; scrim, IME, focus restoration, Back and TalkBack
+are owner-verified (probe tab "Layout A").
+
+### Desktop-parity component set (waves W0 to W3, summary)
+
+Added in waves W0 to W3, all additive and default-compatible (see `CHANGELOG.md` for each wave):
+foundations (`HyleSlope`, `HyleRoles`, `HyleMark`, `hyleGlow`, `HyleDensity`), atoms (`HyleStatusLabel`,
+`HyleFileChangeMark`, `HyleProvenanceMark`, `HyleCheckbox`, `HyleOptionToggle`, `HyleSegmentedMeter`,
+`HyleKey`, `HyleTypedConfirmField`, `HyleSnackbar`, `HyleButton` style/tone, `HyleField` slots), layout
+(`HyleConfirmDialog`, `HyleBanner`, `HyleChoiceCard`, `HyleCardTone`, `HyleTree` / `HyleContextMenu` /
+`HyleSlashTabBar` / `HyleSegmentedToggle` options) and composites (`HyleTabStrip`, `HyleSwipeActionRow`,
+`HyleInlineNameRow`, `HyleSplitPane`, `HyleMatchText`, `HyleWrapGutter`, `HyleStepper`). Rule for every
+state: a drawn glyph AND a word, never hue or glow alone. Light roles are PROPOSED, not adopted.
+`:hyle-probe` opens on an index grouped by wave with theme / density / font scale / reduced motion / RTL
+toggles; `-Dhyle.renders=true` also writes Robolectric PNGs. Which core file adopts what, the default
+flips awaiting owner approval and the device checklist: `docs/CORE-ADOPTION.md`.
+
 ### Accessibility (hard gates from the ethos)
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a

@@ -5,7 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,33 +47,51 @@ fun HyleSlashTabBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     leading: @Composable () -> Unit = {},
+    /** W2b: when true the selected tab gets a [HyleMark.POINTER] before its label, so selection is
+     *  not colour only. Default false keeps the shipped look; the plan wanted true (deviation noted). */
+    showPointerOnSelected: Boolean = false,
+    /** W2b: bar height (raised to 48 dp minimum). null = shipped content-sized bar. */
+    height: Dp? = null,
+    /** W2b: lean of the "/" seam. Default is the shipped [HyleSeam.SLOPE]; pass
+     *  `HyleSlope.SHARED` to opt into 0.2 (owner question Q2). */
+    seamSlope: Float = HyleSeam.SLOPE,
 ) {
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
+    val barHeight = slashBarHeight(height)
     Row(
-        modifier = modifier,
+        modifier = modifier.then(if (barHeight != null) Modifier.height(barHeight) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         leading()
         tabs.forEachIndexed { i, tab ->
-            if (i > 0) SlashSeparator()
+            if (i > 0) SlashSeparator(seamSlope)
             val isSelected = i == selected
             val tint = if (isSelected) c.violet else c.textMid
             Column(
                 modifier = Modifier
+                    .then(if (barHeight != null) Modifier.fillMaxHeight() else Modifier)
+                    .semantics(mergeDescendants = true) { role = Role.Tab; this.selected = isSelected }
                     .clickable { haptics.tap(); onSelect(i) }
                     .padding(vertical = 4.dp, horizontal = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if (barHeight != null) Arrangement.Center else Arrangement.Top,
             ) {
                 Canvas(Modifier.size(18.dp)) { tab.glyph(this, tint) }
-                Text(
-                    tab.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = tint,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (showPointerOnSelected && isSelected) {
+                        HyleMarkCanvas(HyleMark.POINTER, tint, null, size = HyleMarkSize.SMALL)
+                        Spacer(Modifier.width(3.dp))
+                    }
+                    Text(
+                        tab.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tint,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -80,10 +107,10 @@ fun HyleSlashTabBar(
  * to the tab-bar seams it sits beside no matter what the canvas is sized to.
  */
 @Composable
-private fun SlashSeparator() {
+private fun SlashSeparator(slope: Float) {
     val c = LocalHyleColors.current
     Canvas(Modifier.size(width = 8.dp, height = 22.dp)) {
-        val run = size.height * HyleSeam.SLOPE
+        val run = slashSeamRun(size.height, slope)
         val cx = size.width / 2f
         drawLine(
             color = c.hairline,
