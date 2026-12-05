@@ -74,13 +74,11 @@ fun HyleInlineNameRow(
 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            HyleField(
+            com.asystemofcells.hyle.cells.HyleField(
                 value = state.name,
                 onValueChange = { dispatch(HyleNameRowEvent.Edit(it)) },
                 modifier = Modifier.weight(1f).semantics { stateDescription = labels.field },
-                isError = state.error != null,
                 enabled = state.phase != HyleNameRowPhase.COMMITTING,
-                minHeight = 48.dp,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { dispatch(HyleNameRowEvent.Commit) }),
             )

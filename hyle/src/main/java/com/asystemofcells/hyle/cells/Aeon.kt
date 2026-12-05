@@ -230,7 +230,7 @@ private fun Modifier.hyleContainer(
 fun HyleField(
     value: String,
     onValueChange: (String) -> Unit,
-    label: String,
+    label: String = "",
     modifier: Modifier = Modifier,
     mandatory: Boolean = false,
     enabled: Boolean = true,
@@ -239,6 +239,9 @@ fun HyleField(
     singleLine: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
+    supportingText: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -309,19 +312,23 @@ fun HyleField(
                 cursorBrush = SolidColor(c.violet),
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
                 interactionSource = interaction,
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) {
-                            Text(
-                                placeholder,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = c.textMid.copy(alpha = 0.75f),
-                                maxLines = 1,
-                            )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            if (value.isEmpty() && placeholder != null) {
+                                Text(
+                                    placeholder,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = c.textMid.copy(alpha = 0.75f),
+                                    maxLines = 1,
+                                )
+                            }
+                            inner()
                         }
-                        inner()
+                        if (trailing != null) trailing()
                     }
                 },
             )
@@ -333,6 +340,13 @@ fun HyleField(
                 color = c.error,
                 textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp, end = 4.dp),
+            )
+        } else if (supportingText != null) {
+            Text(
+                supportingText,
+                style = MaterialTheme.typography.labelSmall,
+                color = c.textMid,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp),
             )
         }
     }

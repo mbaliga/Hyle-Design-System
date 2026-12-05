@@ -20,7 +20,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.asFrameworkPaint
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -151,42 +153,35 @@ private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {
     val c = Offset(size.width / 2f, size.height / 2f)
     val r = 23.5f * u
     // Faint drop shadow under the disc.
-    drawIntoCanvas { canvas ->
-        val p = Paint().apply {
-            color = Color.Black.copy(alpha = 0.16f)
-            asFrameworkPaint().maskFilter = BlurMaskFilter(1.5f * u, BlurMaskFilter.Blur.NORMAL)
-        }
-        canvas.drawCircle(c + Offset(0f, 1.5f * u), r, p)
-    }
+    blurPath(
+        Path().apply { addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 1.5f * u), r)) },
+        Color.Black.copy(alpha = 0.16f), 1.5f * u,
+    )
     drawCircle(fill, r, c)
     // Inner shadow: a blurred black ring just outside the disc, offset down, clipped to the disc.
     val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
     clipPath(disc) {
-        drawIntoCanvas { canvas ->
-            val hole = Path().apply {
-                fillType = PathFillType.EvenOdd
-                addRect(androidx.compose.ui.geometry.Rect(Offset.Zero, size).inflate(30f * u))
-                addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 2.6f * u), r))
-            }
-            val p = Paint().apply {
-                color = Color.Black.copy(alpha = 0.26f)
-                asFrameworkPaint().maskFilter = BlurMaskFilter(2.6f * u, BlurMaskFilter.Blur.NORMAL)
-            }
-            canvas.drawPath(hole, p)
+        val hole = Path().apply {
+            fillType = PathFillType.EvenOdd
+            addRect(androidx.compose.ui.geometry.Rect(Offset.Zero, size).inflate(30f * u))
+            addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 2.6f * u), r))
         }
+        blurPath(hole, Color.Black.copy(alpha = 0.26f), 2.6f * u)
     }
     // The pill: 9 × 44, vertical at 0°, rotating clockwise. Its own faint shadow.
     rotate(angleDeg, c) {
         val tl = Offset(c.x - 4.5f * u, c.y - 22f * u)
-        drawIntoCanvas { canvas ->
-            val p = Paint().apply {
-                color = Color.Black.copy(alpha = 0.28f)
-                asFrameworkPaint().maskFilter = BlurMaskFilter(0.8f * u, BlurMaskFilter.Blur.NORMAL)
-            }
-            canvas.drawRoundRect(
-                tl.x, tl.y + 0.6f * u, tl.x + 9f * u, tl.y + 44f * u + 0.6f * u, 4.5f * u, 4.5f * u, p,
-            )
-        }
+        blurPath(
+            Path().apply {
+                addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        tl.x, tl.y + 0.6f * u, tl.x + 9f * u, tl.y + 44f * u + 0.6f * u,
+                        CornerRadius(4.5f * u),
+                    ),
+                )
+            },
+            Color.Black.copy(alpha = 0.28f), 0.8f * u,
+        )
         drawRoundRect(Color.White, tl, Size(9f * u, 44f * u), CornerRadius(4.5f * u))
     }
 }
@@ -208,3 +203,15 @@ fun HyleOnOffToggle(
     offTone: HyleDiscOff = HyleDiscOff.Rest,
     pose: HyleDiscPose = HyleDiscPose.Flip,
 ) = HyleDiscToggle(checked, onCheckedChange, modifier, enabled, offTone, pose, description)
+
+/** Fills [path] with [color] through a Gaussian-ish mask blur (platform paint; Android only). */
+internal fun DrawScope.blurPath(path: Path, color: Color, blur: Float) {
+    drawIntoCanvas { canvas ->
+        val p = android.graphics.Paint().apply {
+            isAntiAlias = true
+            this.color = color.toArgb()
+            maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+        }
+        canvas.nativeCanvas.drawPath(path.asAndroidPath(), p)
+    }
+}

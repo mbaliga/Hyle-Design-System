@@ -34,7 +34,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.asFrameworkPaint
+import androidx.compose.ui.geometry.translate
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
@@ -310,13 +310,7 @@ private fun DrawScope.drawCapToggle(
     val capPath = g.morph(g.capLeft, g.capRight, t, close = true)
     if (tone == HyleCapTone.State && t > 0.001f) {
         clipPath(trayPath) {
-            drawIntoCanvas { canvas ->
-                val paint = Paint().apply {
-                    color = Success.copy(alpha = GLOW_ALPHA * t)
-                    asFrameworkPaint().maskFilter = BlurMaskFilter(GLOW_RADIUS, BlurMaskFilter.Blur.NORMAL)
-                }
-                canvas.drawPath(capPath, paint)
-            }
+            blurPath(capPath, Success.copy(alpha = GLOW_ALPHA * t), GLOW_RADIUS)
         }
     }
     drawPath(

@@ -68,14 +68,13 @@ fun HyleTypedConfirmField(
     val mark = typedConfirmMark(match)
     val c = LocalHyleColors.current
     LaunchedEffect(match) { onMatchChange(match) }
-    HyleField(
+    com.asystemofcells.hyle.cells.HyleField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.semantics { stateDescription = word },
-        label = label,
+        label = label ?: "",
         placeholder = expected,
         supportingText = word,
-        isError = match == HyleTypedMatch.MISMATCH,
         enabled = enabled,
         trailing = if (mark == null) null else ({
             HyleMarkCanvas(mark, if (match == HyleTypedMatch.MATCH) c.success else c.textMid, null)
