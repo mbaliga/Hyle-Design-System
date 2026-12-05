@@ -42,8 +42,8 @@ superseding it with a cell-styled port is part of the integration step below.)
 real, compiled, published part of the library:
 
 ```
-hyle/src/main/java/dev/aarso/hyle/cells/   <- the components
-hyle/src/main/java/dev/aarso/hyle/theme/   <- the colour system they read
+hyle/src/main/java/com/asystemofcells/hyle/cells/   <- the components
+hyle/src/main/java/com/asystemofcells/hyle/theme/   <- the colour system they read
 ```
 
 This folder briefly held `.kt` copies. That was a mistake and they have been
@@ -175,7 +175,7 @@ Fonebrew still compiles its own copy in `Aeon.kt`. The integration steps, in
 order:
 
 1. **Compose port** — enable Compose in the `hyle` module, move these into
-   `dev.aarso.hyle.cells`, back them with a library-local `HyleCellColors`
+   `com.asystemofcells.hyle.cells`, back them with a library-local `HyleCellColors`
    (fed from `HyleTokens`), and repoint Fonebrew's `Aeon.kt` at the library.
 2. **Web port** — `<hy-cell-field>` / `<hy-cell-button>` / `<hy-cell-chip>` Lit
    components with the same membrane geometry (SVG path), superseding the

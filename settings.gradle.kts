@@ -23,7 +23,7 @@ dependencyResolutionManagement {
 }
 
 // Hyle — the render-side design system (tokens + the contract the renderer obeys).
-// Publishable as dev.aarso:hyle:0.1.0; :hyle-probe is the on-device render harness.
+// Publishable as com.asystemofcells:hyle:0.1.0; :hyle-probe is the on-device render harness.
 rootProject.name = "Hyle"
 include(":hyle")
 include(":hyle-probe")

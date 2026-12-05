@@ -1,5 +1,13 @@
 # `dev.aarso:crash-recovery` has moved
 
+> **Second move (2026-11):** the live module is now **`com.asystemofcells:crash-recovery`** (Kotlin package
+> `com.asystemofcells.crashrecovery`) in `mbaliga/Shared-Libraries-asoc`. *Aarso* is a distinct module and no
+> longer lends its name to shared libraries. This directory remains a tombstone for the **old**
+> `dev.aarso:crash-recovery` coordinate only, so a consumer that has not migrated still gets an actionable
+> build error. Everything below describes the first move (Hyle -> Shared-Libraries-asoc); read `dev.aarso`
+> there as the *previous* group, and substitute `com.asystemofcells` when migrating.
+
+
 **New home:** [`mbaliga/Shared-Libraries-asoc`](https://github.com/mbaliga/Shared-Libraries-asoc)
 **Coordinate:** unchanged — still `dev.aarso:crash-recovery`
 **Version:** `1.1.0` (here) → `1.5.0` (there)
