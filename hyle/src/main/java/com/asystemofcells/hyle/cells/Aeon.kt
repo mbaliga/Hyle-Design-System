@@ -194,6 +194,9 @@ fun HyleField(
     keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default,
     supportingText: String? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Applied to the editable node itself (test tags, semantics), not the wrapping column. */
+    fieldModifier: Modifier = Modifier,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
 ) {
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
@@ -234,13 +237,14 @@ fun HyleField(
                 // field height, much larger than the 14sp body default.
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = if (enabled) c.textHigh else c.textDisabled,
+                    fontFamily = fontFamily ?: MaterialTheme.typography.bodyLarge.fontFamily,
                 ),
                 cursorBrush = SolidColor(c.violet),
                 visualTransformation = visualTransformation,
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
                 interactionSource = interaction,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
