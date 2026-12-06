@@ -185,6 +185,8 @@ fun HyleField(
     mandatory: Boolean = false,
     enabled: Boolean = true,
     error: String? = null,
+    /** Error ring and dot without a message line (the caller shows its own text). */
+    isError: Boolean = false,
     placeholder: String? = null,
     singleLine: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -196,17 +198,18 @@ fun HyleField(
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val hasError = error != null || isError
     val light = c.inset.luminance() >= 0.5f
     val paint = FieldPaint(
         fill = c.inset,
         bar = when {
-            error != null -> c.error
+            hasError -> c.error
             !enabled -> c.inset
             focused -> c.violet
             else -> idleBar(c)
         },
-        ring = if (focused && enabled && error == null && light) Color.White else null,
-        dot = if (error != null) c.error else null,
+        ring = if (focused && enabled && !hasError && light) Color.White else null,
+        dot = if (hasError) c.error else null,
         star = if (mandatory) (if (!enabled) c.textDisabled else c.textMid) else null,
         dotShadow = !light,
     )

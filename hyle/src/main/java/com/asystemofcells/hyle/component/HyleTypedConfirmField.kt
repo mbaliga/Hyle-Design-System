@@ -75,6 +75,7 @@ fun HyleTypedConfirmField(
         label = label ?: "",
         placeholder = expected,
         supportingText = word,
+        isError = match == HyleTypedMatch.MISMATCH,
         enabled = enabled,
         trailing = if (mark == null) null else ({
             HyleMarkCanvas(mark, if (match == HyleTypedMatch.MATCH) c.success else c.textMid, null)

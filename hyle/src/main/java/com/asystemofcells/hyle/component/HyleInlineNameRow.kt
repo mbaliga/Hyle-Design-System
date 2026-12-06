@@ -78,6 +78,7 @@ fun HyleInlineNameRow(
                 value = state.name,
                 onValueChange = { dispatch(HyleNameRowEvent.Edit(it)) },
                 modifier = Modifier.weight(1f).semantics { stateDescription = labels.field },
+                isError = state.error != null,
                 enabled = state.phase != HyleNameRowPhase.COMMITTING,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { dispatch(HyleNameRowEvent.Commit) }),
