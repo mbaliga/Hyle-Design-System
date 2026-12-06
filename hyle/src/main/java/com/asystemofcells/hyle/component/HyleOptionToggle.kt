@@ -47,7 +47,7 @@ fun optionToggleDescription(name: String, checked: Boolean): String =
 /**
  * A boolean option button for find bars: glyph ("Aa", "ab", ".*") plus a WORD ("CASE", "WORD",
  * "REGEX"). ON is a tick AND a fill; OFF has neither, so the state survives greyscale. Not
- * `HyleCapToggle` (that is a two-option A/B tray, not a boolean). 48 dp target, Role.Switch.
+ * a two-option segmented control (that is a choice, not a boolean). 48 dp target, Role.Switch.
  */
 @Composable
 fun HyleOptionToggle(

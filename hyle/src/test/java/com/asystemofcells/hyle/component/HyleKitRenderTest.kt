@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.HyleFieldShape
 import com.asystemofcells.hyle.cells.HyleTabBar
-import com.asystemofcells.hyle.cells.HyleSegmentedToggle
 import com.asystemofcells.hyle.cells.HyleSlashTabBar
 import com.asystemofcells.hyle.cells.HyleTabSpec
 import com.asystemofcells.hyle.theme.HyleColors
@@ -169,29 +168,12 @@ class HyleKitRenderTest {
         compose.setContent {
             Ground(c) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Caption("HyleCapToggle — # selected · * selected · disabled", c)
-                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                        HyleCapToggle("#", "*", selected = 0, onSelect = {})
-                        HyleCapToggle("#", "*", selected = 1, onSelect = {})
-                        HyleCapToggle("#", "*", selected = 0, onSelect = {}, enabled = false)
-                    }
-                    Caption("HyleOnOffToggle (round) — rest off · on · negative off · disabled · auto off/auto/on", c)
+                    Caption("HyleOnOffToggle — rest off · on · negative off · disabled", c)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         HyleOnOffToggle(checked = false, onCheckedChange = {})
                         HyleOnOffToggle(checked = true, onCheckedChange = {})
                         HyleOnOffToggle(checked = false, onCheckedChange = {}, offTone = HyleDiscOff.Negative)
                         HyleOnOffToggle(checked = true, onCheckedChange = {}, enabled = false)
-                        HyleAutoToggle(HyleAutoState.Off, {}, pose = HyleDiscPose.Lean45)
-                        HyleAutoToggle(HyleAutoState.Auto, {}, pose = HyleDiscPose.Lean45)
-                        HyleAutoToggle(HyleAutoState.On, {}, pose = HyleDiscPose.Lean45)
-                    }
-                    Caption("HyleCapSwitch (parked) — empty off · on · Yes/No off · on · disabled", c)
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HyleCapSwitch(checked = false, onCheckedChange = {})
-                        HyleCapSwitch(checked = true, onCheckedChange = {})
-                        HyleCapSwitch(checked = false, onCheckedChange = {}, labels = HyleOnOffLabels.YesNo)
-                        HyleCapSwitch(checked = true, onCheckedChange = {}, labels = HyleOnOffLabels.YesNo)
-                        HyleCapSwitch(checked = true, onCheckedChange = {}, enabled = false)
                     }
                     Caption("HyleKeycapPair — emphasis SECOND · FIRST · NONE", c)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -208,32 +190,6 @@ class HyleKitRenderTest {
 
     @Test fun controlsDark() = renderControls(darkHyleColors(), "controls-dark.png")
     @Test fun controlsLight() = renderControls(lightHyleColors(), "controls-light.png")
-
-    // ── Cap toggle: the owner's slant-cap A/B switch, both states + disabled ──
-    private fun renderCapToggle(c: HyleColors, out: String) {
-        compose.setContent {
-            Ground(c) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Caption("HyleCapToggle — cap on A · cap on B · disabled", c)
-                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        HyleCapToggle("#", "*", selected = 0, onSelect = {})
-                        HyleCapToggle("#", "*", selected = 1, onSelect = {})
-                        HyleCapToggle("#", "*", selected = 0, onSelect = {}, enabled = false)
-                    }
-                    Caption("with text labels (terminal use)", c)
-                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                        HyleCapToggle("Phone", "Remote", selected = 0, onSelect = {}, modifier = Modifier)
-                        HyleCapToggle("Phone", "Remote", selected = 1, onSelect = {}, modifier = Modifier)
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
-        save(capture("board"), out)
-    }
-
-    @Test fun capToggleDark() = renderCapToggle(darkHyleColors(), "captoggle-dark.png")
-    @Test fun capToggleLight() = renderCapToggle(lightHyleColors(), "captoggle-light.png")
 
     // ── Tree: the repo-browser shape — expanded run, guides, one selected row ──
     private fun renderTree(c: HyleColors, out: String) {
@@ -388,18 +344,6 @@ class HyleKitRenderTest {
                             // endpoints used to imply their own slope (0.8w→0.2w over 8x22dp
                             // = 0.218).
                             HyleSlashTabBar(tabs = tabs.take(3), selected = 0, onSelect = {})
-                            // HyleSegmentedToggle rides the same HyleSegmentShape, so the
-                            // slope + 8dp-corner change lands here too. The real call site
-                            // (the app's Personas/Models toggle) is fillMaxWidth with long
-                            // maxLines=1 labels, so this row is also the "did the seam
-                            // padding push the second label off the end?" check.
-                            HyleSegmentedToggle(
-                                options = listOf("Personas — named experts", "Models — one prompt, diversity"),
-                                selected = 1,
-                                onSelect = {},
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            HyleSegmentedToggle(options = listOf("All", "Text", "Image"), selected = 1, onSelect = {})
                         }
                     }
                 }

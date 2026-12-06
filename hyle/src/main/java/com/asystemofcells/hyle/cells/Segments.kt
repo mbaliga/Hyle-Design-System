@@ -428,6 +428,9 @@ fun HyleSplitButton(
 }
 
 /**
+ * PARKED (owner, 2026-12-06: "discard the Hyle well toggle for now"). Not part of the kit's
+ * form controls; kept only because [HyleColorPicker3D] and the probes still call it.
+ *
  * Segmented toggle (the owner's Global/Toggle): one rounded container, hairline
  * edge; the SELECTED option is a filled cell whose slant edges are themselves the
  * dividers — first selection slants only its end, a middle one both, the last only

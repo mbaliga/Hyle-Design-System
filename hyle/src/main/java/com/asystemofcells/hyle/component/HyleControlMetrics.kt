@@ -14,4 +14,4 @@ import androidx.compose.ui.unit.dp
  * 34dp is under the 48dp touch guideline, so a row that places a toggle by itself should pad its
  * tap area rather than the control.
  */
-val HyleControlHeight: Dp = 34.dp
+val HyleControlHeight: Dp = 40.dp

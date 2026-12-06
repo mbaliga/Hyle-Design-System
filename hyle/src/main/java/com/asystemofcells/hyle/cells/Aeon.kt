@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -161,66 +162,15 @@ private fun HyleLabelRow(label: String) {
     }
 }
 
+/** Idle bar colour: hidden on a dark surface (the owner's dark spec), pale on a light one. */
+private fun idleBar(c: com.asystemofcells.hyle.theme.HyleColors): Color =
+    if (c.inset.luminance() < 0.5f) c.inset else c.textHigh.copy(alpha = 0.16f)
+
 /**
- * The shared Aeon container. Three layers, all transcribed from the owner's export:
- * the slanted fill, a **gradient ring** whose colour encodes state (a flat stroke
- * reads dead — the ramp is what makes the edge look lit), and the marker riding the
- * slant. The marker is a single pill in every state *except* error, where the same
- * silhouette splits into a literal exclamation (stem + dot). The mandatory asterisk
- * is right-anchored, five-point.
- *
- * [ringStart]/[ringEnd] run left→right across the box. [markerColor] null hides the
- * slant marker entirely; [asteriskColor] null hides the required mark.
+ * The shared field container: draws the owner's `fields.html` silhouette ([drawHyleField]) behind
+ * the content. [paint] carries the state; see [FieldPaint].
  */
-private fun Modifier.hyleContainer(
-    fieldColor: Color,
-    ringStart: Color,
-    ringEnd: Color,
-    markerColor: Color? = null,
-    splitMarker: Boolean = false,
-    asteriskColor: Color? = null,
-): Modifier = this
-    .background(fieldColor, HyleFieldShape)
-    .drawBehind {
-        val s = size.height / CellPaths.FIELD_H
-        // Ring: the authored 4-unit stroke, floored at 1dp so it survives on a short
-        // field at low density (the source is authored 10x larger than we render).
-        val ringWidth = (CellPaths.FIELD_RING_STROKE * s).coerceAtLeast(1.dp.toPx())
-        val outline = HyleFieldShape.createOutline(size, layoutDirection, this)
-        if (outline is Outline.Generic) {
-            drawPath(
-                path = outline.path,
-                brush = Brush.horizontalGradient(
-                    0f to ringStart,
-                    1f to ringEnd,
-                    startX = 0f,
-                    endX = size.width,
-                ),
-                style = Stroke(width = ringWidth),
-            )
-        }
-        // Slant marker, left-anchored in the source canvas.
-        markerColor?.let { mc ->
-            if (splitMarker) {
-                drawPath(CellPaths.scaled(CellPaths.MARKER_STEM, s), mc)
-                drawPath(CellPaths.scaled(CellPaths.MARKER_DOT, s), mc)
-            } else {
-                drawPath(CellPaths.scaled(CellPaths.MARKER_PILL, s), mc)
-            }
-        }
-        // Required asterisk, right-anchored: shifting by (w - FIELD_W * s) keeps it the
-        // same distance in from the right edge as it sits in the export.
-        asteriskColor?.let { ac ->
-            drawPath(
-                CellPaths.scaled(
-                    CellPaths.FIELD_ASTERISK,
-                    s,
-                    dx = size.width - CellPaths.FIELD_W * s,
-                ),
-                ac,
-            )
-        }
-    }
+private fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleField(paint) }
 
 /**
  * Aeon selector: label above the box, slanted-edge container, accent bar at the
@@ -246,56 +196,27 @@ fun HyleField(
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    // Ring runs left→right; the state lives in the ramp, not a flat colour.
-    val ringStart = when {
-        error != null -> c.error
-        !enabled -> c.textHigh.copy(alpha = 0.14f)
-        focused -> c.violet
-        else -> c.textHigh.copy(alpha = 0.30f)
-    }
-    val ringEnd = when {
-        error != null -> c.error.copy(alpha = 0.35f)
-        !enabled -> c.textHigh.copy(alpha = 0.06f)
-        focused -> c.violetHover
-        else -> c.textHigh.copy(alpha = 0.08f)
-    }
-    // The slant marker is present in EVERY state — the default just mutes it rather
-    // than dropping it. Error is the only state that splits it into an exclamation.
-    val markerColor = when {
-        error != null -> c.error
-        !enabled -> c.textDisabled
-        focused -> c.violet
-        else -> c.textMid
-    }
-    val asteriskColor = when {
-        !mandatory -> null
-        error != null -> c.error
-        !enabled -> c.textDisabled
-        else -> c.violet
-    }
+    val light = c.inset.luminance() >= 0.5f
+    val paint = FieldPaint(
+        fill = c.inset,
+        bar = when {
+            error != null -> c.error
+            !enabled -> c.inset
+            focused -> c.violet
+            else -> idleBar(c)
+        },
+        ring = if (focused && enabled && error == null && light) Color.White else null,
+        dot = if (error != null) c.error else null,
+        star = if (mandatory) (if (!enabled) c.textDisabled else c.textMid) else null,
+        dotShadow = !light,
+    )
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FIELD_MIN_HEIGHT)
-                .hyleContainer(
-                    fieldColor = c.inset,
-                    ringStart = ringStart,
-                    ringEnd = ringEnd,
-                    markerColor = markerColor,
-                    splitMarker = error != null,
-                    asteriskColor = asteriskColor,
-                )
-                // Start clears the slant; end clears the asterisk when one is shown.
-                // top > bottom: optical centering — Latin text geometrically centred
-                // reads high, and the export sets its baseline low in the box.
-                .padding(
-                    start = 22.dp,
-                    end = if (mandatory) 36.dp else 18.dp,
-                    top = 7.dp,
-                    bottom = 3.dp,
-                ),
+                .hyleContainer(paint)
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -371,113 +292,7 @@ fun HyleDropdownField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = FIELD_MIN_HEIGHT)
-                    .hyleContainer(
-                        fieldColor = c.inset,
-                        ringStart = c.textHigh.copy(alpha = 0.30f),
-                        ringEnd = c.textHigh.copy(alpha = 0.08f),
-                        markerColor = c.textMid,
-                        asteriskColor = if (mandatory) c.violet else null,
-                    )
-                    .clickable { expanded = true }
-                    .padding(start = 22.dp, end = 14.dp, top = 7.dp, bottom = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = c.textHigh,
-                    modifier = Modifier.weight(1f),
-                )
-                Text("▾", style = MaterialTheme.typography.bodyLarge, color = c.violet)
-                Spacer(Modifier.width(8.dp))
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEachIndexed { i, option ->
-                    DropdownMenuItem(
-                        text = { Text(option, style = MaterialTheme.typography.bodyMedium) },
-                        onClick = { onSelect(i); expanded = false },
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Aeon button (Buttons sheet). [HyleButtonStyle.CLASSIC] (default): 6dp corners, 40dp tall;
- * primary = violet fill, pressed steps down the ramp; secondary = raised fill with a hairline
- * edge. [HyleButtonStyle.FIELD] (opt-in): field-card with a leaning tick, 16dp radius, 48dp target.
- * All state resolution is the pure [resolveHyleButton]. [secondary] is superseded by [tone]
- * and only seeds its default. Disabled is DASHED + barred-circle glyph in FIELD, or in CLASSIC only
- * when [strongDisabled] is set (CLASSIC otherwise keeps its pre-W1b disabled look); pass [disabledReason] to replace the label with what blocks the action.
- * Render, press feel and focus ring are NEEDS-DEVICE-VALIDATION.
- */
-@Composable
-fun HyleButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    secondary: Boolean = false,
-    style: HyleButtonStyle = HyleButtonStyle.CLASSIC,
-    tone: HyleButtonTone = if (secondary) HyleButtonTone.SECONDARY else HyleButtonTone.PRIMARY,
-    glyph: HyleMark? = null,
-    disabledReason: String? = null,
-    strongDisabled: Boolean = false,
-) {
-    val c = LocalHyleColors.current
-    val roles = com.asystemofcells.hyle.theme.LocalHyleRoles.current
-    val haptics = com.asystemofcells.hyle.cells.rememberHyleHaptics()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val focused by interaction.collectIsFocusedAsState()
-    val d = resolveHyleButton(style, tone, enabled, pressed, focused, glyph, strongDisabled)
-    val field = style == HyleButtonStyle.FIELD
-    val shape = if (field) RoundedCornerShape(com.asystemofcells.hyle.theme.HyleRadius.CARD) else RoundedCornerShape(6.dp)
-    val fill = when (d.fill) {
-        HyleButtonFill.ACCENT -> c.violet
-        HyleButtonFill.ACCENT_PRESSED -> c.violetPressed
-        HyleButtonFill.RAISED -> c.raised
-        HyleButtonFill.INSET -> c.inset
-        HyleButtonFill.NONE -> Color.Transparent
-    }
-    val content = when (d.labelRole) {
-        HyleButtonLabelRole.ON_ACCENT -> c.onViolet
-        HyleButtonLabelRole.HIGH -> c.textHigh
-        HyleButtonLabelRole.MID -> c.textMid
-        HyleButtonLabelRole.DISABLED -> c.textDisabled
-        HyleButtonLabelRole.DANGER -> roles.dangerText
-        HyleButtonLabelRole.WATCHED -> roles.cloudText
-    }
-    val line = when (d.borderLine) {
-        HyleButtonLine.HAIRLINE -> c.hairline
-        HyleButtonLine.MID -> c.textMid
-        HyleButtonLine.DANGER -> roles.dangerText
-        HyleButtonLine.WATCHED -> roles.cloudText
-        null -> Color.Transparent
-    }
-    val label = hyleButtonLabel(text, enabled, disabledReason)
-    val stateDesc = hyleButtonStateDescription(enabled, disabledReason)
-    val tickShape = remember { com.asystemofcells.hyle.component.HyleSlantedSlab(2f) }
-    Box(
-        modifier = modifier
-            .then(if (field) Modifier.minimumInteractiveComponentSize() else Modifier)
-            .heightIn(min = 40.dp)
-            .clip(shape)
-            .background(fill)
-            .drawBehind {
-                if (d.borderStyle != HyleButtonBorder.NONE) {
-                    val w = 1.dp.toPx()
-                    drawRoundRect(
-                        color = line,
-                        topLeft = Offset(w / 2f, w / 2f),
-                        size = Size(size.width - w, size.height - w),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(if (field) 16.dp.toPx() else 6.dp.toPx()),
-                        style = Stroke(
-                            width = w,
-                            pathEffect = if (d.borderStyle == HyleButtonBorder.DASHED)
-                                androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())) else null,
-                        ),
+                    .hyleContainer(FieldPaint(fill = c.inset, bar = idleBar(c), star = if (mandatory) c.textMid else null, dotShadow = c.inset.luminance() < 0.5f))
                     )
                 }
                 if (d.focusRing) {

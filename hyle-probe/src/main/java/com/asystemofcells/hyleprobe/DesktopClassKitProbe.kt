@@ -30,9 +30,8 @@ import com.asystemofcells.hyle.cells.HyleField
 import com.asystemofcells.hyle.component.HyleKeycap
 import com.asystemofcells.hyle.component.HyleKeycapEmphasis
 import com.asystemofcells.hyle.component.HyleKeycapPair
-import com.asystemofcells.hyle.component.HyleCapToggle
-import com.asystemofcells.hyle.component.HyleOnOffLabels
-import com.asystemofcells.hyle.component.HyleCapSwitch
+import com.asystemofcells.hyle.component.HyleDiscOff
+import com.asystemofcells.hyle.component.HyleOnOffToggle
 import com.asystemofcells.hyle.component.HyleTree
 import com.asystemofcells.hyle.component.HyleTreeIconKind
 import com.asystemofcells.hyle.component.HyleTreeItem
@@ -40,7 +39,7 @@ import com.asystemofcells.hyle.theme.LocalHyleColors
 
 /**
  * Previews for the desktop-class kit (docs/design/desktop-class-kit.md in the core repo):
- * [HyleField], [HyleCapToggle], [HyleKeycap], [HyleTree], [HyleContextMenu] — one probe function
+ * [HyleField], [HyleOnOffToggle], [HyleKeycap], [HyleTree], [HyleContextMenu] — one probe function
  * per component, every state the spec names. Render/gesture feel is owner-verified on device;
  * this only proves the components compose and states switch, from the host activity.
  */
@@ -136,7 +135,7 @@ fun HyleFieldProbe() {
     }
 }
 
-// ── B. HyleCapToggle ────────────────────────────────────────────────────────────────
+// ── B. HyleOnOffToggle ────────────────────────────────────────────────────────────────
 
 @Composable
 fun HyleToggleProbe() {
@@ -151,15 +150,12 @@ fun HyleToggleProbe() {
             .padding(horizontal = PANEL_DP.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        Text("HyleCapToggle", color = c.textHigh, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-        CapToggleRow("# selected (tap to switch)") { HyleCapToggle("#", "*", first, { first = it }) }
-        CapToggleRow("* selected (tap to switch)") { HyleCapToggle("#", "*", second, { second = it }) }
-        CapToggleRow("Disabled") { HyleCapToggle("#", "*", 0, {}, enabled = false) }
-        var emptyOn by remember { mutableStateOf(true) }
-        var yesNoOn by remember { mutableStateOf(false) }
-        CapToggleRow("On/off, empty (glows when on)") { HyleCapSwitch(emptyOn, { emptyOn = it }) }
-        CapToggleRow("On/off, Yes/No") { HyleCapSwitch(yesNoOn, { yesNoOn = it }, labels = HyleOnOffLabels.YesNo) }
-        CapToggleRow("On/off, disabled") { HyleCapSwitch(true, {}, enabled = false) }
+        Text("HyleOnOffToggle", color = c.textHigh, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+        var restOn by remember { mutableStateOf(false) }
+        var negOn by remember { mutableStateOf(false) }
+        CapToggleRow("Rest off (grey) / on (green)") { HyleOnOffToggle(restOn, { restOn = it }) }
+        CapToggleRow("Negative off (red) / on (green)") { HyleOnOffToggle(negOn, { negOn = it }, offTone = HyleDiscOff.Negative) }
+        CapToggleRow("Disabled") { HyleOnOffToggle(true, {}, enabled = false) }
     }
 }
 

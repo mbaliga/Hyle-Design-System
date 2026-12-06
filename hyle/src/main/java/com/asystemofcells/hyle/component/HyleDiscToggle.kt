@@ -51,24 +51,13 @@ import com.asystemofcells.hyle.cells.rememberHyleHaptics
  */
 enum class HyleDiscOff { Rest, Negative }
 
-/** Where the pill points. [Flip]: off horizontal, on vertical. [Lean45]/[Lean60]: off leans left,
- *  on leans right by that many degrees, auto (three-state only) vertical. */
-enum class HyleDiscPose { Flip, Lean45, Lean60 }
-
-enum class HyleAutoState { Off, Auto, On }
+internal const val HYLE_CAP_MILLIS = 180
 
 private val DiscRest = Color(0xFF989898)
 private val DiscNegative = Color(0xFFFF0404)
-private val DiscOn = Color(0xFFA5BE00) // measured from the reference; Success is the token-true alternative
-private val DiscAuto = Color(0xFF3D7BE0) // not in the reference: a third, distinct state (owner to confirm)
+private val DiscOn = Color(0xFFA5BE00) // measured from the reference
 
 private fun offColor(o: HyleDiscOff) = if (o == HyleDiscOff.Negative) DiscNegative else DiscRest
-
-private fun angleFor(pose: HyleDiscPose, state: HyleAutoState): Float = when (pose) {
-    HyleDiscPose.Flip -> when (state) { HyleAutoState.Off -> 90f; HyleAutoState.Auto -> 45f; HyleAutoState.On -> 0f }
-    HyleDiscPose.Lean45 -> when (state) { HyleAutoState.Off -> -45f; HyleAutoState.Auto -> 0f; HyleAutoState.On -> 45f }
-    HyleDiscPose.Lean60 -> when (state) { HyleAutoState.Off -> -60f; HyleAutoState.Auto -> 0f; HyleAutoState.On -> 60f }
-}
 
 /** Two-state toggle. */
 @Composable
@@ -78,13 +67,11 @@ fun HyleDiscToggle(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     offTone: HyleDiscOff = HyleDiscOff.Rest,
-    pose: HyleDiscPose = HyleDiscPose.Flip,
     description: String? = null,
 ) {
     val haptics = rememberHyleHaptics()
-    val state = if (checked) HyleAutoState.On else HyleAutoState.Off
     DiscFace(
-        state = state, pose = pose, offTone = offTone, enabled = enabled,
+        on = checked, offTone = offTone, enabled = enabled,
         modifier = modifier
             .toggleable(
                 value = checked,
@@ -101,46 +88,18 @@ fun HyleDiscToggle(
     )
 }
 
-/** Three-state toggle: off, auto, on. A tap advances off → auto → on → off. */
-@Composable
-fun HyleAutoToggle(
-    state: HyleAutoState,
-    onStateChange: ((HyleAutoState) -> Unit)?,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    offTone: HyleDiscOff = HyleDiscOff.Rest,
-    pose: HyleDiscPose = HyleDiscPose.Lean45,
-    description: String? = null,
-) {
-    DiscFace(
-        state = state, pose = pose, offTone = offTone, enabled = enabled,
-        modifier = modifier
-            .clickable(
-                enabled = enabled && onStateChange != null,
-                role = Role.Button,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) { onStateChange?.invoke(HyleAutoState.values()[(state.ordinal + 1) % 3]) }
-            .semantics {
-                if (description != null) contentDescription = description
-                stateDescription = state.name
-            },
-    )
-}
-
 @Composable
 private fun DiscFace(
-    state: HyleAutoState,
-    pose: HyleDiscPose,
+    on: Boolean,
     offTone: HyleDiscOff,
     enabled: Boolean,
     modifier: Modifier,
 ) {
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
-    val angle by animateFloatAsState(angleFor(pose, state), spec, label = "hyleDiscAngle")
-    val toOn by animateFloatAsState(if (state == HyleAutoState.On) 1f else 0f, spec, label = "hyleDiscOn")
-    val toAuto by animateFloatAsState(if (state == HyleAutoState.Auto) 1f else 0f, spec, label = "hyleDiscAuto")
-    val fill = lerp(lerp(offColor(offTone), DiscAuto, toAuto), DiscOn, toOn)
+    // Off is the pill flat (90 degrees), on is the pill upright (0).
+    val angle by animateFloatAsState(if (on) 0f else 90f, spec, label = "hyleDiscAngle")
+    val toOn by animateFloatAsState(if (on) 1f else 0f, spec, label = "hyleDiscOn")
+    val fill = lerp(offColor(offTone), DiscOn, toOn)
     Canvas(
         modifier
             .size(HyleControlHeight)
@@ -186,10 +145,12 @@ private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {
     }
 }
 
+/** Kept only so old call sites compile; ignored. */
+enum class HyleOnOffLabels { None, YesNo }
+
 /**
  * The app-wide on/off control: [HyleDiscToggle] with the long-standing `HyleOnOffToggle` name and
- * call shape, so existing call sites keep working. Replaces the slanted-cap switch (now parked as
- * [HyleCapSwitch]). [labels] is ignored — the round toggle has none; the parameter stays only so
+ * call shape, so existing call sites keep working. The only toggle: the slanted-cap switch and the three-state variants are gone. [labels] is ignored — the round toggle has none; the parameter stays only so
  * old calls compile.
  */
 @Composable
@@ -201,8 +162,7 @@ fun HyleOnOffToggle(
     @Suppress("UNUSED_PARAMETER") labels: HyleOnOffLabels = HyleOnOffLabels.None,
     description: String? = null,
     offTone: HyleDiscOff = HyleDiscOff.Rest,
-    pose: HyleDiscPose = HyleDiscPose.Flip,
-) = HyleDiscToggle(checked, onCheckedChange, modifier, enabled, offTone, pose, description)
+) = HyleDiscToggle(checked, onCheckedChange, modifier, enabled, offTone, description)
 
 /** Fills [path] with [color] through a Gaussian-ish mask blur (platform paint; Android only). */
 internal fun DrawScope.blurPath(path: Path, color: Color, blur: Float) {
