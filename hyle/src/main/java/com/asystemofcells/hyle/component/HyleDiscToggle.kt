@@ -73,13 +73,21 @@ fun HyleDiscToggle(
     DiscFace(
         on = checked, offTone = offTone, enabled = enabled,
         modifier = modifier
-            .toggleable(
-                value = checked,
-                enabled = enabled && onCheckedChange != null,
-                role = Role.Switch,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onValueChange = { haptics.tap(); onCheckedChange?.invoke(it) },
+            // Interactive only when a callback is given. A display-only disc inside a row that is
+            // itself the switch must not claim the Switch role too, or a screen reader finds two.
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(
+                        value = checked,
+                        enabled = enabled,
+                        role = Role.Switch,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onValueChange = { haptics.tap(); onCheckedChange.invoke(it) },
+                    )
+                } else {
+                    Modifier
+                },
             )
             .semantics {
                 if (description != null) contentDescription = description
