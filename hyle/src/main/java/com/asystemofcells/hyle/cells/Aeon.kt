@@ -217,6 +217,8 @@ fun HyleField(
                 .fillMaxWidth()
                 .heightIn(min = FIELD_MIN_HEIGHT)
                 .hyleContainer(paint)
+                // Text clears the cap (40 of 80 design units = 20dp) and, when mandatory, the star.
+                .padding(start = 20.dp, end = if (mandatory) 24.dp else 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
