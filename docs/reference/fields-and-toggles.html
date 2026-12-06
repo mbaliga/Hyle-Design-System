@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyle fields and toggles</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/400.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Geist Sans", "Inter", system-ui, sans-serif; background: #fff; overflow-x: auto; }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  .panel { display: flex; flex-wrap: wrap; column-gap: 128px; row-gap: 46px; padding: 26px 48px 43px; }
+  .dark  { background: #1E1E1E;
+           --label: #E4E4E4; --fill: #141414; --mark: #616161;
+           --text: #FFFFFF; --text-off: #606060; --sel: #0053ED; --ring: transparent; --err: #C50000; --idle: #141414; --dot-shadow: drop-shadow(0 4px 2px rgba(0,0,0,.25)); }
+  .light { background: #FFFFFF;
+           --label: #393939; --fill: #F1F1F1; --mark: #616161;
+           --text: #000000; --text-off: #8A8A8A; --sel: #0053ED; --ring: #FFFFFF; --err: #FF4141; --idle: #D9D9D9; --dot-shadow: none; }
+
+  .field { display: flex; flex-direction: column; gap: 14px; width: 371px; }
+  .field label { color: var(--label); font-size: 33px; line-height: 29px; letter-spacing: .2px; padding-left: 1px; }
+  .box { position: relative; height: 80px; }
+  .box::before, .box::after {
+    content: ""; position: absolute; top: 0; bottom: 0;
+    background: linear-gradient(rgba(0,0,0,.05), rgba(0,0,0,0) 3px), var(--fill);
+  }
+  .box::before { left: 14px; width: 40px; border-radius: 10px; transform: skewX(-9.93deg); }
+  .box::after  { left: 24px; right: 0; border-radius: 0 10px 10px 0; }
+  .box input {
+    position: absolute; inset: 0 0 0 14px; z-index: 1;
+    padding: 0 48px 0 26px; border: 0; outline: 0; background: transparent;
+    font: inherit; font-size: 33px; letter-spacing: .2px; color: var(--text); caret-color: var(--text);
+  }
+  .indicator { position: absolute; left: 0; top: 0; z-index: 1; overflow: visible; }
+  .indicator .bar { fill: var(--idle); transition: fill .15s; }
+  .indicator .dot { fill: var(--err); opacity: 0; filter: var(--dot-shadow); transition: opacity .15s; }
+  .field.error .indicator .bar { fill: var(--err); }
+  .field.selected:not(.error) .indicator .bar,
+  .field:not(.disabled):not(.error):focus-within .indicator .bar { fill: var(--sel); }
+  .field.selected .box::before, .field:not(.disabled):focus-within .box::before { box-shadow: inset 0 0 0 1px var(--ring); }
+  .field.selected .box::after,  .field:not(.disabled):focus-within .box::after  {
+    box-shadow: inset -1px 0 0 var(--ring), inset 0 1px 0 var(--ring), inset 0 -1px 0 var(--ring); }
+  .field.disabled .indicator .bar { fill: var(--fill); }
+  .field.disabled input { color: var(--text-off); -webkit-text-fill-color: var(--text-off); cursor: not-allowed; }
+  .field.error .indicator .dot { opacity: 1; }
+  .required { position: absolute; right: 16.2px; top: 33px; z-index: 1; fill: var(--mark); pointer-events: none; }
+
+  /* ---- toggles ---- */
+  .tg { display: flex; flex-wrap: wrap; gap: 46px 56px; align-items: flex-end; width: 100%; }
+  .tg .cell { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 22px; color: var(--label); }
+  .disc { width: 80px; height: 80px; border: 0; padding: 0; background: none; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; }
+  .disc[disabled] { opacity: .45; cursor: not-allowed; }
+  .disc .d { fill: #989898; transition: fill .18s cubic-bezier(.33,1,.68,1); }
+  .disc.neg .d { fill: #ff0404; }
+  .disc[aria-checked="true"] .d { fill: #a5be00; }
+  .disc .p { transform-origin: 32px 32px; transform: rotate(90deg); transition: transform .18s cubic-bezier(.33,1,.68,1); }
+  .disc[aria-checked="true"] .p { transform: rotate(0deg); }
+  .row { display: flex; align-items: center; gap: 22px; width: 100%; }
+  .row .field { flex: 1; width: auto; max-width: 371px; }
+  .row .field label { display: none; }
+  .h { flex-basis: 100%; font-size: 24px; color: var(--label); }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="ds" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="1.5" stdDeviation="0.75" flood-color="#000" flood-opacity=".16"/></filter>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.3"/></filter>
+    <filter id="ps" x="-50%" y="-20%" width="200%" height="140%"><feDropShadow dx="0" dy="0.6" stdDeviation="0.4" flood-color="#000" flood-opacity=".28"/></filter>
+    <clipPath id="clipDisc"><circle cx="32" cy="32" r="23.5"/></clipPath>
+  </defs>
+</svg>
+
+<template id="field-tpl">
+  <div class="field">
+    <label>Field Name</label>
+    <div class="box">
+      <svg class="indicator" width="14" height="66" viewBox="0 0 14 66" aria-hidden="true">
+        <path class="bar" d="M0 6.7943C0 3.0419 3.0419 0 6.7943 0C11.0548 0 14.2641 3.876 13.4693 8.0617L5.9473 47.677C5.2681 51.255 0 50.759 0 47.118V6.7943Z"/>
+        <path class="dot" d="M0 57.729C0 56.222 1.222 55 2.7295 55C4.4324 55 5.7196 56.542 5.415 58.218L4.3255 64.21C4.137 65.246 3.2341 66 2.1803 66C0.9762 66 0 65.024 0 63.82V57.729Z"/>
+      </svg>
+      <input type="text" value="Entry here" required>
+      <svg class="required" width="12.766" height="13.418" viewBox="0 0 12.766 13.418" aria-hidden="true">
+        <path d="M5.265 13.418L5.451 8.293L1.118 11.042L0 9.085L4.566 6.709L0 4.333L1.118 2.376L5.451 5.125L5.265 0H7.501L7.315 5.125L11.648 2.376L12.766 4.333L8.2 6.709L12.766 9.085L11.648 11.042L7.315 8.293L7.501 13.418H5.265Z"/>
+      </svg>
+    </div>
+  </div>
+</template>
+
+<template id="disc-tpl">
+  <button class="disc" role="switch" aria-checked="false">
+    <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+      <circle class="d" cx="32" cy="32" r="23.5" filter="url(#ds)"/>
+      <g clip-path="url(#clipDisc)"><path fill-rule="evenodd" fill="#000" fill-opacity=".26" filter="url(#blur)"
+        d="M-30 -30H94V94H-30Z M8.5 34.6a23.5 23.5 0 1 0 47 0a23.5 23.5 0 1 0 -47 0Z"/></g>
+      <rect class="p" x="27.5" y="10" width="9" height="44" rx="4.5" fill="#fff" filter="url(#ps)"/>
+    </svg>
+  </button>
+</template>
+
+<section class="panel dark"  data-states="idle,error,disabled,selected"></section>
+<section class="panel light" data-states="idle,error,disabled,selected"></section>
+
+<section class="panel dark toggles">
+  <div class="h">Toggle: rest off (grey), on (green), negative off (red), disabled. Tap to flip.</div>
+  <div class="tg" data-kind="disc"></div>
+  <div class="h">Beside a field, same 80 (= 40dp) height</div>
+  <div class="row" data-kind="row"></div>
+</section>
+<section class="panel light toggles">
+  <div class="h">Toggle: rest off (grey), on (green), negative off (red), disabled. Tap to flip.</div>
+  <div class="tg" data-kind="disc"></div>
+  <div class="h">Beside a field, same 80 (= 40dp) height</div>
+  <div class="row" data-kind="row"></div>
+</section>
+
+<script>
+  const tpl = document.getElementById('field-tpl');
+  const dtpl = document.getElementById('disc-tpl');
+  let n = 0;
+  function makeField(state, labelText) {
+    const node = tpl.content.cloneNode(true);
+    const field = node.querySelector('.field');
+    const id = 'f' + (++n);
+    field.querySelector('label').htmlFor = id;
+    if (labelText) field.querySelector('label').textContent = labelText;
+    const input = field.querySelector('input'); input.id = id;
+    if (state && state !== 'idle') field.classList.add(state);
+    if (state === 'disabled') input.disabled = true;
+    input.addEventListener('blur', () => field.classList.toggle('error', !input.value.trim()));
+    input.addEventListener('input', () => { if (input.value.trim()) field.classList.remove('error'); });
+    return node;
+  }
+  function makeDisc(on, neg, disabled) {
+    const node = dtpl.content.cloneNode(true);
+    const b = node.querySelector('.disc');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    if (neg) b.classList.add('neg');
+    if (disabled) b.disabled = true;
+    b.addEventListener('click', () => b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'));
+    return node;
+  }
+  document.querySelectorAll('.panel[data-states]').forEach(panel => {
+    panel.dataset.states.split(',').forEach(state => panel.appendChild(makeField(state)));
+  });
+  document.querySelectorAll('.toggles').forEach(panel => {
+    const tg = panel.querySelector('[data-kind=disc]');
+    [['Off', false, false, false], ['On', true, false, false], ['Off, negative', false, true, false], ['Disabled', true, false, true]].forEach(([t, on, neg, dis]) => {
+      const cell = document.createElement('div'); cell.className = 'cell';
+      cell.appendChild(makeDisc(on, neg, dis));
+      const s = document.createElement('span'); s.textContent = t; cell.appendChild(s);
+      tg.appendChild(cell);
+    });
+    const row = panel.querySelector('[data-kind=row]');
+    row.parentElement.insertBefore(Object.assign(document.createElement('div'), { style: 'display:flex;flex-direction:column;gap:22px;width:100%' }), row);
+    const col = row.previousSibling; col.appendChild(row); row.remove();
+    [['Sync over Wi-Fi', true, false], ['Share crash reports', false, true], ['Dark mode', false, false]].forEach(([t, on, neg]) => {
+      const r = document.createElement('div'); r.className = 'row';
+      const f = makeField('idle', t); f.querySelector('input').value = t;
+      r.appendChild(f); r.appendChild(makeDisc(on, neg, false));
+      col.appendChild(r);
+    });
+  });
+</script>
+</body>
+</html>
