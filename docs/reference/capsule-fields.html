@@ -86,8 +86,6 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 
 /* Settings row + disc toggle */
 .row { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-.row .dotbadge { position: absolute; left: calc(var(--h) * .075); top: calc(var(--h) * .075); width: calc(var(--h) * .85); height: calc(var(--h) * .85); pointer-events: none; }
-.row .dotbadge span { position: absolute; left: 50%; top: 50%; width: calc(var(--h) * .28); height: calc(var(--h) * .28); margin: calc(var(--h) * -.14) 0 0 calc(var(--h) * -.14); border-radius: 50%; background: var(--badge); }
 .row .name { position: absolute; left: calc(var(--h) * 1.08); right: calc(var(--h) * 1.1); top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kbd .row:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .disc { --d: calc(var(--h) * .85); --c0: var(--off); position: absolute; right: calc(var(--h) * .075); top: calc(var(--h) * .075); width: var(--d); height: var(--d); border-radius: 50%;
@@ -181,17 +179,17 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <div class="group">
         <div class="lab">Settings</div>
         <div style="display:grid;gap:calc(var(--h) * .22)">
-          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on">
-            <div class="dotbadge"><span></span></div><div class="name">Obscure Identity</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on" data-glyph="check">
+            <div class="badge"></div><div class="name">Obscure Identity</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">2 Factor Authentication</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">2 Factor Authentication</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">Login with username</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">Login with username</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row neg" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">Share usage data (off is red)</div><div class="disc"><i></i></div>
+          <div class="cap row neg" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">Share usage data (off is red)</div><div class="disc"><i></i></div>
           </div>
         </div>
       </div>
@@ -466,10 +464,10 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     function flip() {
       var on = row.getAttribute('aria-checked') !== 'true';
       row.setAttribute('aria-checked', on);
-      if (on) { row.style.setProperty('--c', 'var(--w-ok)'); row.dataset.wash = 'on'; } else { row.dataset.wash = 'off'; }
+      if (on) { row.style.setProperty('--c', 'var(--w-ok)'); row.dataset.wash = 'on'; row.dataset.glyph = 'check'; } else { row.dataset.wash = 'off'; row.dataset.glyph = 'dot'; }
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
     }
-    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', 59);
+    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', (row.offsetHeight * 1.25) / Math.hypot(row.offsetWidth - row.offsetHeight / 2, row.offsetHeight / 2) * 100);
     row.addEventListener('click', flip);
     row.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
   });
