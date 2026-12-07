@@ -26,3 +26,8 @@ build (and, separately, an npm-side license checker for `package.json`) and rege
 from real scan output, or hand-audit the current dependency set. Until then, treat this NOTICE as
 covering only the first-party code/license split above, not a complete third-party attribution
 list.
+
+**`hyle/src/main/res/drawable-nodpi/hyle_flag_*.webp` are NOT covered by the Apache-2.0 grant above.** They are
+resized (128px) copies of the owner's "Round world flags" icon set (a Figma Community file). The set shipped
+without a licence file, so its terms are UNCONFIRMED: confirm them before this repository or any app that
+bundles it is published.
