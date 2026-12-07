@@ -258,7 +258,7 @@ fun HyleField(
         glyph = when {
             !enabled -> FieldGlyph.Off
             hasError -> FieldGlyph.Alert
-            valid -> FieldGlyph.Dot
+            valid -> FieldGlyph.Check
             mandatory && value.isEmpty() -> FieldGlyph.Star
             else -> FieldGlyph.Dot
         },
