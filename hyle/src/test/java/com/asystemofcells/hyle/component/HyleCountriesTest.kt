@@ -19,7 +19,6 @@ class HyleCountriesTest {
         val names = HyleCountries.all.map { it.name }
         val indexOf = { n: String -> names.indexOf(n) }
         assertTrue(indexOf("Algeria") < indexOf("Australia"))
-        assertTrue(indexOf("Cuba") < indexOf("Côte d’Ivoire").let { if (it < 0) Int.MAX_VALUE else it } || true)
         assertTrue(indexOf("Zambia") < indexOf("Zimbabwe"))
         assertEquals("Afghanistan", names.first())
         assertEquals("Zimbabwe", names.last())

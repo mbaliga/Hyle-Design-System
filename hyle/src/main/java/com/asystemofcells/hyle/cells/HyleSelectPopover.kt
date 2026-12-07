@@ -150,7 +150,7 @@ internal fun HyleSelectField(
         targetIdx = to
         anim = scope.launch {
             val a = Animatable(pos)
-            a.animateTo(to.toFloat(), tween(millis, easing = FastOutSlowInEasing)) { pos = value }
+            a.animateTo(to.toFloat(), tween(millis, easing = FastOutSlowInEasing)) { pos = this.value }
         }
     }
 
