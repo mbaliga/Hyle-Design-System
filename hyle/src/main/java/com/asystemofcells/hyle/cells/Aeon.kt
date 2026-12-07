@@ -190,6 +190,7 @@ private fun capsulePaint(
         glyphColor = when (glyph) {
             FieldGlyph.Alert -> Color(0xFFFF1919)
             FieldGlyph.Check -> Color(0xFF3EBD54)
+            FieldGlyph.Star -> c.violet
             else -> c.textMid
         },
         chevrons = chevrons,
@@ -234,7 +235,7 @@ fun HyleField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val hasError = error != null || isError
-    val paint = capsulePaint(
+    val paint = rememberCapsuleAnim(capsulePaint(
         c,
         glyph = when {
             hasError -> FieldGlyph.Alert
@@ -249,7 +250,7 @@ fun HyleField(
             else -> CapsuleWash.None
         },
         enabled = enabled,
-    )
+    ))
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
         Box(
@@ -287,7 +288,7 @@ fun HyleField(
                                 Text(
                                     placeholder,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = c.textMid.copy(alpha = 0.75f),
+                                    color = c.textHigh.copy(alpha = 0.2f),
                                     maxLines = 1,
                                 )
                             }
@@ -328,6 +329,7 @@ fun HyleDropdownField(
     label: String,
     modifier: Modifier = Modifier,
     mandatory: Boolean = false,
+    placeholder: String = "Select",
 ) {
     val c = LocalHyleColors.current
     var expanded by remember { mutableStateOf(false) }
@@ -338,15 +340,15 @@ fun HyleDropdownField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(FIELD_MIN_HEIGHT)
-                    .hyleContainer(capsulePaint(c, if (mandatory && value.isEmpty()) FieldGlyph.Star else FieldGlyph.Dot, CapsuleWash.None, chevrons = true))
+                    .hyleContainer(rememberCapsuleAnim(capsulePaint(c, if (mandatory && value.isEmpty()) FieldGlyph.Star else FieldGlyph.Dot, CapsuleWash.None, chevrons = true)))
                     .clickable { expanded = true }
                     .padding(start = FIELD_MIN_HEIGHT * 1.16f, end = FIELD_MIN_HEIGHT * 1.1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    value,
+                    value.ifEmpty { placeholder },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = c.textHigh,
+                    color = if (value.isEmpty()) c.textHigh.copy(alpha = 0.2f) else c.textHigh,
                     modifier = Modifier.weight(1f),
                 )
             }

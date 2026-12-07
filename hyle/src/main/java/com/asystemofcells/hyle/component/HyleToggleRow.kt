@@ -46,12 +46,12 @@ fun HyleToggleRow(
 ) {
     val c = LocalHyleColors.current
     val light = c.inset.luminance() >= 0.5f
-    val paint = FieldPaint(
+    val paint = com.asystemofcells.hyle.cells.rememberCapsuleAnim(FieldPaint(
         base = if (light) Color(0xFFF9F9F9) else c.inset,
         wash = if (checked && enabled) (if (light) Color(0xFFA6FFB5) else c.success.copy(alpha = 0.34f)) else null,
         badge = if (light) Color.White else Color(0xFF2E2E2E),
         glyph = FieldGlyph.Dot,
-    )
+    ), washMillis = 420)
     val haptics = rememberHyleHaptics()
     Box(
         modifier = modifier

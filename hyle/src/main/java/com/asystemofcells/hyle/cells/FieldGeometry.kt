@@ -1,5 +1,15 @@
 package com.asystemofcells.hyle.cells
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +45,12 @@ internal class FieldPaint(
     val chevron: Color = Color(0xFFDDDDDD),
     /** Faint lighter rim around the pill. */
     val rim: Color? = null,
+    /** 0..1: how far the wash has spread from the badge (a light switching on). */
+    val washT: Float = 1f,
+    /** The glyph being left, faded out as [glyphT] rises 0..1. */
+    val prevGlyph: FieldGlyph = FieldGlyph.None,
+    val prevGlyphColor: Color = Color.Unspecified,
+    val glyphT: Float = 1f,
 )
 
 internal object FieldGeometry {
@@ -56,50 +72,30 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
     val s = h / FieldGeometry.H
     val r = h / 2f
     val pill = CornerRadius(r)
-    // Pill + wash.
     drawRoundRect(p.base, size = size, cornerRadius = pill)
     p.wash?.let { wash ->
-        drawRoundRect(
-            Brush.radialGradient(
-                0f to wash, 1f to p.base,
-                center = Offset(r, r), radius = size.width * FieldGeometry.WASH_FRACTION,
-            ),
-            size = size, cornerRadius = pill,
-        )
+        val t = p.washT.coerceIn(0f, 1f)
+        if (t > 0.001f) {
+            // The light spreads out of the badge: radius grows from the badge to the full wash, colour fades in with it.
+            val radius = r + (size.width * FieldGeometry.WASH_FRACTION - r) * t
+            drawRoundRect(
+                Brush.radialGradient(
+                    0f to wash.copy(alpha = wash.alpha * minOf(1f, t * 1.6f)), 1f to p.base,
+                    center = Offset(r, r), radius = radius,
+                ),
+                size = size, cornerRadius = pill,
+            )
+        }
     }
     p.rim?.let { drawRoundRect(it, size = size, cornerRadius = pill, style = Stroke(width = (s * 4f).coerceAtLeast(1f))) }
 
     val left = Offset(r, r)
-    val discR = FieldGeometry.DISC_R * s
-    when (p.glyph) {
-        FieldGlyph.Dot -> drawCircle(p.badge, FieldGeometry.DOT_R * s, left)
-        FieldGlyph.Alert -> {
-            drawCircle(p.badge, discR, left)
-            val barW = 14f * s; val barTop = left.y - 53f * s; val barH = 75f * s
-            drawRoundRect(p.glyphColor, Offset(left.x - barW / 2f, barTop), Size(barW, barH), CornerRadius(barW / 2f))
-            drawCircle(p.glyphColor, 9.2f * s, Offset(left.x, left.y + 43f * s))
-        }
-        FieldGlyph.Check -> {
-            drawCircle(p.badge, discR, left)
-            val path = Path().apply {
-                moveTo(left.x - 45f * s, left.y + 29.5f * s)
-                lineTo(left.x - 7.6f * s, left.y + 51f * s)
-                lineTo(left.x + 45f * s, left.y - 40f * s)
-            }
-            drawPath(path, p.glyphColor, style = Stroke(width = 20f * s, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
-        }
-        FieldGlyph.Star -> {
-            val k = (28f * s) / FieldGeometry.STAR_W
-            drawPath(
-                CellPaths.scaled(FieldGeometry.STAR, k, dx = left.x - 14f * s, dy = left.y - 14f * s),
-                p.glyphColor,
-            )
-        }
-        FieldGlyph.None -> Unit
-    }
+    if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.badge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
+    drawGlyph(p.glyph, p.glyphColor, p.badge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
+
     if (p.chevrons) {
         val right = Offset(size.width - r, r)
-        drawCircle(p.badge, discR, right)
+        drawCircle(p.badge, FieldGeometry.DISC_R * s, right)
         val up = Path().apply {
             moveTo(right.x - 48f * s, right.y - 10.5f * s); lineTo(right.x, right.y - 58f * s)
             lineTo(right.x + 48f * s, right.y - 10.5f * s); close()
@@ -112,3 +108,66 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
     }
 }
 
+/** One badge glyph at [alpha] and [scale] (about the badge centre); the white disc is drawn for the status glyphs. */
+private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, badge: Color, c: Offset, s: Float, alpha: Float, scale: Float) {
+    if (g == FieldGlyph.None || alpha <= 0.001f) return
+    val discR = FieldGeometry.DISC_R * s
+    val k = s * scale
+    when (g) {
+        FieldGlyph.Dot -> drawCircle(badge.copy(alpha = alpha), FieldGeometry.DOT_R * k, c)
+        FieldGlyph.Alert -> {
+            drawCircle(badge.copy(alpha = alpha), discR, c)
+            val barW = 14f * k
+            drawRoundRect(color.copy(alpha = alpha), Offset(c.x - barW / 2f, c.y - 53f * k), Size(barW, 75f * k), CornerRadius(barW / 2f))
+            drawCircle(color.copy(alpha = alpha), 9.2f * k, Offset(c.x, c.y + 43f * k))
+        }
+        FieldGlyph.Check -> {
+            drawCircle(badge.copy(alpha = alpha), discR, c)
+            val path = Path().apply {
+                moveTo(c.x - 45f * k, c.y + 29.5f * k)
+                lineTo(c.x - 7.6f * k, c.y + 51f * k)
+                lineTo(c.x + 45f * k, c.y - 40f * k)
+            }
+            drawPath(path, color.copy(alpha = alpha), style = Stroke(width = 20f * k, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
+        }
+        FieldGlyph.Star -> {
+            // A mandatory field keeps its badge: white disc with the violet star.
+            drawCircle(badge.copy(alpha = alpha), discR, c)
+            val kk = (56f * k) / FieldGeometry.STAR_W
+            drawPath(CellPaths.scaled(FieldGeometry.STAR, kk, dx = c.x - 28f * k, dy = c.y - 28f * k), color.copy(alpha = alpha))
+        }
+        FieldGlyph.None -> Unit
+    }
+}
+
+/**
+ * Animates a capsule between states: the wash spreads out of the badge like a light coming on (and
+ * drains back into it going off, keeping its last colour while it fades), and the badge glyph
+ * cross-fades and scales. [target] is the resolved paint for the current state.
+ */
+@Composable
+internal fun rememberCapsuleAnim(target: FieldPaint, washMillis: Int = 420, glyphMillis: Int = 240): FieldPaint {
+    val lastWashHolder = remember { arrayOfNulls<Color>(1) }
+    if (target.wash != null) lastWashHolder[0] = target.wash
+    val washT by animateFloatAsState(if (target.wash != null) 1f else 0f, tween(washMillis, easing = FastOutSlowInEasing), label = "capsuleWash")
+
+    var shown by remember { mutableStateOf(target.glyph) }
+    var prev by remember { mutableStateOf(FieldGlyph.None) }
+    var prevColor by remember { mutableStateOf(Color.Unspecified) }
+    var shownColor by remember { mutableStateOf(target.glyphColor) }
+    val glyphT = remember { Animatable(1f) }
+    LaunchedEffect(target.glyph) {
+        if (target.glyph != shown) {
+            prev = shown; prevColor = shownColor
+            shown = target.glyph; shownColor = target.glyphColor
+            glyphT.snapTo(0f)
+            glyphT.animateTo(1f, tween(glyphMillis, easing = FastOutSlowInEasing))
+        }
+    }
+    val t = glyphT.value
+    return FieldPaint(
+        base = target.base, wash = lastWashHolder[0], badge = target.badge, glyph = shown, glyphColor = shownColor,
+        chevrons = target.chevrons, chevron = target.chevron, rim = target.rim,
+        washT = washT, prevGlyph = prev, prevGlyphColor = prevColor, glyphT = t,
+    )
+}
