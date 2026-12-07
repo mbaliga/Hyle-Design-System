@@ -67,7 +67,7 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
             size = size, cornerRadius = pill,
         )
     }
-    p.rim?.let { drawRoundRect(it, size = size, cornerRadius = pill, style = Stroke(width = 1.dp1(s))) }
+    p.rim?.let { drawRoundRect(it, size = size, cornerRadius = pill, style = Stroke(width = (s * 4f).coerceAtLeast(1f))) }
 
     val left = Offset(r, r)
     val discR = FieldGeometry.DISC_R * s
@@ -112,4 +112,3 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
     }
 }
 
-private fun Float.dp1(s: Float) = 1f.coerceAtLeast(s * 4f)
