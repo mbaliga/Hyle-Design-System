@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.error as semanticsError
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -162,15 +164,43 @@ private fun HyleLabelRow(label: String) {
     }
 }
 
-/** Idle bar colour: hidden on a dark surface (the owner's dark spec), pale on a light one. */
-private fun idleBar(c: com.asystemofcells.hyle.theme.HyleColors): Color =
-    if (c.inset.luminance() < 0.5f) c.inset else c.textHigh.copy(alpha = 0.16f)
+private val CapsuleBaseLight = Color(0xFFF9F9F9)
+private val WashErrorLight = Color(0xFFFFBABA)
+private val WashOkLight = Color(0xFFA6FFB5)
 
-/**
- * The shared field container: draws the owner's `fields.html` silhouette ([drawHyleField]) behind
- * the content. [paint] carries the state; see [FieldPaint].
- */
-private fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleField(paint) }
+private fun capsulePaint(
+    c: com.asystemofcells.hyle.theme.HyleColors,
+    glyph: FieldGlyph,
+    wash: CapsuleWash,
+    enabled: Boolean = true,
+    chevrons: Boolean = false,
+): FieldPaint {
+    val light = c.inset.luminance() >= 0.5f
+    val washColor = when (wash) {
+        CapsuleWash.None -> null
+        CapsuleWash.Error -> if (light) WashErrorLight else c.error.copy(alpha = 0.38f)
+        CapsuleWash.Ok -> if (light) WashOkLight else c.success.copy(alpha = 0.34f)
+        CapsuleWash.Focus -> c.violet.copy(alpha = if (light) 0.26f else 0.34f)
+    }
+    return FieldPaint(
+        base = if (light) CapsuleBaseLight else c.inset,
+        wash = if (enabled) washColor else null,
+        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        glyph = glyph,
+        glyphColor = when (glyph) {
+            FieldGlyph.Alert -> Color(0xFFFF1919)
+            FieldGlyph.Check -> Color(0xFF3EBD54)
+            else -> c.textMid
+        },
+        chevrons = chevrons,
+        chevron = if (light) Color(0xFFDDDDDD) else Color(0xFF6A6A6A),
+    )
+}
+
+private enum class CapsuleWash { None, Error, Ok, Focus }
+
+/** The shared capsule: draws the owner's field silhouette ([drawHyleCapsule]) behind the content. */
+private fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleCapsule(paint) }
 
 /**
  * Aeon selector: label above the box, slanted-edge container, accent bar at the
@@ -187,6 +217,8 @@ fun HyleField(
     error: String? = null,
     /** Error ring and dot without a message line (the caller shows its own text). */
     isError: Boolean = false,
+    /** Passed validation: green wash and a tick. Set only for fields that have a validator. */
+    valid: Boolean = false,
     placeholder: String? = null,
     singleLine: Boolean = true,
     visualTransformation: VisualTransformation = VisualTransformation.None,
@@ -202,19 +234,21 @@ fun HyleField(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val hasError = error != null || isError
-    val light = c.inset.luminance() >= 0.5f
-    val paint = FieldPaint(
-        fill = c.inset,
-        bar = when {
-            hasError -> c.error
-            !enabled -> c.inset
-            focused -> c.violet
-            else -> idleBar(c)
+    val paint = capsulePaint(
+        c,
+        glyph = when {
+            hasError -> FieldGlyph.Alert
+            valid -> FieldGlyph.Check
+            mandatory && value.isEmpty() -> FieldGlyph.Star
+            else -> FieldGlyph.Dot
         },
-        ring = if (focused && enabled && !hasError && light) Color.White else null,
-        dot = if (hasError) c.error else null,
-        star = if (mandatory) (if (!enabled) c.textDisabled else c.textMid) else null,
-        dotShadow = !light,
+        wash = when {
+            hasError -> CapsuleWash.Error
+            valid -> CapsuleWash.Ok
+            focused -> CapsuleWash.Focus
+            else -> CapsuleWash.None
+        },
+        enabled = enabled,
     )
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
@@ -223,8 +257,9 @@ fun HyleField(
                 .fillMaxWidth()
                 .heightIn(min = FIELD_MIN_HEIGHT)
                 .hyleContainer(paint)
-                // Text clears the cap (40 of 80 design units = 20dp) and, when mandatory, the star.
-                .padding(start = 20.dp, end = if (mandatory) 24.dp else 12.dp),
+                .semantics { if (error != null) semanticsError(error) }
+                // Text clears the status slot (1.16 pill heights from the left edge).
+                .padding(start = FIELD_MIN_HEIGHT * 1.16f, end = FIELD_MIN_HEIGHT * 0.4f),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -258,20 +293,22 @@ fun HyleField(
                             }
                             inner()
                         }
+                        if (error != null) {
+                            Text(
+                                error,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = c.textHigh,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 8.dp).widthIn(max = 180.dp),
+                            )
+                        }
                         if (trailing != null) trailing()
                     }
                 },
             )
         }
-        if (error != null) {
-            Text(
-                error,
-                style = MaterialTheme.typography.labelSmall,
-                color = c.error,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp, end = 4.dp),
-            )
-        } else if (supportingText != null) {
+        if (supportingText != null && error == null) {
             Text(
                 supportingText,
                 style = MaterialTheme.typography.labelSmall,
@@ -300,10 +337,10 @@ fun HyleDropdownField(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = FIELD_MIN_HEIGHT)
-                    .hyleContainer(FieldPaint(fill = c.inset, bar = idleBar(c), star = if (mandatory) c.textMid else null, dotShadow = c.inset.luminance() < 0.5f))
+                    .height(FIELD_MIN_HEIGHT)
+                    .hyleContainer(capsulePaint(c, if (mandatory && value.isEmpty()) FieldGlyph.Star else FieldGlyph.Dot, CapsuleWash.None, chevrons = true))
                     .clickable { expanded = true }
-                    .padding(start = 20.dp, end = 14.dp),
+                    .padding(start = FIELD_MIN_HEIGHT * 1.16f, end = FIELD_MIN_HEIGHT * 1.1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -312,8 +349,6 @@ fun HyleDropdownField(
                     color = c.textHigh,
                     modifier = Modifier.weight(1f),
                 )
-                Text("▾", style = MaterialTheme.typography.bodyLarge, color = c.violet)
-                Spacer(Modifier.width(8.dp))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEachIndexed { i, option ->
