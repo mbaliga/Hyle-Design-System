@@ -99,8 +99,8 @@ internal fun keyboardFocusRing(focused: Boolean, color: Color): Color? {
 private const val ROW_H = 0.91f
 private const val PAD_TOP_H = 0.02f
 private const val PAD_BOTTOM_H = 0.105f
-private const val FLAG_FOCUS_H = 0.40f
-private const val FLAG_REST_H = 0.26f
+private const val FLAG_FOCUS_H = 0.53f
+private const val FLAG_REST_H = 0.34f
 private const val LOOP_ROWS = 4
 
 private class PanelShape(val top: Float, val bottom: Float, val radius: Float) : Shape {
