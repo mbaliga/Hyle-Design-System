@@ -199,6 +199,7 @@ internal fun capsulePaint(
             CapsuleWash.Ok -> FieldGeometry.WASH_VALID
             else -> FieldGeometry.WASH_FOCUS
         },
+        washReachH = if (wash == CapsuleWash.Ok) FieldGeometry.WASH_VALID_REACH_H else 0f,
         badge = if (light) Color.White else Color(0xFF2E2E2E),
         glyph = glyph,
         glyphColor = when (glyph) {
@@ -257,7 +258,7 @@ fun HyleField(
         glyph = when {
             !enabled -> FieldGlyph.Off
             hasError -> FieldGlyph.Alert
-            valid -> FieldGlyph.Check
+            valid -> FieldGlyph.Dot
             mandatory && value.isEmpty() -> FieldGlyph.Star
             else -> FieldGlyph.Dot
         },

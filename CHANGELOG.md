@@ -6,6 +6,9 @@ One silhouette for every form control: a full-height pill, a white status badge 
 on the right. Replaces the skewed-cap field everywhere. Compile-verified in CI only; nothing here has been seen
 on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/capsule-fields.html`.
 
+- Valid field: a plain white dot with a fixed green glow (#A6FFB5 into #F9F9F9, 222 of 320 height units from the
+  dot) per the owner's SVG, replacing the tick badge and the wider flood.
+
 - `HyleField`: capsule, no asterisks (the mandatory star lives in the badge). Value and label 0.445 of the pill
   height, error hint 0.25, text starts 1.08 pill heights in. On error the value fades to 20% and the message
   slides in. Disabled shows a horizontal capsule in the badge instead of the dot.

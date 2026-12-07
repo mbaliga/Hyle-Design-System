@@ -235,7 +235,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <h2>Try this</h2>
       <ul class="tips">
         <li>Type a number into First name. It turns red with a "!" and the red seeps out from the badge.</li>
-        <li>Fix it to letters. It drains and a green tick takes over.</li>
+        <li>Fix it to letters. It drains and a green glow settles around the dot.</li>
         <li>Leave a starred field empty and press Create profile.</li>
         <li>Tap a settings row anywhere. The whole row is the target.</li>
       </ul>
@@ -266,7 +266,13 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
   function setWash(cap, kind) {
     if (kind === 'err' || kind === 'ok' || kind === 'focus') {
       cap.style.setProperty('--c', kind === 'err' ? 'var(--w-err)' : kind === 'ok' ? 'var(--w-ok)' : 'var(--w-focus)');
-      cap.style.setProperty('--rad', kind === 'err' ? 78 : kind === 'ok' ? 40 : 55);
+      // Valid is a fixed glow (222 of 320 pill-height units from the dot); the others flood a share of the far-corner ray.
+      var rad = kind === 'err' ? 78 : 55;
+      if (kind === 'ok') {
+        var W = cap.offsetWidth, H = cap.offsetHeight;
+        rad = (H * 222 / 320) / Math.hypot(W - H / 2, H / 2) * 100;
+      }
+      cap.style.setProperty('--rad', rad);
       cap.dataset.wash = 'on';
     } else {
       cap.dataset.wash = 'off';
@@ -284,7 +290,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     var v = input.value, rule = cap.dataset.rule, mand = cap.dataset.mandatory === '1';
     var focus = document.activeElement === input;
     if (v && rule && !rules[rule](v)) { setGlyph(cap, 'alert'); setWash(cap, 'err'); return; }
-    if (v && rule) { setGlyph(cap, 'check'); setWash(cap, 'ok'); return; }
+    if (v && rule) { setGlyph(cap, 'dot'); setWash(cap, 'ok'); return; }
     if (v) { setGlyph(cap, 'dot'); setWash(cap, focus ? 'focus' : 'none'); return; }
     setGlyph(cap, mand ? 'star' : 'dot');
     setWash(cap, focus ? 'focus' : 'none');
@@ -514,7 +520,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
   var stBtns = document.querySelectorAll('#states .btn');
   function applyState(s) {
     stBtns.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.s === s); });
-    var map = { idle: ['dot', 'none'], mandatory: ['star', 'none'], focus: ['dot', 'focus'], error: ['alert', 'err'], valid: ['check', 'ok'] };
+    var map = { idle: ['dot', 'none'], mandatory: ['star', 'none'], focus: ['dot', 'focus'], error: ['alert', 'err'], valid: ['dot', 'ok'] };
     setGlyph(demo, map[s][0]); setWash(demo, map[s][1]);
   }
   stBtns.forEach(function (b) { b.addEventListener('click', function () { applyState(b.dataset.s); }); });

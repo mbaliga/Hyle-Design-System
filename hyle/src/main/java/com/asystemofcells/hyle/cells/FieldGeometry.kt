@@ -46,6 +46,8 @@ internal class FieldPaint(
     val wash: Color? = null,
     /** How far the wash reaches, as a share of the ray from the badge centre to the far corner. */
     val washFraction: Float = FieldGeometry.WASH_FOCUS,
+    /** When above 0, the wash reaches this many pill heights from the badge centre instead (a fixed glow). */
+    val washReachH: Float = 0f,
     /** Fill of the status badge, the dropdown disc and the dot. */
     val badge: Color = Color.White,
     val glyph: FieldGlyph = FieldGlyph.None,
@@ -81,6 +83,8 @@ internal object FieldGeometry {
     const val WASH_VALID = 0.40f
     const val WASH_FOCUS = 0.55f
     const val WASH_ROW_ON = 0.59f
+    /** The valid state is a fixed glow around the dot: 222 of the 320-unit pill height, not a flood. */
+    const val WASH_VALID_REACH_H = 222f / 320f
 
     /** Text starts after the status slot: 1.08 pill heights from the left edge. */
     const val TEXT_START_H = 1.08f
@@ -124,7 +128,8 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
             // The light spreads out of the badge: the solid centre grows until it has reached its share of
             // the ray to the far corner. The tint is at full strength from the first frame.
             val ray = hypot(size.width - r, r)
-            val radius = max(1f, ray * p.washFraction * t)
+            val reach = if (p.washReachH > 0f) h * p.washReachH else ray * p.washFraction
+            val radius = max(1f, reach * t)
             drawRoundRect(
                 Brush.radialGradient(
                     0f to wash.copy(alpha = wash.alpha * p.washAlpha), 1f to p.base,
@@ -219,8 +224,8 @@ private val WashEasing = CubicBezierEasing(0.22f, 0.7f, 0.2f, 1f)
 @Composable
 internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): FieldPaint {
     val lastWash = remember { arrayOfNulls<Color>(1) }
-    val lastFraction = remember { FloatArray(1) { target.washFraction } }
-    if (target.wash != null) { lastWash[0] = target.wash; lastFraction[0] = target.washFraction }
+    val lastFraction = remember { FloatArray(2) { if (it == 0) target.washFraction else target.washReachH } }
+    if (target.wash != null) { lastWash[0] = target.wash; lastFraction[0] = target.washFraction; lastFraction[1] = target.washReachH }
     val on = target.wash != null
     val washT by animateFloatAsState(if (on) 1f else 0f, tween(640, easing = WashEasing), label = "capsuleWash")
     val washA by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 50 else 360, easing = LinearEasing), label = "capsuleWashAlpha")
@@ -241,7 +246,7 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
         }
     }
     return FieldPaint(
-        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], badge = target.badge,
+        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge,
         glyph = shown, glyphColor = shownColor, flag = shownFlag,
         chevrons = target.chevrons, chevron = target.chevron, rim = target.rim, ring = target.ring,
         washT = washT, washAlpha = washA,
