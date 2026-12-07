@@ -76,7 +76,7 @@ internal object FieldGeometry {
     const val H = 320f
     const val DISC_R = 136f
     const val DOT_R = 45f
-    const val FLAG_R = 64f
+    const val FLAG_R = 85f
     /** Radius of the filled status circle (error, valid): .53 of the pill height. */
     const val STATUS_R = 85f
 
