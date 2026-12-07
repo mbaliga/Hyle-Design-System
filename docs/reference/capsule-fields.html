@@ -266,12 +266,8 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
   function setWash(cap, kind) {
     if (kind === 'err' || kind === 'ok' || kind === 'focus') {
       cap.style.setProperty('--c', kind === 'err' ? 'var(--w-err)' : kind === 'ok' ? 'var(--w-ok)' : 'var(--w-focus)');
-      // Valid is a fixed glow (1.25 pill heights from the badge centre); the others flood a share of the far-corner ray.
+      // Valid reaches exactly as far as focus does, so the violet glow turns green without changing size.
       var rad = kind === 'err' ? 78 : 55;
-      if (kind === 'ok') {
-        var W = cap.offsetWidth, H = cap.offsetHeight;
-        rad = (H * 1.25) / Math.hypot(W - H / 2, H / 2) * 100;
-      }
       cap.style.setProperty('--rad', rad);
       cap.dataset.wash = 'on';
     } else {

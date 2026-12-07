@@ -198,10 +198,9 @@ internal fun capsulePaint(
         wash = if (enabled) washColor else null,
         washFraction = when (wash) {
             CapsuleWash.Error -> FieldGeometry.WASH_ERROR
-            CapsuleWash.Ok -> FieldGeometry.WASH_VALID
+            CapsuleWash.Ok -> FieldGeometry.WASH_FOCUS
             else -> FieldGeometry.WASH_FOCUS
         },
-        washReachH = if (wash == CapsuleWash.Ok) FieldGeometry.WASH_VALID_REACH_H else 0f,
         badge = if (light) Color.White else Color(0xFF2E2E2E),
         glyph = glyph,
         glyphColor = when (glyph) {
