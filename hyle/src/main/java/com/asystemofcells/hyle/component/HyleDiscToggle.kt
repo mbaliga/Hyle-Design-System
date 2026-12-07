@@ -104,8 +104,8 @@ private fun DiscFace(
     modifier: Modifier,
 ) {
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
-    // Off is the pill flat (90 degrees), on is the pill upright (0).
-    val angle by animateFloatAsState(if (on) 0f else 90f, spec, label = "hyleDiscAngle")
+    // Off is the pill flat (90 degrees), on is upright (180, the same picture as 0): it turns clockwise to switch on and anticlockwise to switch off.
+    val angle by animateFloatAsState(if (on) 180f else 90f, spec, label = "hyleDiscAngle")
     // The disc is a light switching on: its colour changes at once. Only the pill turns.
     val fill = if (on) DiscOn else offColor(offTone)
     Canvas(

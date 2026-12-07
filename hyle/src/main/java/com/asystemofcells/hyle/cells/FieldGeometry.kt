@@ -77,14 +77,15 @@ internal object FieldGeometry {
     const val DISC_R = 136f
     const val DOT_R = 45f
     const val FLAG_R = 64f
+    /** Radius of the filled status circle (error, valid): .53 of the pill height. */
+    const val STATUS_R = 85f
 
     /** Wash reach per state (share of the badge-to-far-corner ray), measured from the owner's SVG. */
     const val WASH_ERROR = 0.78f
-    const val WASH_VALID = 0.40f
     const val WASH_FOCUS = 0.55f
     const val WASH_ROW_ON = 0.59f
-    /** The valid state is a fixed glow around the tick badge, 1.25 pill heights deep (read from the owner's design), not a flood. */
-    const val WASH_VALID_REACH_H = 1.25f
+    /** A settings row that is on: a fixed glow around the dot, 222 of the 320-unit height (the owner's row SVG). */
+    const val WASH_ROW_REACH_H = 222f / 320f
 
     /** Text starts after the status slot: 1.08 pill heights from the left edge. */
     const val TEXT_START_H = 1.08f
@@ -170,7 +171,6 @@ internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) 
 /** One badge glyph at [alpha] and [scale] (about the badge centre); the white disc is drawn for the status glyphs. */
 private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, badge: Color, c: Offset, s: Float, alpha: Float, scale: Float) {
     if (g == FieldGlyph.None || alpha <= 0.001f) return
-    val discR = FieldGeometry.DISC_R * s
     val k = s * scale
     when (g) {
         FieldGlyph.Dot -> if (flag != null) {
@@ -187,25 +187,26 @@ private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, bad
             drawRoundRect(badge.copy(alpha = alpha), Offset(c.x - w / 2f, c.y - hh / 2f), Size(w, hh), CornerRadius(hh / 2f))
         }
         FieldGlyph.Alert -> {
-            drawCircle(badge.copy(alpha = alpha), discR, c)
-            val barW = 14f * k
-            drawRoundRect(color.copy(alpha = alpha), Offset(c.x - barW / 2f, c.y - 53f * k), Size(barW, 75f * k), CornerRadius(barW / 2f))
-            drawCircle(color.copy(alpha = alpha), 9.2f * k, Offset(c.x, c.y + 43f * k))
+            // A smaller filled circle (85 units) with a white mark, scaled .625 from the old badge version.
+            drawCircle(color.copy(alpha = alpha), FieldGeometry.STATUS_R * k, c)
+            val barW = 8.8f * k
+            drawRoundRect(Color.White.copy(alpha = alpha), Offset(c.x - barW / 2f, c.y - 33f * k), Size(barW, 47f * k), CornerRadius(barW / 2f))
+            drawCircle(Color.White.copy(alpha = alpha), 5.75f * k, Offset(c.x, c.y + 27f * k))
         }
         FieldGlyph.Check -> {
-            drawCircle(badge.copy(alpha = alpha), discR, c)
+            drawCircle(color.copy(alpha = alpha), FieldGeometry.STATUS_R * k, c)
             val path = Path().apply {
-                moveTo(c.x - 45f * k, c.y + 29.5f * k)
-                lineTo(c.x - 7.6f * k, c.y + 51f * k)
-                lineTo(c.x + 45f * k, c.y - 40f * k)
+                moveTo(c.x - 28f * k, c.y + 18.4f * k)
+                lineTo(c.x - 4.75f * k, c.y + 31.9f * k)
+                lineTo(c.x + 28f * k, c.y - 25f * k)
             }
-            drawPath(path, color.copy(alpha = alpha), style = Stroke(width = 20f * k, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
+            drawPath(path, Color.White.copy(alpha = alpha), style = Stroke(width = 13f * k, cap = StrokeCap.Butt, join = StrokeJoin.Miter))
         }
         FieldGlyph.Star -> {
-            // A mandatory field keeps its badge: white disc with the violet star (110 units wide, centred).
-            drawCircle(badge.copy(alpha = alpha), discR, c)
+            // A mandatory field shows a bare violet asterisk on the pill, no disc (.88 of the old size).
+            val ks = k * 0.88f
             drawPath(
-                CellPaths.scaled(FieldGeometry.STAR, k, dx = c.x - FieldGeometry.STAR_CX * k, dy = c.y - FieldGeometry.STAR_CY * k),
+                CellPaths.scaled(FieldGeometry.STAR, ks, dx = c.x - FieldGeometry.STAR_CX * ks, dy = c.y - FieldGeometry.STAR_CY * ks),
                 color.copy(alpha = alpha),
             )
         }
@@ -237,8 +238,8 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
     var prevFlag by remember { mutableStateOf<Painter?>(null) }
     var prevColor by remember { mutableStateOf(Color.Unspecified) }
     val glyphT = remember { Animatable(1f) }
-    LaunchedEffect(target.glyph, target.flag) {
-        if (target.glyph != shown || target.flag !== shownFlag) {
+    LaunchedEffect(target.glyph, target.flag, target.glyphColor) {
+        if (target.glyph != shown || target.flag !== shownFlag || target.glyphColor != shownColor) {
             prev = shown; prevFlag = shownFlag; prevColor = shownColor
             shown = target.glyph; shownFlag = target.flag; shownColor = target.glyphColor
             glyphT.snapTo(0f)

@@ -8,6 +8,11 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
 
 - Valid field: the tick badge with a fixed green glow (#A6FFB5 into #F9F9F9, 1.25 pill heights deep from the badge
   centre) per the owner's design, replacing the wider flood.
+- Settings rows: on keeps the dot (black in dark mode) and gets a fixed green glow around it (222 of 320 height units) instead of the wider flood.
+- Badge glyphs (variant to try): error and valid are a smaller filled circle (.53 of the pill height) with a white mark; the mandatory asterisk is a bare violet mark on the pill, no disc. The earlier white-disc versions are in git history.
+- Valid field: the green glow reaches exactly as far as the violet focus glow, so the colour changes without the size changing.
+- Valid field: while it still has focus the tick circle and the glow stay violet; they turn green when the field is left.
+- Disc toggle: the pill turns clockwise to switch on and anticlockwise to switch off.
 
 - `HyleField`: capsule, no asterisks (the mandatory star lives in the badge). Value and label 0.445 of the pill
   height, error hint 0.25, text starts 1.08 pill heights in. On error the value fades to 20% and the message

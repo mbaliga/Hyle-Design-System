@@ -54,6 +54,8 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .badge svg > g { opacity: 0; transform: scale(.75); transform-origin: 0 0; transition: opacity 240ms cubic-bezier(.4,0,.2,1), transform 240ms cubic-bezier(.4,0,.2,1); }
 .cap[data-glyph="dot"] g.dot, .cap[data-glyph="off"] g.off, .cap[data-glyph="alert"] g.alert, .cap[data-glyph="check"] g.check, .cap[data-glyph="star"] g.star { opacity: 1; transform: scale(1); }
 .disc-bg { fill: var(--badge); }
+.badge g.check circle { transition: fill 320ms ease; }
+.cap[data-tick="focus"] g.check circle { fill: var(--violet); }
 .cap input, .cap .value { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; outline: none; font: inherit; color: var(--ink); padding: 0 calc(var(--h) * .5) 0 calc(var(--h) * 1.08); border-radius: 999px; }
 .cap input::placeholder { color: var(--ph); opacity: 1; }
 .cap input:disabled { color: var(--ph); }
@@ -86,8 +88,6 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 
 /* Settings row + disc toggle */
 .row { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
-.row .dotbadge { position: absolute; left: calc(var(--h) * .075); top: calc(var(--h) * .075); width: calc(var(--h) * .85); height: calc(var(--h) * .85); pointer-events: none; }
-.row .dotbadge span { position: absolute; left: 50%; top: 50%; width: calc(var(--h) * .28); height: calc(var(--h) * .28); margin: calc(var(--h) * -.14) 0 0 calc(var(--h) * -.14); border-radius: 50%; background: var(--badge); }
 .row .name { position: absolute; left: calc(var(--h) * 1.08); right: calc(var(--h) * 1.1); top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kbd .row:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .disc { --d: calc(var(--h) * .85); --c0: var(--off); position: absolute; right: calc(var(--h) * .075); top: calc(var(--h) * .075); width: var(--d); height: var(--d); border-radius: 50%;
@@ -96,7 +96,7 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 999px; background: #fff;
   box-shadow: 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); transform: rotate(90deg); transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
 .row[aria-checked="true"] .disc { background: var(--on); }
-.row[aria-checked="true"] .disc i { transform: rotate(0deg); }
+.row[aria-checked="true"] .disc i { transform: rotate(180deg); }
 .row.neg .disc { --c0: var(--err); }
 
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -181,17 +181,17 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <div class="group">
         <div class="lab">Settings</div>
         <div style="display:grid;gap:calc(var(--h) * .22)">
-          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on">
-            <div class="dotbadge"><span></span></div><div class="name">Obscure Identity</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on" data-glyph="dot">
+            <div class="badge"></div><div class="name">Obscure Identity</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">2 Factor Authentication</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">2 Factor Authentication</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">Login with username</div><div class="disc"><i></i></div>
+          <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">Login with username</div><div class="disc"><i></i></div>
           </div>
-          <div class="cap row neg" role="switch" aria-checked="false" tabindex="0" data-wash="off">
-            <div class="dotbadge"><span></span></div><div class="name">Share usage data (off is red)</div><div class="disc"><i></i></div>
+          <div class="cap row neg" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
+            <div class="badge"></div><div class="name">Share usage data (off is red)</div><div class="disc"><i></i></div>
           </div>
         </div>
       </div>
@@ -235,7 +235,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <h2>Try this</h2>
       <ul class="tips">
         <li>Type a number into First name. It turns red with a "!" and the red seeps out from the badge.</li>
-        <li>Fix it to letters. It drains and a green tick takes over and a glow settles around it.</li>
+        <li>Fix it to letters. It drains and a tick appears, violet while you are still in the field and turning green when you leave.</li>
         <li>Leave a starred field empty and press Create profile.</li>
         <li>Tap a settings row anywhere. The whole row is the target.</li>
       </ul>
@@ -252,9 +252,9 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     '<svg viewBox="-136 -136 272 272" aria-hidden="true">' +
     '<g class="dot"><circle r="45" class="disc-bg"/></g>' +
     '<g class="off"><rect x="-65" y="-22.67" width="130" height="45.33" rx="22.67" class="disc-bg"/></g>' +
-    '<g class="alert"><circle r="136" class="disc-bg"/><rect x="-7" y="-53" width="14" height="75" rx="7" fill="var(--err)"/><circle cy="43" r="9.2" fill="var(--err)"/></g>' +
-    '<g class="check"><circle r="136" class="disc-bg"/><path d="M-45 29.5L-7.6 51L45 -40" fill="none" stroke="var(--ok)" stroke-width="20"/></g>' +
-    '<g class="star"><circle r="136" class="disc-bg"/><path transform="translate(-533 -670)" d="M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z" fill="var(--star)"/></g>' +
+    '<g class="alert"><circle r="85" fill="var(--err)"/><rect x="-4.4" y="-33" width="8.8" height="47" rx="4.4" fill="#fff"/><circle cy="27" r="5.75" fill="#fff"/></g>' +
+    '<g class="check"><circle r="85" fill="var(--ok)"/><path d="M-28 18.4L-4.75 31.9L28 -25" fill="none" stroke="#fff" stroke-width="13"/></g>' +
+    '<g class="star"><path transform="scale(.88) translate(-533 -670)" d="M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z" fill="var(--star)"/></g>' +
     '</svg>';
   document.querySelectorAll('.cap .badge').forEach(function (b) { b.innerHTML = GLYPHS; });
 
@@ -266,12 +266,8 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
   function setWash(cap, kind) {
     if (kind === 'err' || kind === 'ok' || kind === 'focus') {
       cap.style.setProperty('--c', kind === 'err' ? 'var(--w-err)' : kind === 'ok' ? 'var(--w-ok)' : 'var(--w-focus)');
-      // Valid is a fixed glow (1.25 pill heights from the badge centre); the others flood a share of the far-corner ray.
+      // Valid reaches exactly as far as focus does, so the violet glow turns green without changing size.
       var rad = kind === 'err' ? 78 : 55;
-      if (kind === 'ok') {
-        var W = cap.offsetWidth, H = cap.offsetHeight;
-        rad = (H * 1.25) / Math.hypot(W - H / 2, H / 2) * 100;
-      }
       cap.style.setProperty('--rad', rad);
       cap.dataset.wash = 'on';
     } else {
@@ -290,7 +286,14 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     var v = input.value, rule = cap.dataset.rule, mand = cap.dataset.mandatory === '1';
     var focus = document.activeElement === input;
     if (v && rule && !rules[rule](v)) { setGlyph(cap, 'alert'); setWash(cap, 'err'); return; }
-    if (v && rule) { setGlyph(cap, 'check'); setWash(cap, 'ok'); return; }
+    if (v && rule) {
+      // Accepted text keeps the focus colour (violet, tick included) until the field is left.
+      setGlyph(cap, 'check');
+      cap.dataset.tick = focus ? 'focus' : '';
+      setWash(cap, focus ? 'focus' : 'ok');
+      return;
+    }
+    cap.dataset.tick = '';
     if (v) { setGlyph(cap, 'dot'); setWash(cap, focus ? 'focus' : 'none'); return; }
     setGlyph(cap, mand ? 'star' : 'dot');
     setWash(cap, focus ? 'focus' : 'none');
@@ -469,7 +472,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       if (on) { row.style.setProperty('--c', 'var(--w-ok)'); row.dataset.wash = 'on'; } else { row.dataset.wash = 'off'; }
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
     }
-    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', 59);
+    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', (row.offsetHeight * 222 / 320) / Math.hypot(row.offsetWidth - row.offsetHeight / 2, row.offsetHeight / 2) * 100);
     row.addEventListener('click', flip);
     row.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
   });
