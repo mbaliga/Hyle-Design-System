@@ -10,7 +10,7 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
   centre) per the owner's design, replacing the wider flood.
 - Settings rows: on keeps the dot (black in dark mode) and gets a fixed green glow around it (222 of 320 height units) instead of the wider flood.
 - Badge glyphs (variant to try): error and valid are a smaller filled circle (.53 of the pill height) with a white mark; the mandatory asterisk is a bare violet mark on the pill, no disc. The earlier white-disc versions are in git history.
-- Country flag in the badge and the popover's focused row is the same size as the tick circle (.53 of the pill height; rows 0.34 at rest). The HTML reference also has two experiments, not in Compose: the select disc and the toggle disc at the tick circle's size. Its theme switch is a capsule: lime sun glow in light, white moon glow in dark.
+- Country flag in the badge and the popover's focused row is the same size as the tick circle (.53 of the pill height; rows 0.34 at rest). In the HTML reference the select disc is also tick-sized everywhere, the toggle disc is tick-sized on desktop (over 760px) and keeps its larger size on phones, and the theme switch is a capsule: lime sun glow in light, white moon glow in dark. Not yet in Compose.
 - Valid field: the green glow reaches exactly as far as the violet focus glow, so the colour changes without the size changing.
 - Valid field: while it still has focus the tick circle and the glow stay violet; they turn green when the field is left.
 - Disc toggle: the pill turns clockwise to switch on and anticlockwise to switch off.
