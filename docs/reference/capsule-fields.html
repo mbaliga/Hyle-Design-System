@@ -10,7 +10,6 @@
 <style>
 /* Layout idea: one narrow phone-width column of capsules, with a state tester and theme switch beside the form. */
 @property --t { syntax: '<number>'; inherits: true; initial-value: 0; }
-@property --f { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root {
   --h: 56px;
   --bg: #FFFFFF; --base: #F9F9F9; --badge: #FFFFFF; --ink: #2C2C2C; --label: rgba(44,44,44,.8); --ph: rgba(44,44,44,.2);
@@ -92,12 +91,11 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .row .name { position: absolute; left: calc(var(--h) * 1.08); right: calc(var(--h) * 1.1); top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kbd .row:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .disc { --d: calc(var(--h) * .85); --c0: var(--off); position: absolute; right: calc(var(--h) * .075); top: calc(var(--h) * .075); width: var(--d); height: var(--d); border-radius: 50%;
-  background: radial-gradient(circle closest-side at 50% 50%, var(--on) calc(var(--f) * 100%), var(--c0) calc(var(--f) * 100% + 1px));
-  box-shadow: inset 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25);
-  transition: --f 380ms cubic-bezier(.22,.7,.2,1); }
+  background: var(--c0);
+  box-shadow: inset 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); }
 .disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 999px; background: #fff;
   box-shadow: 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); transform: rotate(90deg); transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
-.row[aria-checked="true"] .disc { --f: 1.02; }
+.row[aria-checked="true"] .disc { background: var(--on); }
 .row[aria-checked="true"] .disc i { transform: rotate(0deg); }
 .row.neg .disc { --c0: var(--err); }
 

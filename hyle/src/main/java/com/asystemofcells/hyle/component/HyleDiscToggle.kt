@@ -1,7 +1,6 @@
 package com.asystemofcells.hyle.component
 
 import android.graphics.BlurMaskFilter
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -107,25 +106,20 @@ private fun DiscFace(
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
     // Off is the pill flat (90 degrees), on is the pill upright (0).
     val angle by animateFloatAsState(if (on) 0f else 90f, spec, label = "hyleDiscAngle")
-    // The green floods out of the disc's centre (and drains back into it), like the row's wash.
-    val fillT by animateFloatAsState(if (on) 1f else 0f, tween(380, easing = DiscFillEasing), label = "hyleDiscFill")
-    val off = offColor(offTone)
+    // The disc is a light switching on: its colour changes at once. Only the pill turns.
+    val fill = if (on) DiscOn else offColor(offTone)
     Canvas(
         modifier
             .size(HyleControlHeight)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-    ) { drawDisc(off, fillT, angle) }
+    ) { drawDisc(fill, angle) }
 }
 
-private val DiscFillEasing = CubicBezierEasing(0.22f, 0.7f, 0.2f, 1f)
-
-private fun DrawScope.drawDisc(off: Color, fillT: Float, angleDeg: Float) {
+private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {
     val u = size.minDimension / 64f // the study's 64-unit frame
     val c = Offset(size.width / 2f, size.height / 2f)
     val r = 23.5f * u
-    // Resting colour, then the on colour growing out of the centre.
-    drawCircle(off, r, c)
-    if (fillT > 0.001f) drawCircle(DiscOn, r * fillT.coerceIn(0f, 1f), c)
+    drawCircle(fill, r, c)
     // Inner shadow: a blurred black ring just outside the disc, offset down, clipped to the disc.
     val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
     clipPath(disc) {

@@ -16,7 +16,7 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
   placeholder row calls `onSelect(-1)`.
 - `HyleCountryField` / `HyleCountries`: 196 round flags (`drawable-nodpi/hyle_flag_xx.webp`, 128px). The focused
   row's flag fills the badge; the other rows show theirs smaller.
-- `HyleDiscToggle`: green floods out of the disc centre; inner and pill shadows at the SVG's values. `HyleToggleRow`
+- `HyleDiscToggle`: colour switches instantly (a light turning on); inner and pill shadows at the SVG's values. `HyleToggleRow`
   is the settings row.
 - Focus rings show only while the keyboard (Tab) is driving.
 
