@@ -1,0 +1,394 @@
+package com.asystemofcells.hyle.cells
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import com.asystemofcells.hyle.component.HyleControlHeight
+import com.asystemofcells.hyle.theme.LocalHyleColors
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+/**
+ * The keyboard focus ring: shown only while the keyboard (Tab) is driving, never after a touch or click,
+ * where the wash already says "this is the field". Null when it should not draw.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun keyboardFocusRing(focused: Boolean, color: Color): Color? {
+    val mode = LocalInputModeManager.current
+    return if (focused && mode.inputMode == InputMode.Keyboard) color else null
+}
+
+// Popover geometry, in pill heights (from the owner's popover states).
+private const val ROW_H = 0.91f
+private const val PAD_TOP_H = 0.02f
+private const val PAD_BOTTOM_H = 0.105f
+private const val FLAG_FOCUS_H = 0.40f
+private const val FLAG_REST_H = 0.26f
+private const val LOOP_ROWS = 4
+
+private class PanelShape(val top: Float, val bottom: Float, val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(RoundRect(0f, top, size.width, bottom, CornerRadius(radius)))
+}
+
+private fun mod(a: Int, m: Int) = ((a % m) + m) % m
+
+@Composable
+internal fun HyleSelectField(
+    value: String,
+    options: List<String>,
+    onSelect: (Int) -> Unit,
+    label: String,
+    modifier: Modifier,
+    mandatory: Boolean,
+    placeholder: String,
+    looped: Boolean,
+    optionPainter: (@Composable (Int) -> Painter?)?,
+) {
+    val c = LocalHyleColors.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val labels = remember(options, placeholder) { listOf(placeholder) + options }
+    val n = labels.size
+    val committed = if (value.isEmpty()) 0 else (options.indexOf(value) + 1).coerceAtLeast(0)
+
+    val hPx = with(density) { HyleControlHeight.toPx() }
+    val rowPx = hPx * ROW_H
+    val upMax = (LOOP_ROWS + 0.5f) * rowPx + PAD_TOP_H * hPx
+    val downMax = (LOOP_ROWS + 0.5f) * rowPx + PAD_BOTTOM_H * hPx
+
+    var shown by remember { mutableStateOf(false) }
+    var closing by remember { mutableStateOf(false) }
+    val openT = remember { Animatable(0f) }
+    var pos by remember { mutableFloatStateOf(0f) }
+    var targetIdx by remember { mutableIntStateOf(0) }
+    var anim by remember { mutableStateOf<Job?>(null) }
+    var widthPx by remember { mutableIntStateOf(0) }
+
+    fun clampPos(p: Float) = if (looped) p else p.coerceIn(0f, (n - 1).toFloat())
+    fun clampIdx(i: Int) = if (looped) i else i.coerceIn(0, n - 1)
+
+    fun glide(to: Int, millis: Int = 220) {
+        anim?.cancel()
+        targetIdx = to
+        anim = scope.launch {
+            val a = Animatable(pos)
+            a.animateTo(to.toFloat(), tween(millis, easing = FastOutSlowInEasing)) { pos = value }
+        }
+    }
+
+    fun close(commitIdx: Int?) {
+        if (closing || !shown) return
+        closing = true
+        val v = commitIdx ?: if (looped) committed + n * ((pos - committed) / n).roundToInt() else committed
+        scope.launch {
+            if (commitIdx != null) onSelect(mod(commitIdx, n) - 1)
+            glide(v, 200)
+            openT.animateTo(0f, tween(200, easing = LinearEasing))
+            shown = false
+            closing = false
+        }
+    }
+
+    fun open() {
+        if (shown || closing) return
+        pos = committed.toFloat(); targetIdx = committed
+        shown = true
+        scope.launch { openT.snapTo(0f); openT.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
+    }
+
+    // The closed field.
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val ring = keyboardFocusRing(focused, c.violet)
+    val hasPictures = optionPainter != null
+    val closedFlag = if (committed > 0) optionPainter?.invoke(committed) else null
+    val closedGlyph = if (committed == 0 && mandatory) FieldGlyph.Star else FieldGlyph.Dot
+    val closedPaint = rememberCapsuleAnim(capsulePaint(c, closedGlyph, CapsuleWash.None, chevrons = true, flag = closedFlag, ring = ring))
+    val textSize = with(density) { (HyleControlHeight * FieldGeometry.TEXT_H).toSp() }
+
+    Column(modifier) {
+        if (label.isNotBlank()) HyleLabelRow(label)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(HyleControlHeight)
+                .onSizeChanged { widthPx = it.width }
+                .hyleContainer(closedPaint)
+                .clickable(interactionSource = interaction, indication = null, role = Role.DropdownList) { open() }
+                .semantics {
+                    contentDescription = label
+                    stateDescription = value.ifEmpty { placeholder }
+                }
+                .padding(start = HyleControlHeight * FieldGeometry.TEXT_START_H, end = HyleControlHeight * 1.1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                value.ifEmpty { placeholder },
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
+                color = if (value.isEmpty()) c.textHigh.copy(alpha = 0.2f) else c.textHigh,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (shown) {
+                val provider = remember(upMax) {
+                    object : PopupPositionProvider {
+                        override fun calculatePosition(
+                            anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
+                        ) = IntOffset(anchorBounds.left, (anchorBounds.center.y - upMax).roundToInt())
+                    }
+                }
+                Popup(
+                    popupPositionProvider = provider,
+                    onDismissRequest = { close(null) },
+                    properties = PopupProperties(focusable = true, clippingEnabled = false),
+                ) {
+                    PopoverBody(
+                        labels = labels, looped = looped, mandatory = mandatory, committed = committed,
+                        optionPainter = optionPainter, hasPictures = hasPictures,
+                        hPx = hPx, rowPx = rowPx, upMax = upMax, downMax = downMax, widthPx = widthPx,
+                        pos = { pos }, onPos = { pos = clampPos(it) }, openT = { openT.value },
+                        targetIdx = targetIdx, clampIdx = ::clampIdx, clampPos = ::clampPos,
+                        onGlide = { glide(it) }, onStopAnim = { anim?.cancel() },
+                        onCommit = { close(it) }, onCancel = { close(null) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PopoverBody(
+    labels: List<String>,
+    looped: Boolean,
+    mandatory: Boolean,
+    committed: Int,
+    optionPainter: (@Composable (Int) -> Painter?)?,
+    hasPictures: Boolean,
+    hPx: Float,
+    rowPx: Float,
+    upMax: Float,
+    downMax: Float,
+    widthPx: Int,
+    pos: () -> Float,
+    onPos: (Float) -> Unit,
+    openT: () -> Float,
+    targetIdx: Int,
+    clampIdx: (Int) -> Int,
+    clampPos: (Float) -> Float,
+    onGlide: (Int) -> Unit,
+    onStopAnim: () -> Unit,
+    onCommit: (Int) -> Unit,
+    onCancel: () -> Unit,
+) {
+    val c = LocalHyleColors.current
+    val density = LocalDensity.current
+    val n = labels.size
+    val light = c.inset.luminance() >= 0.5f
+    val panelColor = if (light) Color(0xFFF9F9F9) else c.inset
+    val rowDp = with(density) { rowPx.toDp() }
+    val hDp = with(density) { hPx.toDp() }
+    val textSize = with(density) { (hDp * FieldGeometry.TEXT_H).toSp() }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
+
+    // Panel extents around the frame row (frame centre is at [upMax] from the popup top).
+    fun upExt(p: Float): Float {
+        val rows = if (looped) LOOP_ROWS.toFloat() else min(LOOP_ROWS.toFloat(), p)
+        return max(hPx / 2f, (rows + 0.5f) * rowPx + PAD_TOP_H * hPx)
+    }
+    fun downExt(p: Float): Float {
+        val rows = if (looped) LOOP_ROWS.toFloat() else min(LOOP_ROWS.toFloat(), (n - 1) - p)
+        return max(hPx / 2f, (rows + 0.5f) * rowPx + PAD_BOTTOM_H * hPx)
+    }
+    fun ease(t: Float): Float { val u = 1f - t; return 1f - u * u * u }
+
+    val base by remember { derivedStateOf { floor(pos()).toInt() - 5 } }
+    val sel by remember { derivedStateOf { pos().roundToInt() } }
+
+    // What the frame shows: the focused row's picture, or the field's own badge when there are no pictures.
+    val selIdx = mod(sel, n)
+    val frameFlag = if (hasPictures && selIdx > 0) optionPainter?.invoke(selIdx) else null
+    val frameGlyph = when {
+        hasPictures -> if (selIdx == 0) (if (mandatory) FieldGlyph.Star else FieldGlyph.Dot) else FieldGlyph.Dot
+        committed == 0 && mandatory -> FieldGlyph.Star
+        else -> FieldGlyph.Dot
+    }
+    val frame = rememberCapsuleAnim(capsulePaint(c, frameGlyph, CapsuleWash.None, chevrons = true, flag = frameFlag))
+
+    val widthDp = with(density) { widthPx.toDp() }
+    val heightDp = with(density) { (upMax + downMax).toDp() }
+
+    Box(
+        Modifier
+            .size(widthDp, heightDp)
+            .graphicsLayer {
+                val k = ease(openT())
+                val p = pos()
+                val top = upMax - (hPx / 2f + (upExt(p) - hPx / 2f) * k)
+                val bottom = upMax + (hPx / 2f + (downExt(p) - hPx / 2f) * k)
+                shape = PanelShape(top, bottom, hPx / 2f)
+                clip = true
+                shadowElevation = 8.dp.toPx() * k
+                ambientShadowColor = Color.Black.copy(alpha = 0.25f)
+                spotShadowColor = Color.Black.copy(alpha = 0.25f)
+            }
+            .background(panelColor)
+            .focusRequester(focusRequester)
+            .focusable()
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (e.key) {
+                    Key.DirectionDown -> { onGlide(clampIdx(targetIdx + 1)); true }
+                    Key.DirectionUp -> { onGlide(clampIdx(targetIdx - 1)); true }
+                    Key.MoveHome -> { if (!looped) onGlide(0); true }
+                    Key.MoveEnd -> { if (!looped) onGlide(n - 1); true }
+                    Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.Tab -> { onCommit(targetIdx); true }
+                    Key.Escape -> { onCancel(); true }
+                    else -> false
+                }
+            }
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { dy -> onPos(pos() - dy / rowPx) },
+                onDragStarted = { onStopAnim() },
+                onDragStopped = { v ->
+                    val proj = pos() - v / rowPx * 0.16f
+                    onGlide(clampIdx(proj.roundToInt()))
+                },
+            )
+            .pointerInput(Unit) {
+                detectTapGestures { o ->
+                    val d = ((o.y - upMax) / rowPx).roundToInt()
+                    onCommit(clampIdx(pos().roundToInt() + d))
+                }
+            },
+    ) {
+        for (j in 0 until 12) {
+            val v = base + j
+            if (!looped && (v < 0 || v > n - 1)) continue
+            val idx = mod(v, n)
+            val painter = if (idx > 0) optionPainter?.invoke(idx) else null
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(rowDp)
+                    .graphicsLayer {
+                        translationY = upMax + (v - pos()) * rowPx - rowPx / 2f
+                        alpha = if (pos().roundToInt() == v) 1f else ease(openT())
+                    },
+            ) {
+                Text(
+                    labels[idx],
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
+                    color = if (idx == 0) c.textHigh.copy(alpha = 0.2f) else c.textHigh,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = hDp * FieldGeometry.TEXT_START_H, end = hDp * 1.1f),
+                )
+                if (painter != null) {
+                    val d = hDp * FLAG_FOCUS_H
+                    Image(
+                        painter, null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .offset(x = hDp * 0.5f - d / 2f)
+                            .size(d)
+                            .graphicsLayer {
+                                // Rows away from the frame show their picture smaller.
+                                val dist = min(1f, kotlin.math.abs(v - pos()))
+                                val s = (FLAG_REST_H + (FLAG_FOCUS_H - FLAG_REST_H) * (1f - dist)) / FLAG_FOCUS_H
+                                scaleX = s; scaleY = s
+                            },
+                    )
+                }
+            }
+        }
+        // The frame: badge and chevron disc stay put while the list scrolls under them.
+        Canvas(Modifier.fillMaxSize()) {
+            translate(top = upMax - hPx / 2f) { drawCapsuleChrome(frame, size.width, hPx) }
+        }
+    }
+}

@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased: capsule fields (owner's `fields` SVG, 2026-12-07)
+
+One silhouette for every form control: a full-height pill, a white status badge on the left, an optional disc
+on the right. Replaces the skewed-cap field everywhere. Compile-verified in CI only; nothing here has been seen
+on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/capsule-fields.html`.
+
+- `HyleField`: capsule, no asterisks (the mandatory star lives in the badge). Value and label 0.445 of the pill
+  height, error hint 0.25, text starts 1.08 pill heights in. On error the value fades to 20% and the message
+  slides in. Disabled shows a horizontal capsule in the badge instead of the dot.
+- Wash: a light switching on at the badge centre, full strength at once, then spreading (640ms); reach per state
+  (error 78%, valid 40%, focus 55%, settings row 59% of the badge-to-far-corner ray). Drains back going off.
+- `HyleDropdownField` is now a popover: the frame (badge and chevron disc) stays put and the list scrolls through
+  it. Short lists stop at their ends; long lists loop. New params `looped`, `optionPainter`. Choosing the
+  placeholder row calls `onSelect(-1)`.
+- `HyleCountryField` / `HyleCountries`: 196 round flags (`drawable-nodpi/hyle_flag_xx.webp`, 128px). The focused
+  row's flag fills the badge; the other rows show theirs smaller.
+- `HyleDiscToggle`: green floods out of the disc centre; inner and pill shadows at the SVG's values. `HyleToggleRow`
+  is the settings row.
+- Focus rings show only while the keyboard (Tab) is driving.
+
 ## Unreleased (desktop-parity W0 to W3 consolidated; wave W4: probe index, renders, docs)
 
 Plan version for the whole set: 0.3.0 (NOT bumped here; the owner ships it). This section is the

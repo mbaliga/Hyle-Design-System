@@ -1,6 +1,7 @@
 package com.asystemofcells.hyle.component
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,10 +25,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.cells.FieldGeometry
 import com.asystemofcells.hyle.cells.FieldGlyph
 import com.asystemofcells.hyle.cells.FieldPaint
 import com.asystemofcells.hyle.cells.drawHyleCapsule
+import com.asystemofcells.hyle.cells.keyboardFocusRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 
@@ -46,12 +51,17 @@ fun HyleToggleRow(
 ) {
     val c = LocalHyleColors.current
     val light = c.inset.luminance() >= 0.5f
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
     val paint = com.asystemofcells.hyle.cells.rememberCapsuleAnim(FieldPaint(
         base = if (light) Color(0xFFF9F9F9) else c.inset,
         wash = if (checked && enabled) (if (light) Color(0xFFA6FFB5) else c.success.copy(alpha = 0.34f)) else null,
+        washFraction = FieldGeometry.WASH_ROW_ON,
         badge = if (light) Color.White else Color(0xFF2E2E2E),
         glyph = FieldGlyph.Dot,
-    ), washMillis = 420)
+        ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, c.violet),
+    ))
+    val textSize = with(LocalDensity.current) { (HyleControlHeight * FieldGeometry.TEXT_H).toSp() }
     val haptics = rememberHyleHaptics()
     Box(
         modifier = modifier
@@ -63,7 +73,7 @@ fun HyleToggleRow(
                         value = checked,
                         enabled = enabled,
                         role = Role.Switch,
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = interaction,
                         indication = null,
                         onValueChange = { haptics.tap(); onCheckedChange(it) },
                     )
@@ -77,12 +87,12 @@ fun HyleToggleRow(
                 .fillMaxWidth()
                 .height(HyleControlHeight)
                 .drawBehind { drawHyleCapsule(paint) }
-                .padding(start = HyleControlHeight * 1.16f),
+                .padding(start = HyleControlHeight * FieldGeometry.TEXT_START_H),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
                 color = if (enabled) c.textHigh else c.textDisabled,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

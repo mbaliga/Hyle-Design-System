@@ -1,6 +1,7 @@
 package com.asystemofcells.hyle.component
 
 import android.graphics.BlurMaskFilter
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -106,50 +107,54 @@ private fun DiscFace(
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
     // Off is the pill flat (90 degrees), on is the pill upright (0).
     val angle by animateFloatAsState(if (on) 0f else 90f, spec, label = "hyleDiscAngle")
-    val toOn by animateFloatAsState(if (on) 1f else 0f, spec, label = "hyleDiscOn")
-    val fill = lerp(offColor(offTone), DiscOn, toOn)
+    // The green floods out of the disc's centre (and drains back into it), like the row's wash.
+    val fillT by animateFloatAsState(if (on) 1f else 0f, tween(380, easing = DiscFillEasing), label = "hyleDiscFill")
+    val off = offColor(offTone)
     Canvas(
         modifier
             .size(HyleControlHeight)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-    ) { drawDisc(fill, angle) }
+    ) { drawDisc(off, fillT, angle) }
 }
 
-private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {
+private val DiscFillEasing = CubicBezierEasing(0.22f, 0.7f, 0.2f, 1f)
+
+private fun DrawScope.drawDisc(off: Color, fillT: Float, angleDeg: Float) {
     val u = size.minDimension / 64f // the study's 64-unit frame
     val c = Offset(size.width / 2f, size.height / 2f)
     val r = 23.5f * u
-    // Faint drop shadow under the disc.
-    blurPath(
-        Path().apply { addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 1.5f * u), r)) },
-        Color.Black.copy(alpha = 0.16f), 1.5f * u,
-    )
-    drawCircle(fill, r, c)
+    // Resting colour, then the on colour growing out of the centre.
+    drawCircle(off, r, c)
+    if (fillT > 0.001f) drawCircle(DiscOn, r * fillT.coerceIn(0f, 1f), c)
     // Inner shadow: a blurred black ring just outside the disc, offset down, clipped to the disc.
     val disc = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
     clipPath(disc) {
         val hole = Path().apply {
             fillType = PathFillType.EvenOdd
             addRect(androidx.compose.ui.geometry.Rect(Offset.Zero, size).inflate(30f * u))
-            addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 2.6f * u), r))
+            addOval(androidx.compose.ui.geometry.Rect(c + Offset(0f, 3.9f * u), r))
         }
-        blurPath(hole, Color.Black.copy(alpha = 0.26f), 2.6f * u)
+        // Owner's SVG: offset .083 of the disc, blur sigma .083 of the disc, 25% black (BlurMaskFilter radius = sigma / .577).
+        blurPath(hole, Color.Black.copy(alpha = 0.25f), 6.8f * u)
     }
     // The pill: 9 × 44, vertical at 0°, rotating clockwise. Its own faint shadow.
     rotate(angleDeg, c) {
-        val tl = Offset(c.x - 4.5f * u, c.y - 22f * u)
+        // Owner's SVG pill: 45.33 x 249.33 on a 272 disc = .167 x .917 of the disc (47u), corner .083.
+        val pw = 7.83f * u
+        val ph = 43.1f * u
+        val tl = Offset(c.x - pw / 2f, c.y - ph / 2f)
         blurPath(
             Path().apply {
                 addRoundRect(
                     androidx.compose.ui.geometry.RoundRect(
-                        tl.x, tl.y + 0.6f * u, tl.x + 9f * u, tl.y + 44f * u + 0.6f * u,
-                        CornerRadius(4.5f * u),
+                        tl.x, tl.y + 3.9f * u, tl.x + pw, tl.y + ph + 3.9f * u,
+                        CornerRadius(pw / 2f),
                     ),
                 )
             },
-            Color.Black.copy(alpha = 0.28f), 0.8f * u,
+            Color.Black.copy(alpha = 0.25f), 6.8f * u,
         )
-        drawRoundRect(Color.White, tl, Size(9f * u, 44f * u), CornerRadius(4.5f * u))
+        drawRoundRect(Color.White, tl, Size(pw, ph), CornerRadius(pw / 2f))
     }
 }
 
