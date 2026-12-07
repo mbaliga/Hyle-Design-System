@@ -94,7 +94,7 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 999px; background: #fff;
   box-shadow: 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); transform: rotate(90deg); transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
 .row[aria-checked="true"] .disc { background: var(--on); }
-.row[aria-checked="true"] .disc i { transform: rotate(0deg); }
+.row[aria-checked="true"] .disc i { transform: rotate(180deg); }
 .row.neg .disc { --c0: var(--err); }
 
 .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -179,7 +179,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <div class="group">
         <div class="lab">Settings</div>
         <div style="display:grid;gap:calc(var(--h) * .22)">
-          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on" data-glyph="check">
+          <div class="cap row" role="switch" aria-checked="true" tabindex="0" data-wash="on" data-glyph="dot">
             <div class="badge"></div><div class="name">Obscure Identity</div><div class="disc"><i></i></div>
           </div>
           <div class="cap row" role="switch" aria-checked="false" tabindex="0" data-wash="off" data-glyph="dot">
@@ -464,10 +464,10 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     function flip() {
       var on = row.getAttribute('aria-checked') !== 'true';
       row.setAttribute('aria-checked', on);
-      if (on) { row.style.setProperty('--c', 'var(--w-ok)'); row.dataset.wash = 'on'; row.dataset.glyph = 'check'; } else { row.dataset.wash = 'off'; row.dataset.glyph = 'dot'; }
+      if (on) { row.style.setProperty('--c', 'var(--w-ok)'); row.dataset.wash = 'on'; } else { row.dataset.wash = 'off'; }
       if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
     }
-    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', (row.offsetHeight * 1.25) / Math.hypot(row.offsetWidth - row.offsetHeight / 2, row.offsetHeight / 2) * 100);
+    row.style.setProperty('--c', 'var(--w-ok)'); row.style.setProperty('--rad', (row.offsetHeight * 222 / 320) / Math.hypot(row.offsetWidth - row.offsetHeight / 2, row.offsetHeight / 2) * 100);
     row.addEventListener('click', flip);
     row.addEventListener('keydown', function (e) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
   });

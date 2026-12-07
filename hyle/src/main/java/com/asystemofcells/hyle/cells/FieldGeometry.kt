@@ -85,6 +85,8 @@ internal object FieldGeometry {
     const val WASH_ROW_ON = 0.59f
     /** The valid state is a fixed glow around the tick badge, 1.25 pill heights deep (read from the owner's design), not a flood. */
     const val WASH_VALID_REACH_H = 1.25f
+    /** A settings row that is on: a fixed glow around the dot, 222 of the 320-unit height (the owner's row SVG). */
+    const val WASH_ROW_REACH_H = 222f / 320f
 
     /** Text starts after the status slot: 1.08 pill heights from the left edge. */
     const val TEXT_START_H = 1.08f
