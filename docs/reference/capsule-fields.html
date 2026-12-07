@@ -54,6 +54,8 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .badge svg > g { opacity: 0; transform: scale(.75); transform-origin: 0 0; transition: opacity 240ms cubic-bezier(.4,0,.2,1), transform 240ms cubic-bezier(.4,0,.2,1); }
 .cap[data-glyph="dot"] g.dot, .cap[data-glyph="off"] g.off, .cap[data-glyph="alert"] g.alert, .cap[data-glyph="check"] g.check, .cap[data-glyph="star"] g.star { opacity: 1; transform: scale(1); }
 .disc-bg { fill: var(--badge); }
+.badge g.check circle { transition: fill 320ms ease; }
+.cap[data-tick="focus"] g.check circle { fill: var(--violet); }
 .cap input, .cap .value { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; outline: none; font: inherit; color: var(--ink); padding: 0 calc(var(--h) * .5) 0 calc(var(--h) * 1.08); border-radius: 999px; }
 .cap input::placeholder { color: var(--ph); opacity: 1; }
 .cap input:disabled { color: var(--ph); }
@@ -233,7 +235,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
       <h2>Try this</h2>
       <ul class="tips">
         <li>Type a number into First name. It turns red with a "!" and the red seeps out from the badge.</li>
-        <li>Fix it to letters. It drains and a green tick takes over and a glow settles around it.</li>
+        <li>Fix it to letters. It drains and a tick appears, violet while you are still in the field and turning green when you leave.</li>
         <li>Leave a starred field empty and press Create profile.</li>
         <li>Tap a settings row anywhere. The whole row is the target.</li>
       </ul>
@@ -288,7 +290,14 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     var v = input.value, rule = cap.dataset.rule, mand = cap.dataset.mandatory === '1';
     var focus = document.activeElement === input;
     if (v && rule && !rules[rule](v)) { setGlyph(cap, 'alert'); setWash(cap, 'err'); return; }
-    if (v && rule) { setGlyph(cap, 'check'); setWash(cap, 'ok'); return; }
+    if (v && rule) {
+      // Accepted text keeps the focus colour (violet, tick included) until the field is left.
+      setGlyph(cap, 'check');
+      cap.dataset.tick = focus ? 'focus' : '';
+      setWash(cap, focus ? 'focus' : 'ok');
+      return;
+    }
+    cap.dataset.tick = '';
     if (v) { setGlyph(cap, 'dot'); setWash(cap, focus ? 'focus' : 'none'); return; }
     setGlyph(cap, mand ? 'star' : 'dot');
     setWash(cap, focus ? 'focus' : 'none');

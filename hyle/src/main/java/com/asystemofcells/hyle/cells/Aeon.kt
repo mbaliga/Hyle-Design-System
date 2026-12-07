@@ -183,6 +183,8 @@ internal fun capsulePaint(
     chevrons: Boolean = false,
     flag: Painter? = null,
     ring: Color? = null,
+    /** The tick circle's colour while the field still has focus (violet); null = the usual green. */
+    checkColor: Color? = null,
 ): FieldPaint {
     val light = c.inset.luminance() >= 0.5f
     val washColor = when (wash) {
@@ -204,7 +206,7 @@ internal fun capsulePaint(
         glyph = glyph,
         glyphColor = when (glyph) {
             FieldGlyph.Alert -> Color(0xFFFF1919)
-            FieldGlyph.Check -> Color(0xFF3EBD54)
+            FieldGlyph.Check -> checkColor ?: Color(0xFF3EBD54)
             FieldGlyph.Star -> c.violet
             else -> c.textMid
         },
@@ -264,12 +266,14 @@ fun HyleField(
         },
         wash = when {
             hasError -> CapsuleWash.Error
-            valid -> CapsuleWash.Ok
+            // Accepted text keeps the focus colour (violet, tick included) until the field is left.
+            valid && !focused -> CapsuleWash.Ok
             focused -> CapsuleWash.Focus
             else -> CapsuleWash.None
         },
         enabled = enabled,
         ring = ring,
+        checkColor = if (focused) c.violet else null,
     ))
     // On error the typed value fades to 20% so the message reads first; the message slides in.
     val valueColor by animateColorAsState(

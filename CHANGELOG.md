@@ -10,6 +10,7 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
   centre) per the owner's design, replacing the wider flood.
 - Settings rows: on keeps the dot (black in dark mode) and gets a fixed green glow around it (222 of 320 height units) instead of the wider flood.
 - Badge glyphs (variant to try): error and valid are a smaller filled circle (.53 of the pill height) with a white mark; the mandatory asterisk is a bare violet mark on the pill, no disc. The earlier white-disc versions are in git history.
+- Valid field: while it still has focus the tick circle and the glow stay violet; they turn green when the field is left.
 - Disc toggle: the pill turns clockwise to switch on and anticlockwise to switch off.
 
 - `HyleField`: capsule, no asterisks (the mandatory star lives in the badge). Value and label 0.445 of the pill

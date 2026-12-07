@@ -241,8 +241,8 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
     var prevFlag by remember { mutableStateOf<Painter?>(null) }
     var prevColor by remember { mutableStateOf(Color.Unspecified) }
     val glyphT = remember { Animatable(1f) }
-    LaunchedEffect(target.glyph, target.flag) {
-        if (target.glyph != shown || target.flag !== shownFlag) {
+    LaunchedEffect(target.glyph, target.flag, target.glyphColor) {
+        if (target.glyph != shown || target.flag !== shownFlag || target.glyphColor != shownColor) {
             prev = shown; prevFlag = shownFlag; prevColor = shownColor
             shown = target.glyph; shownFlag = target.flag; shownColor = target.glyphColor
             glyphT.snapTo(0f)
