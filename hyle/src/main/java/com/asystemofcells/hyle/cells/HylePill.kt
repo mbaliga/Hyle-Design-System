@@ -8,6 +8,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -146,4 +150,30 @@ fun HyleChoicePill(
             maxLines = 1,
         )
     }
+}
+
+/**
+ * A quiet grouping: the capsule field's ground with soft corners and no edge. Use it where a card's
+ * outline would add a box the content doesn't need; [HyleCard] stays for things that are cards.
+ */
+@Composable
+fun HylePanel(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    selected: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = LocalHyleColors.current
+    val haptics = rememberHyleHaptics()
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) c.inset else c.raised)
+            .then(if (selected) Modifier.border(2.dp, c.textHigh, shape) else Modifier)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button) { haptics.tap(); onClick() } else Modifier)
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        content = content,
+    )
 }
