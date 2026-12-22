@@ -47,6 +47,8 @@ enum class HyleGlyph(internal val path: String) {
     SEARCH("M10.5 5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM15 15l4.5 4.5"),
     MORE("M6 11.9v.2M12 11.9v.2M18 11.9v.2"),
     COPY("M9 9h10v10H9zM5 15V5h10"),
+    UNDO("M9 6.5L4.5 11 9 15.5M4.5 11H14a4.5 4.5 0 0 1 0 9h-2.5"),
+    REDO("M15 6.5l4.5 4.5-4.5 4.5M19.5 11H10a4.5 4.5 0 0 0 0 9h2.5"),
     RETRY("M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"),
     INFO("M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 11v5M12 8v.1"),
     DOCUMENT("M7 3.5h7l4 4V20.5H7zM14 3.5v4h4"),
