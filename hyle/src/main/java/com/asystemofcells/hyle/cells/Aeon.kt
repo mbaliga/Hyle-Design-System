@@ -66,8 +66,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import com.asystemofcells.hyle.component.resolve
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Dispatchers
@@ -219,7 +221,11 @@ internal fun capsulePaint(
 internal enum class CapsuleWash { None, Error, Ok, Focus }
 
 /** The shared capsule: draws the owner's field silhouette ([drawHyleCapsule]) behind the content. */
-internal fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleCapsule(paint) }
+internal fun Modifier.hyleContainer(paint: FieldPaint, line: Dp = Dp.Unspecified): Modifier =
+    this.drawBehind { drawHyleCapsule(paint, if (line.isSpecified) line.toPx() else size.height) }
+
+/** Room above the first line and below the last in a field that takes several. */
+private val FIELD_LINE_PADDING = 10.dp
 
 /**
  * Aeon selector: label above the box, slanted-edge container, accent bar at the
@@ -294,9 +300,11 @@ fun HyleField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FIELD_MIN_HEIGHT)
-                .hyleContainer(paint)
+                .hyleContainer(paint, if (singleLine) Dp.Unspecified else FIELD_MIN_HEIGHT + 4.dp)
                 .semantics { if (error != null) semanticsError(error) }
                 // Text clears the status slot (1.08 pill heights from the left edge).
+                // A second line needs room above and below it, or it runs into the capsule's ends.
+                .padding(vertical = if (singleLine) 0.dp else FIELD_LINE_PADDING)
                 .padding(start = FIELD_MIN_HEIGHT * FieldGeometry.TEXT_START_H, end = FIELD_MIN_HEIGHT * FieldGeometry.HINT_END_H),
             contentAlignment = Alignment.CenterStart,
         ) {
