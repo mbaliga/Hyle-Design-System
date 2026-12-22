@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased: capsule actions (2026-12-22)
+
+The actions that belong beside the capsule field, all additive; nothing existing changes.
+
+- `HylePill`: capsule button (primary, secondary, words only, danger). Label is black or white by contrast.
+- `HyleChoicePill`: one of a few small options, no edge.
+- `HyleWordTabs`: a room's sections as words set apart by space; the chosen one is violet, heavier and underlined.
+- `HyleGlyph`, `HyleGlyphIcon`, `HyleGlyphButton`: line icons for actions, so apps stop typing glyphs into text.
+
+Compile and unit tests in CI only; not seen on a device.
+
 ## Unreleased: capsule fields (owner's `fields` SVG, 2026-12-07)
 
 One silhouette for every form control: a full-height pill, a white status badge on the left, an optional disc
