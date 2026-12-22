@@ -297,6 +297,8 @@ fun HyleField(
                 .hyleContainer(paint)
                 .semantics { if (error != null) semanticsError(error) }
                 // Text clears the status slot (1.08 pill heights from the left edge).
+                // A second line needs room above and below it, or it runs into the capsule's ends.
+                .padding(vertical = if (singleLine) 0.dp else 10.dp)
                 .padding(start = FIELD_MIN_HEIGHT * FieldGeometry.TEXT_START_H, end = FIELD_MIN_HEIGHT * FieldGeometry.HINT_END_H),
             contentAlignment = Alignment.CenterStart,
         ) {
