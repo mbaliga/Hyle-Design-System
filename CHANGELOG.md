@@ -2,7 +2,7 @@
 
 ## Unreleased: capsule actions (2026-12-22)
 
-The actions that belong beside the capsule field, all additive; nothing existing changes.
+The actions that belong beside the capsule field, additive but for the last line.
 
 - `HylePill`: capsule button (primary, secondary, words only, danger). Label is black or white by contrast.
 - `HyleChoicePill`: one of a few small options, no edge.
@@ -10,6 +10,8 @@ The actions that belong beside the capsule field, all additive; nothing existing
 - `HyleGlyph`, `HyleGlyphIcon`, `HyleGlyphButton`: line icons for actions, so apps stop typing glyphs into text.
 - `HylePanel`: a quiet grouping on the field's own ground, soft corners, no edge.
 - `HyleComposer`: the message capsule, one pill that holds its actions and grows with the text.
+- `HyleField` with several lines: the badge stays beside the first line at its own size, and the ends keep one
+  line's curve. Both used to grow with the field, which put the dot under the text.
 
 Compile and unit tests in CI only; not seen on a device.
 
