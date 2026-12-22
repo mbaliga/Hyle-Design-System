@@ -8,6 +8,7 @@ The actions that belong beside the capsule field, all additive; nothing existing
 - `HyleChoicePill`: one of a few small options, no edge.
 - `HyleWordTabs`: a room's sections as words set apart by space; the chosen one is violet, heavier and underlined.
 - `HyleGlyph`, `HyleGlyphIcon`, `HyleGlyphButton`: line icons for actions, so apps stop typing glyphs into text.
+- `HyleComposer`: the message capsule, one pill that holds its actions and grows with the text.
 
 Compile and unit tests in CI only; not seen on a device.
 

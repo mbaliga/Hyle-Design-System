@@ -36,6 +36,7 @@ enum class HyleGlyph(internal val path: String) {
     CLOSE("M6 6l12 12M18 6L6 18"),
     BACK("M14.5 5.5L8 12l6.5 6.5"),
     DOWN("M7 10l5 5 5-5"),
+    UP("M7 14l5-5 5 5"),
     FORWARD("M9.5 5.5L16 12l-6.5 6.5"),
     SEND("M12 19V5M6 11l6-6 6 6"),
     STOP("M8 8h8v8H8z"),
@@ -56,20 +57,27 @@ enum class HyleGlyph(internal val path: String) {
     IMAGE("M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15.5 9v.1"),
     CAMERA("M4 8h4l1.5-2h5L16 8h4v11H4zM12 10.5a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"),
     SOLID("M12 3.5l7.5 4.25v8.5L12 20.5l-7.5-4.25v-8.5zM12 12l7.5-4.25M12 12v8.5M12 12L4.5 7.750"),
+    BOOKMARK("M7 4h10v16l-5-4-5 4z"),
+    PAUSE("M9 6v12M15 6v12"),
+    CHECK("M5 12.5l4.5 4.5L19 7.5"),
+    FILTER("M4 7h16M7 12h10M10 17h4"),
+    /** A trunk with two branches: a conversation that forks. */
+    TREE("M7 4v16M7 9h6a4 4 0 0 0 4-4M7 15h6a4 4 0 0 1 4 4"),
     GLOBE("M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16"),
     /** A nucleus and its cell walls: the map of an app whose rooms sit around a centre. */
     CELL("M12 3.5c5 0 8.5 3.5 8.5 8.5s-3.5 8.5-8.5 8.5S3.5 17 3.5 12 7 3.5 12 3.5zM12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5M12 8.5c2 0 3.5 1.5 3.5 3.5s-1.5 3.5-3.5 3.5S8.5 14 8.5 12 10 8.5 12 8.5z"),
 }
 
-/** Draws one [glyph]. Decorative by default: the control around it carries the spoken name. */
+/** Draws one [glyph]. Decorative by default: the control around it carries the spoken name.
+ *  [solid] fills its outline: how a two-state action (a bookmark, a rating) shows that it is on. */
 @Composable
-fun HyleGlyphIcon(glyph: HyleGlyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp) {
+fun HyleGlyphIcon(glyph: HyleGlyph, tint: Color, modifier: Modifier = Modifier, size: Dp = 22.dp, solid: Boolean = false) {
     val path = remember(glyph) { PathParser().parsePathString(glyph.path).toPath() }
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / 24f
         scale(k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
             val stroke = Stroke(width = if (glyph == HyleGlyph.MORE) 2.6f else 1.6f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            if (glyph == HyleGlyph.STOP) drawPath(path, tint)
+            if (solid || glyph == HyleGlyph.STOP) drawPath(path, tint)
             drawPath(path, tint, style = stroke)
         }
     }
@@ -88,6 +96,7 @@ fun HyleGlyphButton(
     tint: Color? = null,
     size: Dp = 48.dp,
     glyphSize: Dp = 22.dp,
+    solid: Boolean = false,
 ) {
     val c = LocalHyleColors.current
     val haptics = rememberHyleHaptics()
@@ -107,6 +116,6 @@ fun HyleGlyphButton(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        HyleGlyphIcon(glyph, if (enabled) tint ?: c.textHigh else c.textDisabled, size = glyphSize)
+        HyleGlyphIcon(glyph, if (enabled) tint ?: c.textHigh else c.textDisabled, size = glyphSize, solid = solid)
     }
 }
