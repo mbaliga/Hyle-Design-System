@@ -226,10 +226,13 @@ class HyleCellsRenderTest {
         for (a in HyleAct.entries) {
             val l = look { HyleCellButton("Name", {}, act = a) }
             // The points come back as text and are read by the platform's own parser, not by the code that drew them.
-            val mask = Bitmap.createBitmap(l.bmp.width, l.bmp.height, Bitmap.Config.ARGB_8888)
-            val canvas = android.graphics.Canvas(mask).apply { translate(l.box.left, l.box.top); scale(l.dp, l.dp) }
-            val solid = android.graphics.Paint().apply { color = -1 }
-            for (part in HyleTissue.act(a, l.w.toDouble(), l.h.toDouble())) canvas.drawPath(PathParser().parsePathString(part.line.d()).toPath().asAndroidPath(), solid)
+            val paths = HyleTissue.act(a, l.w.toDouble(), l.h.toDouble()).map { PathParser().parsePathString(it.line.d()).toPath().asAndroidPath() }
+            fun mask(paint: android.graphics.Paint) = Bitmap.createBitmap(l.bmp.width, l.bmp.height, Bitmap.Config.ARGB_8888).also { m ->
+                android.graphics.Canvas(m).apply { translate(l.box.left, l.box.top); scale(l.dp, l.dp); paths.forEach { drawPath(it, paint) } }
+            }
+            val fill = mask(android.graphics.Paint().apply { color = -1 })
+            // The outline is 1dp and is smoothed, so a band this wide along every edge says nothing either way.
+            val edge = mask(android.graphics.Paint().apply { color = -1; style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.4f })
             val wrong = ArrayList<String>()
             var inside = 0
             val step = 0.5f
@@ -237,12 +240,10 @@ class HyleCellsRenderTest {
             while (y < l.h + 8f) {
                 var x = -6f
                 while (x < l.w + 8f) {
-                    fun mask(dx: Float, dy: Float) = mask.getPixel((l.box.left + (x + dx) * l.dp).toInt(), (l.box.top + (y + dy) * l.dp).toInt()) != 0
-                    val here = mask(0f, 0f)
-                    // Only points well away from an edge, so smoothing and the 1dp outline cannot decide it.
-                    val sure = listOf(-1.2f to 0f, 1.2f to 0f, 0f to -1.2f, 0f to 1.2f).all { (dx, dy) -> mask(dx, dy) == here }
+                    fun on(m: Bitmap) = m.getPixel((l.box.left + x * l.dp).toInt(), (l.box.top + y * l.dp).toInt()) != 0
+                    val here = on(fill)
                     val hollow = a == HyleAct.FIND || a == HyleAct.REMOVE // a glass and a loose ring show the ground through them
-                    if (sure) {
+                    if (!on(edge)) {
                         val shown = far(l.at(x, y), ground) > 6
                         if (here) inside++
                         if (here != shown && !(hollow && here)) wrong += "$x,$y ${if (here) "missing" else "extra"} ${Integer.toHexString(l.at(x, y))}"
