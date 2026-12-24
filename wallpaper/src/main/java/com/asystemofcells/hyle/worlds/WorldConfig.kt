@@ -2,107 +2,96 @@ package com.asystemofcells.hyle.worlds
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.asystemofcells.hyle.tokens.HyleTokens
 
-/** RGB tri(0..1), the form the shader's vec3 colour uniforms want. */
-typealias Rgb = FloatArray
+/** What the world does while the home screen is showing. */
+enum class Motion(val title: String) {
+    /** One sharp picture. The graphics chip works for about a second, then not at all. */
+    STILL("Still"),
 
-/** 0xAARRGGBB → linear-ish RGB floats (alpha dropped; the field is opaque). */
-fun argbToRgb(argb: Long): Rgb =
-    floatArrayOf(
-        ((argb shr 16) and 0xFF).toFloat() / 255f,
-        ((argb shr 8) and 0xFF).toFloat() / 255f,
-        (argb and 0xFF).toFloat() / 255f,
-    )
+    /** Drifts when the screen is shown or swiped, eases to a stop, then rests. */
+    CALM("Calm"),
 
-/** Stone / smog / light — kept separate, the brutalist key (see ARCHITECTURE.md). */
-data class Palette(
-    val name: String,
-    val stone: Rgb,
-    val smog: Rgb,
-    val light: Rgb,
-    val glow: Float = 1.2f,
-    val atmos: Float = 0.5f,
-    val texType: Int = 0, // 0 soil · 3 facet
-) {
-    companion object {
-        /** The default brutalist trio, straight from the Form-World defaults. */
-        val STONE = Palette("Stone", argbToRgb(0xFF9B958C), argbToRgb(0xFFCC1A0A), argbToRgb(0xFFFFD2B0))
-
-        /** Token-derived: the design system's material trio with the violet accent as light. */
-        val HYLE = Palette(
-            "Hyle",
-            argbToRgb(HyleTokens.Color.colorPaletteMaterialStone),
-            argbToRgb(HyleTokens.Color.colorPaletteMaterialSmog),
-            argbToRgb(HyleTokens.Color.colorPaletteAccentViolet),
-            glow = 1.1f,
-            atmos = 0.55f,
-        )
-
-        /** "Dark subject against bright dust" (README recipe). */
-        val BLADE_RUNNER = Palette(
-            "Blade Runner",
-            argbToRgb(0xFF9B958C), argbToRgb(0xFFE0894F), argbToRgb(0xFFFFD2B0),
-            glow = 0.45f, atmos = 0.82f,
-        )
-
-        /** Faceted, painterly pastels (README recipe). */
-        val GRIS = Palette(
-            "Gris",
-            argbToRgb(0xFFB7A6C6), argbToRgb(0xFF6A7FB0), argbToRgb(0xFFFFE6EC),
-            glow = 1.25f, atmos = 0.45f, texType = 3,
-        )
-
-        val ALL = listOf(STONE, HYLE, BLADE_RUNNER, GRIS)
-        fun byName(n: String?) = ALL.firstOrNull { it.name == n } ?: STONE
-    }
+    /** Keeps drifting for as long as the home screen is in view. */
+    DRIFT("Always"),
 }
 
-val SCENES = listOf("Bowl", "Helix", "Towers", "Arch", "Ruins", "Planet")
+/**
+ * How much of the picture is drawn fresh each frame while it moves. Every level comes to rest on the
+ * same sharp still, so this only trades battery for crispness in motion.
+ */
+enum class Detail(val title: String, val scale: Float, val fps: Int, val steps: Int, val shade: Boolean) {
+    LIGHT("Light", 0.30f, 15, 64, true),
+    BALANCED("Balanced", 0.42f, 20, 80, true),
+    FINE("Fine", 0.60f, 30, 96, true),
+}
 
-/** Live-wallpaper configuration, persisted in SharedPreferences. */
 data class WorldConfig(
-    val scene: Int = 0,
-    val palette: Palette = Palette.STONE,
-    val active: Boolean = false, // calm by default — Passive ≈ 0.15× motion
-    val recursive: Boolean = false,
-    val speed: Float = 0.28f,
-    val targetFps: Int = 30, // calm + battery; the field is slow by design
+    val world: World = World.ARCH,
+    /** [Palette.OWN], [Palette.CUSTOM] or a palette id. */
+    val paletteId: String = Palette.OWN,
+    val custom: Palette = Palette.ALL.first().copy(id = Palette.CUSTOM, title = "Custom"),
+    val motion: Motion = Motion.CALM,
+    val detail: Detail = Detail.BALANCED,
+    /** 0..1, half is the pace the worlds were composed at. */
+    val pace: Float = 0.5f,
+    val followSwipes: Boolean = true,
+    val dimForIcons: Boolean = false,
 ) {
+    val palette: Palette
+        get() = when (paletteId) {
+            Palette.OWN -> Palette.homeOf(world)
+            Palette.CUSTOM -> custom
+            else -> Palette.byId(paletteId) ?: Palette.homeOf(world)
+        }
+
     companion object {
         const val PREFS = "hyle_worlds"
-        private const val K_SCENE = "scene"
-        private const val K_PALETTE = "palette"
-        private const val K_ACTIVE = "active"
-        private const val K_RECURSIVE = "recursive"
-        private const val K_SPEED = "speed"
-        private const val K_FPS = "fps"
 
-        fun prefs(ctx: Context): SharedPreferences =
-            ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        fun prefs(ctx: Context): SharedPreferences = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+        private inline fun <reified E : Enum<E>> SharedPreferences.enum(key: String, default: E): E {
+            val name = runCatching { getString(key, null) }.getOrNull() ?: return default
+            return enumValues<E>().firstOrNull { it.name == name } ?: default
+        }
 
         fun load(ctx: Context): WorldConfig {
             val p = prefs(ctx)
+            val d = WorldConfig()
+            val world = p.getString("world", null)?.let(World::byId)
+                ?: runCatching { World.byOldIndex(p.getInt("scene", -1)) }.getOrNull()
+                ?: d.world
+            val palette = p.getString("palette_id", null)
+                ?: Palette.byOldName(runCatching { p.getString("palette", null) }.getOrNull())
+                ?: d.paletteId
             return WorldConfig(
-                scene = p.getInt(K_SCENE, 0).coerceIn(0, SCENES.size - 1),
-                palette = Palette.byName(p.getString(K_PALETTE, Palette.STONE.name)),
-                active = p.getBoolean(K_ACTIVE, false),
-                recursive = p.getBoolean(K_RECURSIVE, false),
-                speed = p.getFloat(K_SPEED, 0.28f),
-                targetFps = p.getInt(K_FPS, 30),
+                world = world,
+                paletteId = palette,
+                custom = d.custom.copy(
+                    stone = p.getInt("c_stone", d.custom.stone),
+                    smog = p.getInt("c_smog", d.custom.smog),
+                    light = p.getInt("c_light", d.custom.light),
+                ),
+                motion = p.enum("motion", d.motion),
+                detail = p.enum("detail", d.detail),
+                pace = p.getFloat("pace", d.pace).coerceIn(0f, 1f),
+                followSwipes = p.getBoolean("swipes", d.followSwipes),
+                dimForIcons = p.getBoolean("dim", d.dimForIcons),
             )
         }
 
         fun save(ctx: Context, c: WorldConfig) {
-            prefs(ctx).edit().apply {
-                putInt(K_SCENE, c.scene)
-                putString(K_PALETTE, c.palette.name)
-                putBoolean(K_ACTIVE, c.active)
-                putBoolean(K_RECURSIVE, c.recursive)
-                putFloat(K_SPEED, c.speed)
-                putInt(K_FPS, c.targetFps)
-                apply()
-            }
+            prefs(ctx).edit()
+                .putString("world", c.world.id)
+                .putString("palette_id", c.paletteId)
+                .putInt("c_stone", c.custom.stone)
+                .putInt("c_smog", c.custom.smog)
+                .putInt("c_light", c.custom.light)
+                .putString("motion", c.motion.name)
+                .putString("detail", c.detail.name)
+                .putFloat("pace", c.pace)
+                .putBoolean("swipes", c.followSwipes)
+                .putBoolean("dim", c.dimForIcons)
+                .apply()
         }
     }
 }
