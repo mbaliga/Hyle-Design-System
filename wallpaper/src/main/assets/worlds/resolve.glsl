@@ -4,6 +4,7 @@
 precision highp float;
 uniform sampler2D uCur,uHist; uniform vec2 uCurRes,uJit,uRes; uniform float uBlend,uSeed;
 out vec4 oCol;
+vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes;
   vec2 px=uv*uCurRes-uJit;                 // where this pixel sits in the jittered render
@@ -17,5 +18,6 @@ void main(){
   float g=1.6+4.*(1.-uBlend); h=clamp(h,m1-m2*g-.004,m1+m2*g+.004);
   float b=clamp(uBlend*mix(.35,1.3,near),0.,1.);
   vec3 r=mix(h,s,b);
-  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*vec2(5.588,3.17),vec2(.06711056,.00583715))))-.5;
+  // white, triangular noise of one step: ten bits then hold a smooth sky with no contours
+  vec2 k=gl_FragCoord.xy+fract(uSeed*vec2(.754877,.569840))*517.; vec3 n=h3(k)-h3(k+113.7);
   oCol=vec4(r+n/1023.,1.); }

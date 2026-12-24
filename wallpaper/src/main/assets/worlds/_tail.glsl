@@ -1,4 +1,5 @@
 
+float wdith(){ return h21(gl_FragCoord.xy+fract(uSeed*vec2(.754877,.569840))*311.); }
 vec3 nrm(vec3 p,float t){
   float e=max(.0012,.0011*t); vec2 k=vec2(1.,-1.);
   return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e)+vec3(0.,1e-7,0.)); }
@@ -89,4 +90,4 @@ void main(){
   vec3 rd=normalize(uv.x*u+uv.y*v+foc*w);
   vec3 c=max(render(ro,rd),0.);
   // stored as sqrt so ten bits are enough in the dark
-  oCol=vec4(sqrt(min(c,vec3(16.))*.0625),1.); }
+  oCol=vec4(sqrt(min(c,vec3(5.))*.2)+(wdith()-.5)/1023.,1.); }

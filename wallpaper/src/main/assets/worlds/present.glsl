@@ -6,7 +6,7 @@ out vec4 oCol;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   vec2 uv=gl_FragCoord.xy/uRes;
-  vec3 c=texture(uTex,uv).rgb; c=c*c*16.*uExp;
+  vec3 c=texture(uTex,uv).rgb; c=c*c*5.*uExp;
   // filmic shoulder with the hue held, so bright light stays its own colour
   float l=max(c.r,max(c.g,c.b)); float k=l*(1.+l*.16)/(1.+l*.95); c*=k/max(l,1e-4);
   c=mix(c,vec3(dot(c,vec3(.3,.55,.15))),smoothstep(.75,1.25,k)*.5);
