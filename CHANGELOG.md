@@ -17,10 +17,11 @@
 - `<hy-cells>`: a group is one hard outside, `shape="square"` or `shape="capsule"`, with irregular seams inside. The
   chosen tile is filled and its name set in contrast. `size="large"` is 64 high.
 - `data-act` on a button gives it a shape made of squares and circles: the square is the thing, the round part is what
-  happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms. Android still has the older
-  `HylePill`.
+  happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms.
 - `<hy-theme>`: the light and dark switch and Auto are fused by a neck, full while Auto is on and thin once set by hand.
   `docs/HYLE.md` says when controls join.
+- Android has the same controls: `HyleCellButton` (nine acts), `HyleCellGroup`, `HyleCellChoice`, `HyleCellSwitches`,
+  `HyleCellMenuButton` and `HyleThemeSwitch`. Shapes match the web point for point. `HylePill` is unchanged.
 - The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
   confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
 - `assets/primitives` is gone: 2,569 third-party icons and company logos that nothing used, under terms that could not be

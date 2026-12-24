@@ -59,13 +59,20 @@ These are the current ones. Anything slanted, the cap switch, the Well toggle an
 | Text field | `HyleField` | `<hy-capsule>` |
 | Choose from a list | `HyleDropdownField` | `<hy-select>` |
 | On or off | `HyleToggleRow`, `HyleDiscToggle` | `<hy-switch>` |
-| Buttons, groups, one of several | `HylePill`, `HyleChoicePill` (older look, `<hy-cells>` still to port) | `<hy-cells>` |
+| A button | `HyleCellButton`, with an `act` | `<hy-cells>`, with `data-act` |
+| Actions together | `HyleCellGroup` | `<hy-cells>` |
+| One of several, any of several | `HyleCellChoice`, `HyleCellSwitches` | `<hy-cells choice>` |
+| A button that opens into choices | `HyleCellMenuButton` | `data-form="more"` |
 | Sections of a room | `HyleWordTabs` | plain links, chosen one violet and underlined |
 | Where it came from | `HyleProvenanceMark` | `<hy-light>` |
 | Not here yet | to build | `<hy-mitosis>` |
 | Here, working | to build | `<hy-subsurface>` |
-| Light and dark | to build | `<hy-theme>` |
+| Light and dark | `HyleThemeSwitch` | `<hy-theme>` |
 | Are you sure | `HyleConfirmDialog` | `confirmSheet()` |
+
+`HylePill` and `HyleChoicePill` are the older Android buttons. They stay for the apps that use them; new work uses the
+cells. The shapes come from one place, `src/hyle`: `scripts/build-vectors.mjs` writes their points, and
+`HyleTissueTest` fails if Android draws any of them differently.
 
 **Capsule.** A full pill with a badge on the left: dot, violet asterisk when it must be filled, "!" when
 wrong, tick when right, a short bar when it cannot be used. Light floods out of the badge like a lamp coming
@@ -151,4 +158,4 @@ stand-ins until theirs are drawn, and no page may present them as finished.
 
 ## Not checked on a device
 
-Everything on Android here is compiled and unit-tested only. The touch patterns have been felt on no phone.
+Everything on Android here is compiled, tested and drawn on a build machine only. The touch patterns have been felt on no phone.

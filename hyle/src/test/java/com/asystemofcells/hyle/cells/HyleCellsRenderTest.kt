@@ -20,6 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -123,17 +128,21 @@ class HyleCellsRenderTest {
                 }
             }
         }
+        val (full, b) = drawn("board")
+        val h = (b.bottom + 60).toInt().coerceAtMost(full.height)
+        FileOutputStream(File(outDir, "cells-$name.png")).use { Bitmap.createBitmap(full, 0, 0, full.width, h).compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun drawn(tag: String): Pair<Bitmap, Rect> {
         compose.waitForIdle()
-        val node = compose.onNodeWithTag("board").fetchSemanticsNode()
+        val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
         val view = (node.root as androidx.compose.ui.platform.ViewRootForTest).view
         lateinit var full: Bitmap
         compose.runOnIdle {
             full = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
             view.draw(android.graphics.Canvas(full))
         }
-        assertTrue(node.boundsInRoot.height > 100f)
-        val h = (node.boundsInRoot.bottom + 60).toInt().coerceAtMost(full.height)
-        FileOutputStream(File(outDir, "cells-$name.png")).use { Bitmap.createBitmap(full, 0, 0, full.width, h).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return full to node.boundsInRoot
     }
 
     @Test fun `picture in dark`() = shoot("dark", darkHyleColors(), light = false)
@@ -176,5 +185,149 @@ class HyleCellsRenderTest {
             assertEquals(1, picked)
         }
         compose.onNodeWithText("Picture").assertDoesNotExist()
+    }
+
+    // ── what was drawn, read back pixel by pixel ────────────────────────────────
+
+    /** Draws one thing on the page's ground with room round it; [Look] then reads it in dp from its own corner. */
+    private inner class Look(val bmp: Bitmap, val box: Rect, val dp: Float) {
+        fun at(x: Float, y: Float): Int = bmp.getPixel((box.left + x * dp).toInt().coerceIn(0, bmp.width - 1), (box.top + y * dp).toInt().coerceIn(0, bmp.height - 1))
+        val w get() = box.width / dp
+        val h get() = box.height / dp
+    }
+
+    private var scene by mutableStateOf<@Composable () -> Unit>({})
+    private var set = false
+    private fun look(light: Boolean = false, content: @Composable () -> Unit): Look {
+        scene = {
+            val c = if (light) lightHyleColors() else darkHyleColors()
+            Worn(c, light) { Box(Modifier.background(c.ink).padding(30.dp).width(350.dp)) { Box(Modifier.testTag("it")) { content() } } }
+        }
+        if (!set) { set = true; compose.setContent { scene() } }
+        val (bmp, box) = drawn("it")
+        return Look(bmp, box, compose.density.density)
+    }
+
+    private fun far(a: Int, b: Int): Int = maxOf(
+        kotlin.math.abs(android.graphics.Color.red(a) - android.graphics.Color.red(b)),
+        kotlin.math.abs(android.graphics.Color.green(a) - android.graphics.Color.green(b)),
+        kotlin.math.abs(android.graphics.Color.blue(a) - android.graphics.Color.blue(b)),
+    )
+
+    /** The ink of a name in the dark theme: brighter than any body, edge or held disc. */
+    private fun Look.nameSpan(): ClosedFloatingPointRange<Float> {
+        val xs = (0 until (w * 2).toInt()).map { it / 2f }.filter { x -> (0 until (h * 2).toInt()).any { y -> at(x, y / 2f).let { android.graphics.Color.green(it) > 158 && android.graphics.Color.blue(it) > 150 } } }
+        return xs.min()..xs.max()
+    }
+
+    @Test fun `each act is drawn as its shape, and the name stays clear of it`() {
+        val ground = darkHyleColors().ink.toArgb()
+        for (a in HyleAct.entries) {
+            val l = look { HyleCellButton("Name", {}, act = a) }
+            // The points come back as text and are read by the platform's own parser, not by the code that drew them.
+            val mask = Bitmap.createBitmap(l.bmp.width, l.bmp.height, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(mask).apply { translate(l.box.left, l.box.top); scale(l.dp, l.dp) }
+            val solid = android.graphics.Paint().apply { color = -1 }
+            for (part in HyleTissue.act(a, l.w.toDouble(), l.h.toDouble())) canvas.drawPath(PathParser().parsePathString(part.line.d()).toPath().asAndroidPath(), solid)
+            var wrong = 0
+            var inside = 0
+            val step = 0.5f
+            var y = -6f
+            while (y < l.h + 8f) {
+                var x = -6f
+                while (x < l.w + 8f) {
+                    fun mask(dx: Float, dy: Float) = mask.getPixel((l.box.left + (x + dx) * l.dp).toInt(), (l.box.top + (y + dy) * l.dp).toInt()) != 0
+                    val here = mask(0f, 0f)
+                    // Only points well away from an edge, so smoothing and the 1dp outline cannot decide it.
+                    val sure = listOf(-1.2f to 0f, 1.2f to 0f, 0f to -1.2f, 0f to 1.2f).all { (dx, dy) -> mask(dx, dy) == here }
+                    val hollow = a == HyleAct.FIND || a == HyleAct.REMOVE // a glass and a loose ring show the ground through them
+                    if (sure) {
+                        val shown = far(l.at(x, y), ground) > 6
+                        if (here) inside++
+                        if (here != shown && !(hollow && here)) wrong++
+                    }
+                    x += step
+                }
+                y += step
+            }
+            assertTrue("$a covered only $inside points", inside > 2000)
+            assertTrue("$a is drawn wrong at $wrong points", wrong == 0)
+
+            val name = l.nameSpan()
+            val (start, end) = actPadding(a, false)
+            assertTrue("$a name starts at ${name.start}", name.start >= start * 48 - 2)
+            assertTrue("$a name ends at ${name.endInclusive} of ${l.w}", name.endInclusive <= l.w - end * 48 + 2)
+        }
+    }
+
+    @Test fun `the bite and the held disc have their own colours`() {
+        val l = look { HyleCellButton("Name", {}, act = HyleAct.REMOVE) }
+        val r = 0.29f * 48
+        val x = l.w - r - 0.05f * 48 + 0.05f * 48
+        assertTrue("no signal ring", (-3..3).any { far(l.at(x + r + it / 4f, l.h / 2), 0xFFFF5C20.toInt()) < 30 })
+        val k = look { HyleCellButton("Name", {}, act = HyleAct.KEEP) }
+        assertTrue("no held disc", far(k.at(k.w - 0.42f * 48, k.h / 2), k.at(20f, 4f)) > 60)
+    }
+
+    @Test fun `only the chosen cell is filled, and its name is the ground showing through`() {
+        for (light in listOf(false, true)) for (shape in HyleCellsShape.entries) for (chosen in 0..2) {
+            val c = if (light) lightHyleColors() else darkHyleColors()
+            val p = cellPaint(c, if (light) lightHyleRoles() else darkHyleRoles())
+            val l = look(light) { HyleCellChoice(cells("Day", "Week", "Month"), chosen, {}, Modifier.width(240.dp), shape = shape, fill = true) }
+            assertEquals(240f, l.w, 1f)
+            for (i in 0..2) {
+                val x = 80f * i + 40f
+                val who = "light=$light $shape chosen=$chosen cell=$i"
+                val fill = far(l.at(x, 5f), p.accentInk.toArgb())
+                if (i == chosen) assertTrue("$who is not filled", fill <= 3) else assertTrue("$who is filled", fill > 40)
+                if (i == chosen) assertTrue("$who has no name", (-40..40).any { dx -> (0..95).any { y -> far(l.at(x + dx / 2f, y / 2f), p.ground.toArgb()) <= 3 } })
+            }
+            // Capsule corners are cut away, square ones are not.
+            val corner = far(l.at(4f, 4f), p.ground.toArgb())
+            if (shape == HyleCellsShape.CAPSULE) assertTrue("$shape corner $corner", corner <= 3) else assertTrue("$shape corner $corner", corner > 6)
+            // A seam is the ground, and it is somewhere near where two cells meet.
+            for (e in listOf(80f, 160f)) assertTrue("no seam at $e", (-24..24).any { far(l.at(e + it / 2f, 24f), p.ground.toArgb()) <= 6 })
+        }
+    }
+
+    @Test fun `five states that do not fit stand up, and every name still shows`() {
+        val l = look { HyleCellChoice(states, 1, {}, shape = HyleCellsShape.SQUARE) }
+        assertEquals(5 * 48f, l.h, 1f)
+        assertTrue("wider than its place: ${l.w}", l.w <= 350.5f)
+        val p = cellPaint(darkHyleColors(), darkHyleRoles())
+        for (i in 0..4) {
+            val filled = far(l.at(l.w - 6f, 48f * i + 24f), p.accentInk.toArgb()) <= 3
+            assertEquals("row $i", i == 1, filled)
+        }
+    }
+
+    @Test fun `the neck is full while the phone decides, and thin once a hand has`() {
+        fun neck(mode: HyleThemeMode, light: Boolean): Int {
+            val l = look(light) { HyleThemeSwitch(mode, {}, systemDark = !light) }
+            val ground = (if (light) lightHyleColors() else darkHyleColors()).ink.toArgb()
+            val x = l.w - 48f - 2f * 48f / 44f
+            return (0..95).count { far(l.at(x, it / 2f), ground) > 4 }
+        }
+        for (light in listOf(false, true)) {
+            val full = neck(HyleThemeMode.AUTO, light)
+            val thin = neck(if (light) HyleThemeMode.LIGHT else HyleThemeMode.DARK, light)
+            assertTrue("light=$light full=$full thin=$thin", thin in 6..30 && full > thin * 2)
+        }
+    }
+
+    @Test fun `the sun is up in light and the moon in dark`() {
+        val sky = 22f * 48f / 44f
+        assertTrue(far(look(false) { HyleThemeSwitch(HyleThemeMode.DARK, {}, systemDark = true) }.at(sky, sky), Color.White.toArgb()) <= 3)
+        assertTrue(far(look(true) { HyleThemeSwitch(HyleThemeMode.LIGHT, {}, systemDark = false) }.at(sky, sky), 0xFFCCEC75.toInt()) <= 3)
+    }
+
+    @Test fun `an open menu is joined to the side it came from`() {
+        val d = compose.density
+        for (above in listOf(false, true)) {
+            val l = look { HyleCellMenu(cells("Link", "Picture", "File"), joinAt = with(d) { 60.dp.roundToPx() }, above = above, settled = true) {} }
+            val y = if (above) l.h - 6f else 6f
+            assertTrue("above=$above", far(l.at(12f + 60f, y), darkHyleColors().inset.toArgb()) <= 3)
+            assertTrue("above=$above, the far side is joined too", far(l.at(12f + 60f, l.h - y), darkHyleColors().ink.toArgb()) <= 6)
+        }
     }
 }
