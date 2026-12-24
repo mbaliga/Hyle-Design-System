@@ -23,6 +23,8 @@
   `docs/HYLE.md` says when controls join.
 - The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
   confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
+- `assets/primitives` is gone: 2,569 third-party icons and company logos that nothing used, under terms that could not be
+  confirmed. Earlier commits still have them.
 - `package.json` said MIT; the repository is Apache-2.0, so it says that now.
 
 ## Unreleased: capsule actions (2026-12-22)
