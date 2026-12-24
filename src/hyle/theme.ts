@@ -56,9 +56,11 @@ export class HyTheme extends HTMLElement {
 }
 
 if (typeof document !== 'undefined') {
-  // A page that already carries data-theme (an app's own setting, a host's frame) keeps it.
+  // A page that already carries data-theme (an app's own setting, a host's frame) keeps it. data-auto says the system chose it.
   const given = document.documentElement.dataset.theme as Mode | undefined;
-  if (given) mode = given; else setMode(recall(), false);
+  if (!given) setMode(recall(), false); else mode = document.documentElement.dataset.auto ? 'auto' : given;
+  // A host page can change the theme from outside; the switch and the canvases follow.
+  new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (mode === 'auto') setMode('auto', false); });
   define('hy-theme', HyTheme);
 }

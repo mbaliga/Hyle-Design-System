@@ -97,7 +97,9 @@ export class HyMitosis extends HTMLElement {
     this.setAttribute('aria-busy', 'true'); this.removeAttribute('data-ask'); this.kick();
   }
   /** Drop everything at once: the work was called off. */
-  clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.g.clearRect(0, 0, this.W, this.H); this.removeAttribute('data-ask'); this.setAttribute('aria-busy', 'false'); }
+  clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.removeAttribute('data-ask'); this.setAttribute('aria-busy', 'false'); }
+  /** In two halves: Chromium 158's software canvas drops a lone clear that covers all of it. */
+  private wipe() { const m = Math.ceil(this.W / 2); this.g.clearRect(0, 0, m, this.H); this.g.clearRect(m, 0, this.W, this.H); }
   stage() { this.wanted = Math.min(this.order.length, this.wanted + 1); this.kick(); }
   land(id: string) { const s = this.st[id]; if (s && s.s !== 'done' && s.s !== 'resolving') { s.s = 'resolving'; s.t = performance.now(); if (this.divided) while (this.divided < this.order.length) this.divide(performance.now(), true); this.kick(); } }
   stall(id: string) { this.end(id, 'stalled'); if (!this.quiet) voice('needs-you'); }
@@ -123,7 +125,7 @@ export class HyMitosis extends HTMLElement {
     for (const s of ss) { if (s.s === 'resolving') { moving = true; if (now - s.t > 220) s.s = 'done'; } if (s.s === 'dying') { moving = true; if (now - s.t > 300) s.s = 'dead'; } if (s.born && now - s.born < 260) moving = true; }
     this.draw(now);
     const pending = ss.some((s) => /pending|resolving|dying/.test(s.s));
-    if (!pending) { if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.g.clearRect(0, 0, this.W, this.H); if (this.getAttribute('aria-busy') === 'true') { this.setAttribute('aria-busy', 'false'); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
+    if (!pending) { if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.wipe(); if (this.getAttribute('aria-busy') === 'true') { this.setAttribute('aria-busy', 'false'); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
     if (moving) this.kick();
   }
 

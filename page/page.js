@@ -6,6 +6,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Neutral specimens: a cell with a nucleus, one face per name. No borrowed drawings. */
 const specimen = (name, w = 100, h = 100) => `<path class="a" d="${cellPath(name, w, h)}"/><path class="b" transform="translate(${w * 0.36} ${h * 0.4})" d="${cellPath(name + '/n', w * 0.24, h * 0.2)}"/>`;
 
+/* Grain, made once: one small tile of noise, so nothing is downloaded and nothing is filtered while you scroll. */
+{ const c = document.createElement('canvas'), n = 192, g = c.getContext('2d'), r = mulberry(7); c.width = c.height = n; const d = g.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = 128; d.data[i + 3] = 255 * Math.min(1, (r() + r()) * 0.42); } g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`); }
+
 /* ---- info cells: short words on the page, the rest behind a press */
 $$('.i').forEach((b, k) => {
   b.innerHTML = `<svg viewBox="0 0 24 23" aria-hidden="true"><path d="${cellPath(`info${k}`, 24, 23)}"/><text x="12" y="16">i</text></svg>`;
