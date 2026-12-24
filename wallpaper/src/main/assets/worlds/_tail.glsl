@@ -55,6 +55,19 @@ vec3 waterN(vec3 p,float t){
   return normalize(vec3(a*.004,1.,a*.016)); }
 #endif
 
+#ifdef MIST
+// Mist with a body: each world says how thick it is (mden) and what lights it (mlit). MIST samples are
+// spread closer together near the eye and shifted every frame, so the join smooths them into a volume.
+float mden(vec3 p);
+vec3 mlit(vec3 p,vec3 rd);
+vec3 mist(vec3 c,vec3 ro,vec3 rd,float t){
+  float T=1.,e=min(t,gMist),j=wdith(),s0=0.; vec3 a=vec3(0.);
+  for(int i=0;i<MIST;i++){
+    float u=(float(i)+1.)/float(MIST), s1=e*u*u; float s=mix(s0,s1,j); vec3 p=ro+rd*s;
+    float k=1.-exp(-mden(p)*uHaze*2.*(s1-s0)); if(k>.004) a+=T*k*mlit(p,rd)*(.35+1.1*exp(-gMs*mden(p+gMl))); T*=1.-k; s0=s1; }
+  return c*T+a; }
+#endif
+
 vec3 render(vec3 ro,vec3 rd){
   float t=march(ro,rd,.02+.05*ndith(),gFar,uSteps);
   vec3 col,s=sky(rd);
@@ -76,13 +89,16 @@ vec3 render(vec3 ro,vec3 rd){
     vec3 p=ro+rd*t; vec3 n=nrm(p,t);
     col=mix(lit(p,n,rd,t,true),s,fogAmt(ro,rd,t));
   } else { col=s; t=gFar; }
+#ifdef MIST
+  col=mist(col,ro,rd,t);
+#endif
   return col+air(ro,rd,t); }
 
 void main(){
   gTime=uT;
   vec2 fc=gl_FragCoord.xy+uJit;
   vec2 uv=(2.*fc-uRes)/uRes.y;
-  vec3 ro,ta,up; float foc; world(ro,ta,foc,up);
+  vec3 ro,ta,up; float foc; world(ro,ta,foc,up); gRo=ro;
   vec3 rel=ta-ro; 
   vec3 w=normalize(rel),u=normalize(cross(w,up)),v=cross(u,w);
   // page swipes and drift pan the head, they never slide the world
