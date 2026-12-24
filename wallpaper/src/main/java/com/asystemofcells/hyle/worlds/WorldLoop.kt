@@ -134,9 +134,8 @@ class WorldLoop(
 
             val frameMs = 1000f / detail.fps
             budget.frame(renderer.gpuMs, frameMs * GPU_SHARE)
-            if (++frames % (detail.fps / 2) == 0) onCost?.invoke(budget.averageMs)
-            // always leave the compositor a gap, even when a frame ran long
-            val rest = (frameMs - (System.nanoTime() - start) / 1e6f).toLong().coerceAtLeast(4L)
+            if (++frames % (detail.fps / 2) == 0 && budget.averageMs > 0f) onCost?.invoke(budget.averageMs)
+            val rest = Budget.restMs(frameMs, (System.nanoTime() - start) / 1e6f).toLong()
             synchronized(lock) { if (running) lock.wait(rest) }
         }
     }

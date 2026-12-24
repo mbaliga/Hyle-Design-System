@@ -2,6 +2,7 @@ package com.asystemofcells.hyle.worlds
 
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Decides when the world moves, when it settles and when it stops being drawn at all. No Android in
@@ -101,22 +102,32 @@ class Pacer {
  * a multiplier on [Detail.scale].
  */
 class Budget {
-    var scale = 1f
+    /** Starts low and climbs, so a slow phone never meets a frame it can't afford. */
+    var scale = START
         private set
     var averageMs = 0f
         private set
     private var hold = 0
 
-    fun reset() { averageMs = 0f; hold = 0 }
+    private fun settle() { averageMs = 0f; hold = 0 }
 
     fun frame(ms: Float, budgetMs: Float) {
         averageMs = if (averageMs == 0f) ms else averageMs * 0.85f + ms * 0.15f
-        if (++hold < 12) return
+        hold++
+        // cost goes with area, so the square root of the overrun is the size that would have fitted
+        val fit = scale * sqrt(budgetMs * 0.8f / max(averageMs, 0.1f))
         when {
-            averageMs > budgetMs && scale > MIN -> { scale = max(MIN, scale * 0.82f); reset() }
-            averageMs < budgetMs * 0.45f && scale < 1f -> { scale = min(1f, scale * 1.12f); reset() }
+            averageMs > budgetMs * 2f && hold >= 2 && scale > MIN -> { scale = max(MIN, fit); settle() }
+            averageMs > budgetMs && hold >= 12 && scale > MIN -> { scale = max(MIN, min(fit, scale * 0.9f)); settle() }
+            averageMs < budgetMs * 0.6f && hold >= 6 && scale < 1f -> { scale = min(1f, min(fit, scale * 1.4f)); settle() }
         }
     }
 
-    companion object { const val MIN = 0.45f }
+    companion object {
+        const val START = 0.6f
+        const val MIN = 0.3f
+
+        /** How long to leave the graphics chip alone after a frame that took [tookMs]: others need it too. */
+        fun restMs(frameMs: Float, tookMs: Float) = max(max(frameMs - tookMs, tookMs * 0.6f), 4f)
+    }
 }

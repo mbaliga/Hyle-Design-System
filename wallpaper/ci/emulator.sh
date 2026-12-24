@@ -24,12 +24,18 @@ adb wait-for-device
 adb shell wm size 540x1200; adb shell wm density 210
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure anr_show_background 0
-sleep 40
+calm() { # waits for the emulator's own work to die down, up to two minutes
+  for _ in $(seq 1 24); do l=$(adb shell cat /proc/loadavg | cut -d' ' -f1); [ "${l%.*}" -lt "$1" ] && break; sleep 5; done; echo "load $l"; }
+sleep 20; calm 3
 adb shell settings put system screen_off_timeout 1800000
 adb install -r "$APK" || exit 1
 adb logcat -c
-adb shell am start -W -n "$PKG/com.asystemofcells.hyle.worlds.WallpaperSettingsActivity"
-sleep 14
+adb shell cmd package compile -m speed -f "$PKG" >/dev/null
+for try in 1 2 3; do
+  adb shell am start -W -n "$PKG/com.asystemofcells.hyle.worlds.WallpaperSettingsActivity" | grep -E "Status|TotalTime"
+  sleep 14; dump; grep -q '"Adjust"' /tmp/u.xml && { echo "settings open on try $try"; break; }; words; calm 4
+done
+grep -q '"Adjust"' /tmp/u.xml || bad "the settings screen never opened"
 # go to the first world, whichever one was open
 for i in 1 2 3 4; do adb shell input swipe 60 380 470 380 220; sleep 1; done; sleep 7
 for i in $(seq 1 14); do
@@ -37,7 +43,7 @@ for i in $(seq 1 14); do
   [ "$i" = 14 ] || { adb shell input swipe 470 380 60 380 220; sleep 7; }
 done
 grep -q . /tmp/settings-01.raw && echo "first and last world: $(python3 "$HERE/look.py" /tmp/settings-01.raw /tmp/settings-14.raw)"
-dump; grep -q "isn't responding" /tmp/u.xml && { tap_text "Wait"; sleep 5; dump; }; words
+dump; words
 tap_text "Adjust"; sleep 3; shot adjust-colour; dump; words
 tap_text "Motion"; sleep 2; shot adjust-motion; dump; words
 tap_text "Picture"; sleep 3; shot adjust-picture; dump; words

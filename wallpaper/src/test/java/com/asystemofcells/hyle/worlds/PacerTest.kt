@@ -71,6 +71,27 @@ class PacerTest {
         assertEquals(1f, b.scale, 1e-4f)
     }
 
+    @Test fun `a phone that is far too slow is spared within a few frames`() {
+        val b = Budget()
+        // each frame costs what its area costs: 400 ms at full size
+        repeat(6) { b.frame(400f * b.scale * b.scale, 25f) }
+        assertEquals(Budget.MIN, b.scale, 1e-4f)
+    }
+
+    @Test fun `size settles where the frame fits`() {
+        val b = Budget()
+        repeat(200) { b.frame(50f * b.scale * b.scale, 25f) }
+        assertTrue("${b.scale}", 50f * b.scale * b.scale in 14f..25f)
+        val held = b.scale
+        repeat(100) { b.frame(50f * b.scale * b.scale, 25f) }
+        assertEquals(held, b.scale, 1e-4f)
+    }
+
+    @Test fun `a long frame leaves the chip free for others`() {
+        assertEquals(40f, Budget.restMs(50f, 10f), 1e-3f)
+        assertEquals(120f, Budget.restMs(50f, 200f), 1e-3f)
+    }
+
     @Test fun `every world has a home palette and a shader name of its own`() {
         World.entries.forEach { assertTrue(it.home, Palette.byId(it.home) != null) }
         assertEquals(World.entries.size, World.entries.map { it.id }.toSet().size)
