@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased: one palette, the web catches up, sound and touch (2026-12-24)
+
+- Colour comes from `tokens/` alone. The 7 October palette replaces five sets that disagreed. `Color.kt`,
+  `HyleRoles.kt`, `RadiantHues`, the toggle and the capsule now read the tokens. **Apps will look different:** the
+  ground goes from `#0E0F12` to `#07070A`, on-device from `#C7EF9E` to `#CCEC75`, cloud from `#35E0FF` and `#08FED5`
+  to `#3ED4FF`, error and warning become one carnelian told apart by shape, and every green becomes `#30A568`.
+- `tokens/theme.json`: dark and light roles, written to `build/web/themes.css` as `--hy-*`.
+- `scripts/check-colour.mjs`: contrast in both themes, and every pair of colours tellable apart in red-green vision.
+- `src/hyle`: `<hy-capsule>`, `<hy-select>`, `<hy-switch>`, `<hy-cells>`, `<hy-light>`, `<hy-mitosis>`,
+  `<hy-subsurface>`, `<hy-theme>`, `confirmSheet`, `voice`, `setAccent`. No dependencies.
+- `hy-button`, `hy-chip`, `hy-input` and `hy-toggle` are retired: still exported, marked deprecated.
+- `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
+  on Android. Felt on no device yet.
+- `docs/HYLE.md`: the written contract. `public/hyle/index.html`: the page.
+- `package.json` said MIT; the repository is Apache-2.0, so it says that now.
+
 ## Unreleased: capsule actions (2026-12-22)
 
 The actions that belong beside the capsule field, additive but for the last line.

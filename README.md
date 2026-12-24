@@ -10,6 +10,9 @@ No status words, no spinners. Hyle tells the truth about *computation* through
 material. A single set of design tokens is the source of truth and compiles to
 **Android, web, and iOS** from `tokens/*.json`.
 
+Start with [docs/HYLE.md](docs/HYLE.md), the written contract, and `public/hyle/index.html`, the same thing
+working.
+
 ## One monorepo, two render sides
 
 ```
@@ -67,13 +70,14 @@ break consumers who only use `:hyle`.
 
 ### Web side — tokens, Lit components & Storybook
 
-Framework-agnostic **Lit web components** consume the same tokens. The two
+The current controls are plain custom elements in [`src/hyle`](src/hyle): capsule, cells, switch, light,
+loaders, voice and theme, with no dependencies. The older **Lit** elements consume the same tokens. Their two
 material layers:
 
 - **The Field** (`<hy-field>`) — the living layer *behind the pane to indicate
   movement*; hosts the **Form-World** WebGL engine ([`field/`](field/)).
 - **The Pane** (`<hy-pane>`) — frosted glass over the Field, carrying readable
-  controls (`<hy-chip>`, `<hy-button>`, `<hy-input>`).
+  controls (its old `<hy-chip>`, `<hy-button>` and `<hy-input>` are retired in favour of `<hy-cells>` and `<hy-capsule>`).
 - **The Tactile Kit** ([`kit/`](kit/)) — the physical-control language ("soft
   brutalism"): knobs, faders, toggles, crater buttons, meters in honest materials.
 
