@@ -11,7 +11,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.asystemofcells.hyle.worlds"
+        // Permanent once a build is uploaded to Google Play. The code keeps its own package, above.
+        applicationId = "com.asoc.hyleworlds"
         minSdk = 31
         targetSdk = 36
         versionCode = 2

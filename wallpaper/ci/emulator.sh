@@ -2,7 +2,7 @@
 # Runs the test build on an emulator: every world drawn by a real Android GL driver, set as the
 # wallpaper, checked for errors and for coming to rest. Pictures and the log land in emu/.
 set -u
-APK="$1"; PKG=com.asystemofcells.hyle.worlds.test; OUT=emu; HERE="$(dirname "$0")"; mkdir -p "$OUT"
+APK="$1"; PKG=com.asoc.hyleworlds.test; OUT=emu; HERE="$(dirname "$0")"; mkdir -p "$OUT"
 FAIL=0; bad() { echo "FAILED: $1"; FAIL=1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
 raw() { adb exec-out screencap > "/tmp/$1.raw"; }
@@ -67,11 +67,11 @@ echo "at rest, ten seconds apart: $(python3 "$HERE/look.py" /tmp/home-rest-a.raw
 echo "against the moving frame: $(python3 "$HERE/look.py" /tmp/home-moving.raw /tmp/home-rest-b.raw)"
 adb shell dumpsys wallpaper | grep -E "mWallpaperComponent" | tee "$OUT/wallpaper.txt"
 adb logcat -d -v time > "$OUT/logcat-all.txt"
-grep -E "HyleWorlds|FATAL|E/AndroidRuntime|ANR in com.asystemofcells" "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm "$OUT/logcat-all.txt"
+grep -E "HyleWorlds|FATAL|E/AndroidRuntime|ANR in com.asoc.hyleworlds" "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm "$OUT/logcat-all.txt"
 why
 echo "--- app log"; tail -60 "$OUT/logcat.txt"
 drew=$(grep -oE "drawing [a-z]+" "$OUT/logcat.txt" | sort -u | wc -l); echo "worlds drawn: $drew"
 [ "$drew" = 14 ] || bad "expected 14 worlds"
-grep -qE "FATAL EXCEPTION|did not compile|render thread stopped|ANR in com.asystemofcells" "$OUT/logcat.txt" && bad "see the app log"
+grep -qE "FATAL EXCEPTION|did not compile|render thread stopped|ANR in com.asoc.hyleworlds" "$OUT/logcat.txt" && bad "see the app log"
 grep -q "parked=true" "$OUT/logcat.txt" || bad "the wallpaper never came to rest"
 exit $FAIL
