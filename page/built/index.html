@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Built from page/ in github.com/mbaliga/Hyle-Design-System by scripts/build-page.mjs. Change it there, not in a copy. -->
 <meta charset="utf-8">
 <title>Hyle design system</title>
-<meta name="claude:search" content="The page for Hyle, a design system in which controls show their state through how they behave. Press a wall of lit cells, drive one state through five kinds of screen, type a name to see its button shape, fill a form, break a loader, play thirteen sounds, and look at the palette as red-green colour blindness sees it. Dark or light, large lettering, almost no boxes.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Hyle is a design system whose controls show their state through how they behave.">
+<link rel="canonical" href="https://www.asystemofcells.com/hyle/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hyle">
+<meta property="og:description" content="Matter that shows its state.">
+<meta property="og:url" content="https://www.asystemofcells.com/hyle/">
+<meta property="og:image" content="https://www.asystemofcells.com/og-image.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 3h11q3 0 4.500 2.500L29 13q1.500 2.500 0 5l-5 8q-1.500 3-4.500 3H11q-3 0-4.500-2.500L3 19q-1-2.500 0-5l3-8q1-3 3-3z' fill='%23212128'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ccec75'/%3E%3C/svg%3E">
 <style>
 :root {
   --color-palette-matter-black-silicon: #07070a;
@@ -353,12 +360,12 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
     <div><b>Android</b><pre><code id="c1">HyleField(value, onChange, label = "Name", mandatory = true)
 rememberHyleHaptics().play(HyleEvent.DONE)</code></pre></div>
     <div><b>Web</b><pre><code id="c2">&lt;hy-capsule&gt;&lt;input required placeholder="Name"&gt;&lt;/hy-capsule&gt;
-&lt;hy-cells&gt;&lt;button data-form="primary"&gt;Publish&lt;/button&gt;&lt;/hy-cells&gt;</code></pre></div>
+&lt;hy-cells&gt;&lt;button data-act="copy"&gt;Duplicate&lt;/button&gt;&lt;/hy-cells&gt;</code></pre></div>
   </div>
-  <p class="lead">One set of tokens builds Kotlin, CSS, Swift and QML. <a href="https://github.com/mbaliga/hyle-design-system">Read the source</a></p>
+  <p class="lead">One set of tokens builds Kotlin, CSS, Swift and QML. <a href="https://github.com/mbaliga/Hyle-Design-System">Read the source</a></p>
 </section>
 </main>
-<footer><span>Hyle, from A System of Cells</span><a href="#top">Back to the top</a></footer>
+<footer><span>Hyle, from <a href="https://www.asystemofcells.com/">A System of Cells</a></span><a href="https://www.asystemofcells.com/privacy/">Privacy</a><a href="#top">Back to the top</a></footer>
 <script>
 const Hyle = (() => {
 const _gene = (() => {
