@@ -45,7 +45,8 @@ A live wallpaper may not call `setFixedSize`, so the saving is made in step 1 ra
 - **Always**: drifts while the home screen is in view.
 - Hidden: nothing is drawn and the world's clock stops, so it never jumps when you come back.
 - Battery saver on, or the phone warm: Still, at the Light size.
-- `Budget` draws fewer pixels when a frame takes more than half its time slot.
+- `Budget` starts small, climbs when there is room, and draws fewer pixels when a frame takes more than half its
+  time slot. A long frame is followed by a rest, so the rest of the screen stays quick on a slow phone.
 
 ## Build
 
