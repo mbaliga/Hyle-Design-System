@@ -75,8 +75,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.asystemofcells.hyle.theme.HyleBody
 import com.asystemofcells.hyle.theme.HyleColors
 import com.asystemofcells.hyle.theme.HyleRoles
+import com.asystemofcells.hyle.theme.LocalHyleBody
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
 import com.asystemofcells.hyle.theme.clampForContrast
@@ -114,8 +116,8 @@ fun HyleCellButton(
     working: Boolean = false,
     source: HyleProvenanceSource? = null,
     needsYou: Boolean = false,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
 ) = Tissue(
     listOf(HyleCell(text, enabled, source, needsYou)), modifier, act = act, primary = primary, working = working,
     height = height, organism = organism, use = Use.Press { onClick() },
@@ -129,8 +131,8 @@ fun HyleCellGroup(
     modifier: Modifier = Modifier,
     label: String? = null,
     fill: Boolean = false,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
 ) = Tissue(cells, modifier, label = label, fill = fill, height = height, organism = organism, use = Use.Press(onPress))
 
 /**
@@ -146,8 +148,8 @@ fun HyleCellChoice(
     label: String? = null,
     shape: HyleCellsShape = HyleCellsShape.CAPSULE,
     fill: Boolean = false,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
 ) = Tissue(cells, modifier, label = label, shape = shape, fill = fill, height = height, organism = organism, use = Use.One(selected, onSelect))
 
 /** Any of several. Each chosen cell is filled. */
@@ -160,8 +162,8 @@ fun HyleCellSwitches(
     label: String? = null,
     shape: HyleCellsShape = HyleCellsShape.CAPSULE,
     fill: Boolean = false,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
 ) = Tissue(cells, modifier, label = label, shape = shape, fill = fill, height = height, organism = organism, use = Use.Many(selected, onChange))
 
 /**
@@ -175,8 +177,8 @@ fun HyleCellMenuButton(
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -205,13 +207,13 @@ internal fun HyleCellMenu(
     options: List<HyleCell>,
     joinAt: Int,
     above: Boolean,
-    height: Dp = 48.dp,
-    organism: String = "hyle",
+    height: Dp = LocalHyleBody.current.height,
+    organism: String = LocalHyleBody.current.organism,
     settled: Boolean = false,
     onPick: (Int) -> Unit,
 ) {
     val c = LocalHyleColors.current
-    val still = LocalHyleReducedMotion.current || systemAnimationsOff()
+    val still = LocalHyleReducedMotion.current || systemAnimationsOff() || LocalHyleBody.current.moves == 0
     val grown = remember { Animatable(if (still || settled) 1f else 0f) }
     LaunchedEffect(Unit) { if (grown.value < 1f) grown.animateTo(1f, tween(280, easing = LinearEasing)) }
     Box(Modifier.padding(MENU_PAD)) {
@@ -267,18 +269,18 @@ internal data class CellPaint(
     val signal: Color, val mark: Color, val local: Color, val cloud: Color, val light: Boolean,
 )
 
-internal fun cellPaint(c: HyleColors, r: HyleRoles): CellPaint {
+internal fun cellPaint(c: HyleColors, r: HyleRoles, body: HyleBody = HyleBody()): CellPaint {
     val light = c.inset.luminance() >= 0.5f
     val on = c.onViolet
     // The lit and shaded edges only stay when the name still reads on them.
     fun edge(want: Color) = if (contrastRatio(on, want) >= 4.5f) want else c.violet
     return CellPaint(
         ground = c.ink, pane = c.raised, control = c.inset,
-        pressed = Color(if (light) HyleTokens.Color.themeLightPressed else HyleTokens.Color.themeDarkPressed),
+        pressed = body.pressed ?: Color(if (light) HyleTokens.Color.themeLightPressed else HyleTokens.Color.themeDarkPressed),
         edge = r.controlEdge, ink = c.textHigh, ink2 = r.inkMid,
-        ink3 = Color(if (light) HyleTokens.Color.themeLightInk3 else HyleTokens.Color.themeDarkInk3),
+        ink3 = body.ink3 ?: Color(if (light) HyleTokens.Color.themeLightInk3 else HyleTokens.Color.themeDarkInk3),
         lit = edge(c.violetHover), accent = c.violet, shade = edge(c.violetPressed), onAccent = on,
-        accentInk = clampForContrast(if (light) c.violet else c.violetHover, c.inset, 4.5f),
+        accentInk = body.accentInk ?: clampForContrast(if (light) c.violet else c.violetHover, c.inset, 4.5f),
         signal = Color(HyleTokens.Color.colorPaletteSignalDanger),
         mark = Color(HyleTokens.Color.colorPaletteMatterBlackSilicon),
         local = Color(HyleTokens.Color.colorPaletteProvenanceNative), cloud = Color(HyleTokens.Color.colorPaletteProvenanceCloud),
@@ -342,9 +344,10 @@ private fun Tissue(
 ) {
     if (cells.isEmpty()) return
     val lone = cells.size == 1
-    val p = cellPaint(LocalHyleColors.current, LocalHyleRoles.current)
+    val body = LocalHyleBody.current
+    val p = cellPaint(LocalHyleColors.current, LocalHyleRoles.current, body)
     val haptics = rememberHyleHaptics()
-    val still = LocalHyleReducedMotion.current || systemAnimationsOff()
+    val still = LocalHyleReducedMotion.current || systemAnimationsOff() || LocalHyleBody.current.moves == 0
     val scope = rememberCoroutineScope()
     val names = cells.map { it.label }
 
@@ -400,7 +403,7 @@ private fun Tissue(
                         cells, names, at.copyDp(dp), p, shape, organism, act.takeIf { lone && split.value < 0.02f }, ways, primary,
                         unit = height.value.toDouble().coerceAtMost((at.across / dp).toDouble()),
                         on = ::on, ring = ring, shifts = shifts.map { it.value.toDouble() }, squeeze = squeeze.value,
-                        u = acting.value.toDouble(), split = split.value.toDouble(), grown = grown?.value?.toDouble() ?: 1.0, anchor = anchor,
+                        u = acting.value.toDouble(), split = split.value.toDouble(), grown = grown?.value?.toDouble() ?: 1.0, anchor = anchor, lean = body.lean,
                     )
                 }
             },
@@ -537,7 +540,7 @@ private fun CellPaint.glad(path: Path) = sweep(path, 0.3f, 0f to lit, 0.5f to ac
 private fun DrawScope.drawCells(
     cells: List<HyleCell>, names: List<String>, at: DpPlan, p: CellPaint, shape: HyleCellsShape, organism: String,
     act: HyleAct?, ways: Int, primary: Boolean, unit: Double, on: (Int) -> Boolean, ring: List<Boolean>,
-    shifts: List<Double>, squeeze: Float, u: Double, split: Double, grown: Double, anchor: Double,
+    shifts: List<Double>, squeeze: Float, u: Double, split: Double, grown: Double, anchor: Double, lean: Double,
 ) {
     val w = at.along
     val h = at.across
@@ -589,7 +592,7 @@ private fun DrawScope.drawCells(
         }
         drawPath(outer, p.ground)
         val bodies = HyleTissue.tissue(
-            names, at.ends, w, h, shape, organism, shift = shifts, grown = grown, anchor = anchor, dividing = split, unit = unit,
+            names, at.ends, w, h, shape, organism, variance = lean, shift = shifts, grown = grown, anchor = anchor, dividing = split, unit = unit,
         )
         var chosen = false
         var lit: Path? = null

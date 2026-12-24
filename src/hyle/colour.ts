@@ -16,12 +16,12 @@ export const VISION: Record<string, number[][]> = {
 };
 export const seenAs = (h: string, v: string): string => { const l = rgb(h).map(lin); return hex(VISION[v].map((r) => delin(r[0] * l[0] + r[1] * l[1] + r[2] * l[2]))); };
 
-function oklab(h: string): RGB {
+export function oklab(h: string): RGB {
   const [r, g, b] = rgb(h).map(lin);
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
-function unlab(L: number, a: number, b: number): string {
+export function unlab(L: number, a: number, b: number): string {
   const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
   return hex([4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(delin));
 }
@@ -34,10 +34,11 @@ export interface Accent { base: string; lit: string; shade: string; on: string; 
 /** One colour in, a readable set out: 4.5:1 for words on it and in it, 3:1 for the fill against the ground. */
 export function accentRamp(accent: string, theme: 'dark' | 'light'): Accent {
   const ground = theme === 'dark' ? '#212128' : '#e9e9ed', dir = theme === 'dark' ? 0.02 : -0.02;
+  // Each step is measured from where it began: stepping from the last rounded colour gets stuck at black.
   let base = accent;
-  for (let i = 0; i < 40 && contrast(base, theme === 'dark' ? '#07070a' : '#ffffff') < (theme === 'dark' ? 3 : 1.25); i++) base = shift(base, dir);
+  for (let i = 1; i <= 40 && contrast(base, theme === 'dark' ? '#07070a' : '#ffffff') < (theme === 'dark' ? 3 : 1.25); i++) base = shift(accent, dir * i);
   let ink = base;
-  for (let i = 0; i < 40 && contrast(ink, ground) < 4.5; i++) ink = shift(ink, dir);
+  for (let i = 1; i <= 40 && contrast(ink, ground) < 4.5; i++) ink = shift(base, dir * i);
   const on = contrast('#07070a', base) >= contrast('#ffffff', base) ? '#07070a' : '#ffffff';
   let lit = shift(base, 0.06), sh = shift(base, -0.07);
   for (let i = 0; i < 10 && contrast(on, sh) < 4.5; i++) sh = shift(sh, 0.01);

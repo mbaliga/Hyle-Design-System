@@ -151,6 +151,34 @@ One set of rules, five bodies. A species belongs to a surface, not to an app.
 
 Clackpad, Animalcules and Runout are relatives, outside Hyle.
 
+## Themes
+
+A theme is a species and a few choices, in a flat JSON file. Everything else is grown from it, by the same steps on the
+web (`src/hyle/theming.ts`) and on Android (`HyleTheme.kt`). Four are in `themes/`: Hyle, Brine, Loam and Orchid.
+
+| It says | It decides | If left out |
+|---|---|---|
+| `species` | how far seams lean, how much may move, the grounds, from the table above | must be said |
+| `accent` | press this: its lit, shaded and word forms, and what reads on it | must be said |
+| `matter` | the hue of every neutral, by the same lightness steps as Hyle's own | Hyle's silicon |
+| `size` | the height of a control, 40 to 64; Android draws none under 48 | 48 |
+| `face` | the typeface of the interface | the page's own |
+| `organism` | whose seams these are, one word per app | `hyle` |
+
+**Not a theme's to change:** the square and round rule, seams that belong to two names, a form for every state, the four
+lights (radium, alien, carnelian, olivine) and the acts.
+
+**Corrected.** Words are moved in lightness until they reach 4.5:1 on every surface, edges until 3:1. An accent closer than
+10 to one of the four lights, in ordinary or red-green sight, moves to the nearest colour that is not. Each correction is
+reported with its reason.
+
+**Refused.** When no colour near the accent can be told from the lights, or the file says something else wrong, the theme is
+not worn, the old one stays, and the answer says why in plain words.
+
+- Web: `wearTheme(theme)` for the page, `wearTheme(theme, element)` for one part of it, `wearTheme(null)` to take it off.
+- Android: `HyleTheme.read(json)`, then `HyleWear(theme) { }` round a screen or a part of one. The app ships its own fonts.
+- `setAccent` stays as the quick way to try one colour. It keeps words readable and does not check the lights.
+
 ## Type
 
 Deco signs, Print reads, Grotesk is the interface. Only Deco is an original drawing today; the rest are

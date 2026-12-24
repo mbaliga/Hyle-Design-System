@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asystemofcells.hyle.theme.LocalHyleBody
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
 
@@ -80,7 +81,7 @@ fun HyleThemeSwitch(
     systemDark: Boolean = isSystemInDarkTheme(),
 ) {
     val c = LocalHyleColors.current
-    val p = cellPaint(c, LocalHyleRoles.current)
+    val p = cellPaint(c, LocalHyleRoles.current, LocalHyleBody.current)
     val haptics = rememberHyleHaptics()
     val still = LocalHyleReducedMotion.current || systemAnimationsOff()
     val dark = mode.isDark(systemDark)
@@ -95,7 +96,7 @@ fun HyleThemeSwitch(
         if (still) turn.snapTo(to.toFloat()) else turn.animateTo(to.toFloat(), tween(900, easing = CubicBezierEasing(0.45f, 0.05f, 0.3f, 1f)))
     }
     // The clock runs only while the phone decides.
-    val swing = if (auto && !still) {
+    val swing = if (auto && !still && LocalHyleBody.current.moves > 1) {
         rememberInfiniteTransition(label = "clock").animateFloat(-27f, 27f, infiniteRepeatable(tween(900, easing = EaseInOut), RepeatMode.Reverse), label = "swing").value
     } else 0f
 

@@ -1,6 +1,6 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet } = Hyle;
+const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet, wearTheme, SPECIES } = Hyle;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Neutral specimens: a cell with a nucleus, one face per name. No borrowed drawings. */
@@ -283,6 +283,35 @@ const ACC = [['Violet', null, '#8E7BFF'], ['Radium', '#CCEC75'], ['Clay', '#E08A
 const pick = (b, hex) => { $$('button', acc).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); setAccent(hex); };
 ACC.forEach(([n, hex, showHex], i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', n); b.setAttribute('aria-pressed', String(i === 0)); b.innerHTML = `<svg viewBox="0 0 62 58"><path fill="${showHex ?? hex}" d="${cellPath(n, 62, 58)}"/></svg>`; b.onclick = () => { voice('detent', { step: i }); pick(b, hex); }; acc.append(b); });
 { const l = document.createElement('label'); l.innerHTML = `<svg viewBox="0 0 62 58"><path fill="none" stroke-dasharray="3 4" d="${cellPath('Any', 62, 58)}"/><path d="M31 22V36M24 29H38" style="stroke:var(--hy-ink);stroke-width:2"/></svg><input type="color" id="anyAccent" value="#8e7bff" aria-label="Any colour">`; $('input', l).oninput = (e) => { pick(null, e.target.value); $('path', l).setAttribute('fill', e.target.value); }; acc.append(l); }
+
+/* ---- themes: seven choices in a flat file, grown on the spot */
+{
+  const THEMES = /*{themes}*/ [], band = $('#themes'), all = $('#gAll'), fill = (el, names, on) => { el.replaceChildren(...names.map((n) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-checked', String(n === on)); return b; })); if (el.isConnected) el.connectedCallback(); };
+  const title = (s) => s[0].toUpperCase() + s.slice(1), wells = { accent: $('#gAccent'), matter: $('#gMatter') };
+  let t = { ...THEMES[0] };
+  fill($('#gThemes'), THEMES.map((x) => x.name), t.name); fill($('#gBody'), Object.keys(SPECIES).map(title), title(t.species));
+  const paint = (k, hex) => { const p = $('path', wells[k].parentElement); p.setAttribute('d', cellPath(title(k), 62, 58)); p.setAttribute('fill', hex); wells[k].value = hex; };
+  const wear = () => {
+    const v = wearTheme(t, band), note = $('#gMoved');
+    if (all.cells[0].getAttribute('aria-pressed') === 'true') wearTheme(t);
+    note.replaceChildren();
+    const say = (words) => note.append(words), chip = (hex) => { const i = document.createElement('i'); i.style.background = hex; note.append(i); };
+    if (!v.ok) { say(v.problems[0]); return; }
+    const c = v.grown.changes[0];
+    if (c) { chip(c.from); chip(c.to); say(c.what === 'accent' ? `Moved. It ${c.why}` : `${c.what.endsWith('dark') ? 'Lighter in dark' : 'Darker in light'}, so it can be seen`); }
+    $('#wornName').textContent = t.name;
+  };
+  const show = () => { paint('accent', t.accent); paint('matter', t.matter ?? '#6b6b78'); $('#gBody').value = title(t.species); $('#gSize').value = String([40, 48, 56].reduce((a, b) => (Math.abs(b - (t.size ?? 48)) < Math.abs(a - (t.size ?? 48)) ? b : a))); $('#gTribe').value = t.organism ?? ''; wear(); };
+  const edit = (part) => { Object.assign(t, part); if (THEMES.some((x) => x.name === t.name)) { t.name = 'Yours'; $('#gThemes').value = ''; $$('button', $('#gThemes')).forEach((b) => b.setAttribute('aria-checked', 'false')); $('#gThemes').draw(); } wear(); };
+  $('#gThemes').addEventListener('hy-change', (e) => { t = { ...THEMES.find((x) => x.name === e.detail.value) }; show(); });
+  $('#gBody').addEventListener('hy-change', (e) => edit({ species: e.detail.value.toLowerCase() }));
+  $('#gSize').addEventListener('hy-change', (e) => edit({ size: Number(e.detail.value) }));
+  for (const k of ['accent', 'matter']) wells[k].oninput = (e) => { paint(k, e.target.value); edit({ [k]: e.target.value }); };
+  $('#gTribe').oninput = (e) => edit({ organism: e.target.value.toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '') || 'hyle' });
+  all.addEventListener('hy-change', (e) => { if (e.detail.on) wearTheme(t); else wearTheme(null); });
+  $('#gCopy').onclick = async () => { try { await navigator.clipboard.writeText(`${JSON.stringify(t, null, 2)}\n`); voice('cell-divides'); $('#gMoved').textContent = 'Copied'; } catch { voice('failed'); $('#gMoved').textContent = JSON.stringify(t); } };
+  show();
+}
 
 /* ---- worlds: a slot, dormant until it is filled */
 const wc = $('#worldCell'), world = () => { const w = wc.clientWidth, h = wc.clientHeight; if (!w) return; wc.setAttribute('viewBox', `0 0 ${w} ${h}`); $('path', wc).setAttribute('d', cellPath('Worlds', w * 1.04, h * 1.5)); $('path', wc).setAttribute('transform', `translate(${w * 0.18} ${-h * 0.32})`); };

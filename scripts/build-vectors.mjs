@@ -23,6 +23,8 @@ export function vectors(K) {
   for (const [w, h] of [[150, 48], [203.7, 64]]) for (const v of K.ACTS) for (const u of [0, 0.25, 0.5, 0.8, 1]) row('act', v, [w, h, u, 4], K.act(v, w, h, u, 4).map((x) => `${x.kind}@${x.opacity.toFixed(4)}:${x.d}`).join(';'));
   for (const n of [1, 2, 3, 5, 9]) row('act', 'share', [150, 48, 0, n], K.act('share', 150, 48, 0, n).map((x) => `${x.kind}@${x.opacity.toFixed(4)}:${x.d}`).join(';'));
   for (const hold of [0, 0.3, 0.5, 1, 2]) row('neck', [22, 48, hold], K.neck(22, 48, hold));
+  const kinds = Object.keys(K.SPECIES), some = ['#8e7bff', '#ffa500', '#742253', '#ff5db5', '#ff5c20', '#a3472a', '#2b4bd8', '#1f6f5c', '#ccec75', '#e08a5b', '#000000', '#ffffff', '#0b7f8c', '#808080'], stuff = ['', '#2f8aa8', '#b98a4e', '#7b2fa8', '#00ff00'];
+  some.forEach((accent, i) => { const matter = stuff[i % 5], species = kinds[i % 5], v = K.grow({ name: 'T', species, accent, ...(matter ? { matter } : {}) }); row('theme', species, accent, matter || '-', v.ok ? ['dark', 'light'].map((th) => Object.entries(v.grown[th]).map(([k, c]) => `${k}=${c}`).join(',')).join(';') : `no:${v.problems[0]}`, v.ok ? v.grown.changes.map((c) => `${c.what}|${c.to}|${c.why}`).join(';') || '-' : '-'); });
   return `${out.join('\n')}\n`;
 }
 

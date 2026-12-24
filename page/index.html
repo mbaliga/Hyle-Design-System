@@ -28,7 +28,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
 <header class="bar">
   <a class="mark" href="#top" aria-label="Hyle, top of the page">HYLE</a>
   <nav id="nav" aria-label="Sections">
-    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#type">Type</a>
+    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#themes">Themes</a><a href="#type">Type</a>
   </nav>
   <div class="tools">
     <button id="sound" class="round" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="cone" d="M9 16v8h5l7 6V10l-7 6z"/><path class="w1" d="M25.5 15.5a7 7 0 0 1 0 9"/><path class="w2" d="M29.5 11.5a13 13 0 0 1 0 17"/></svg></button>
@@ -147,6 +147,31 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
     <p class="lead">Give it another accent. <button class="i" type="button" aria-label="About accents"></button></p>
     <p class="tip" hidden>One colour goes in. Its lit and shaded edges, the words on it and the words in it are worked out so they stay readable on both grounds. Local, elsewhere and needs-you never change with it.</p>
     <div class="accents" id="accents"></div>
+  </div>
+</section>
+
+<section id="themes" class="themes">
+  <h2>THEMES</h2>
+  <p class="lead">Six choices grow the rest. <button class="i" type="button" aria-label="About themes"></button></p>
+  <p class="tip" hidden>Square and round, the seams, a form for every state and the four lights stay Hyle's own. If words can't be read, or the accent looks like one of the lights to red-green eyes, the colour is moved until it doesn't. If nothing near it works, the theme is turned down.</p>
+  <div class="wear">
+    <div class="worn" aria-label="A sample wearing the theme">
+      <p class="ttl" id="wornName">Hyle</p>
+      <div class="row"><hy-cells><button data-act="send" data-form="primary">Publish</button></hy-cells><hy-cells><button data-act="copy">Duplicate</button></hy-cells><hy-cells><button data-act="keep">Save</button></hy-cells></div>
+      <hy-cells choice="one" shape="square" foldable label="State"><button>At rest</button><button data-where="local" aria-checked="true">Working here</button><button data-form="open">Needs you</button></hy-cells>
+      <hy-cells choice="one" foldable label="Range"><button>Day</button><button>Week</button><button aria-checked="true">Month</button><button>Year</button></hy-cells>
+      <hy-capsule><input required placeholder="Name" aria-label="Name"></hy-capsule>
+      <hy-switch on>Keep it on this device</hy-switch>
+    </div>
+    <div class="genes" id="genes">
+      <div><span id="gName">Theme</span><hy-cells id="gThemes" choice="one" foldable label="Theme"></hy-cells></div>
+      <div><span>Body</span><hy-cells id="gBody" choice="one" foldable label="Body"></hy-cells></div>
+      <div class="pair"><label><span>Accent</span><svg viewBox="0 0 62 58" aria-hidden="true"><path/></svg><input type="color" id="gAccent"></label><label><span>Matter</span><svg viewBox="0 0 62 58" aria-hidden="true"><path/></svg><input type="color" id="gMatter"></label>
+      <div><span>Size</span><hy-cells id="gSize" choice="one" foldable label="Size"><button>40</button><button>48</button><button>56</button></hy-cells></div></div>
+      <div><span>Organism</span><hy-capsule><input id="gTribe" maxlength="24" placeholder="Your app's name" aria-label="Organism"></hy-capsule></div>
+      <p class="moved" id="gMoved" role="status"></p>
+      <div class="row"><hy-cells mute><button id="gCopy" data-act="copy">Copy theme</button></hy-cells><hy-cells id="gAll" choice="any" shape="square"><button>Whole page</button></hy-cells></div>
+    </div>
   </div>
 </section>
 

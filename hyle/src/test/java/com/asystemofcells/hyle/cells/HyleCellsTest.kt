@@ -2,11 +2,15 @@ package com.asystemofcells.hyle.cells
 
 import androidx.compose.ui.graphics.Color
 import com.asystemofcells.hyle.theme.HyleColors
+import com.asystemofcells.hyle.theme.HyleSpecies
+import com.asystemofcells.hyle.theme.HyleTheme
+import com.asystemofcells.hyle.theme.HyleVerdict
 import com.asystemofcells.hyle.theme.contrastRatio
 import com.asystemofcells.hyle.theme.darkHyleColors
 import com.asystemofcells.hyle.theme.darkHyleRoles
 import com.asystemofcells.hyle.theme.lightHyleColors
 import com.asystemofcells.hyle.theme.lightHyleRoles
+import com.asystemofcells.hyle.theme.wear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,6 +30,21 @@ class HyleCellsTest {
 
     @Test fun `the name on a primary button reads from its lit edge to its shaded one`() = each { who, _, p ->
         for (f in listOf(p.lit, p.accent, p.shade)) assertTrue("$who ${contrastRatio(p.onAccent, f)}", contrastRatio(p.onAccent, f) >= 4.5f)
+    }
+
+    @Test fun `a worn theme reads, and Hyle's own changes nothing`() {
+        for (dark in listOf(true, false)) {
+            val own = (HyleTheme.HYLE.grow() as HyleVerdict.Grown).wear(dark)
+            assertEquals(if (dark) darkHyleColors() else lightHyleColors(), own.colors)
+            assertEquals(cellPaint(own.colors, own.roles), cellPaint(own.colors, own.roles, own.body))
+            for ((species, accent, matter) in listOf(Triple(HyleSpecies.INSTRUMENT, "#ffa500", "#2f8aa8"), Triple(HyleSpecies.PAPER, "#742253", "#b98a4e"), Triple(HyleSpecies.GLASS, "#ff5db5", "#7b2fa8"))) {
+                val w = (HyleTheme("T", species, accent, matter).grow() as HyleVerdict.Grown).wear(dark)
+                val p = cellPaint(w.colors, w.roles, w.body)
+                for ((a, b) in listOf(p.ground to p.accentInk, p.onAccent to p.lit, p.onAccent to p.accent, p.onAccent to p.shade, w.colors.textHigh to p.ground, w.colors.textMid to p.ground, w.colors.onViolet to w.colors.violet)) {
+                    assertTrue("$species dark=$dark $a on $b ${contrastRatio(a, b)}", contrastRatio(a, b) >= 4.4f)
+                }
+            }
+        }
     }
 
     @Test fun `every act leaves room for its own shape`() {

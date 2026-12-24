@@ -20,6 +20,10 @@
   happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms.
 - `<hy-theme>`: the light and dark switch and Auto are fused by a neck, full while Auto is on and thin once set by hand.
   `docs/HYLE.md` says when controls join.
+- Themes: one flat JSON file with a species and up to five choices grows a whole set of colours, dark and light, the same on
+  the web (`wearTheme`) and Android (`HyleWear`). A theme that breaks contrast or could be mistaken for one of the four
+  lights in red-green sight is corrected and says so, or refused. `themes/` has Hyle, Brine, Loam and Orchid.
+- `accentRamp` no longer gets stuck on black.
 - Android has the same controls: `HyleCellButton` (nine acts), `HyleCellGroup`, `HyleCellChoice`, `HyleCellSwitches`,
   `HyleCellMenuButton` and `HyleThemeSwitch`. Shapes match the web point for point. `HylePill` is unchanged.
 - The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be

@@ -39,11 +39,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.theme.HyleColors
 import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.theme.HyleTheme
+import com.asystemofcells.hyle.theme.HyleVerdict
+import com.asystemofcells.hyle.theme.HyleWear
 import com.asystemofcells.hyle.theme.LocalHyleRoles
 import com.asystemofcells.hyle.theme.darkHyleColors
 import com.asystemofcells.hyle.theme.darkHyleRoles
 import com.asystemofcells.hyle.theme.lightHyleColors
 import com.asystemofcells.hyle.theme.lightHyleRoles
+import com.asystemofcells.hyle.theme.wear
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -147,6 +151,14 @@ class HyleCellsRenderTest {
 
     @Test fun `picture in dark`() = shoot("dark", darkHyleColors(), light = false)
     @Test fun `picture in light`() = shoot("light", lightHyleColors(), light = true)
+    @Test fun `a theme is worn by everything inside it`() {
+        val theme = HyleTheme.read(File("../themes/brine.json").readText()) as HyleVerdict.Grown
+        val worn = theme.wear(dark = false)
+        val l = look { HyleWear(theme, dark = false) { Box(Modifier.background(LocalHyleColors.current.ink)) { HyleCellChoice(cells("Day", "Week"), 0, {}, Modifier.width(200.dp), fill = true) } } }
+        assertTrue("chosen cell", far(l.at(50f, 5f), worn.body.accentInk!!.toArgb()) <= 3)
+        assertTrue("capsule corner shows the theme's ground", far(l.at(2f, 2f), worn.colors.ink.toArgb()) <= 3)
+    }
+
     @Test fun `picture right to left`() = shoot("rtl", darkHyleColors(), light = false, rtl = true)
 
     @Test fun `a press answers at once, and says what it is`() {

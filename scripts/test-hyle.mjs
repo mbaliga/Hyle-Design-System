@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { bundle } from './lib/web.mjs';
 import * as check from './lib/colour.mjs';
+import { readTokens, root } from './lib/tokens.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 // Enough of a browser for the modules to load. Elements themselves are looked at in Chromium.
 globalThis.HTMLElement = class {};
@@ -48,6 +50,39 @@ test('any accent gives words of 4.5:1 or better, on it and in it', () => {
     for (const f of [r.base, r.lit, r.shade]) assert.ok(K.contrast(r.on, f) >= 4.4, `${a} ${th} on ${f}: ${K.contrast(r.on, f)}`);
     assert.ok(K.contrast(r.ink, g) >= 4.5, `${a} ${th} ink`);
   }
+});
+test('Hyle itself is a theme, and grows into exactly its own tokens', () => {
+  const t = readTokens(), g = K.grow(K.HYLE).grown, solid = (v) => { const [r, gr, b, a] = check.parse(v); return `#${[r, gr, b, ...(a < 1 ? [a] : [])].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('')}`; };
+  for (const th of ['dark', 'light']) for (const [k, v] of Object.entries(g[th])) assert.equal(v, solid(t[`theme.${th}.${k}`].value), `${th} ${k}`);
+  assert.deepEqual(g.changes, []);
+  for (const [k, v] of Object.entries({ local: 'provenance.native', cloud: 'provenance.cloud', signal: 'signal.danger', ok: 'signal.success' })) assert.equal(K.LIGHTS[k], t[`color.palette.${v}`].value.toLowerCase());
+});
+test('any theme is readable and tellable apart, or is refused', () => {
+  const r = K.mulberry(11), any = () => `#${Math.floor(r() * 0xffffff).toString(16).padStart(6, '0')}`, kinds = Object.keys(K.SPECIES);
+  let worn = 0, moved = 0, refused = 0;
+  for (let i = 0; i < 160; i++) {
+    const v = K.grow({ name: 'Any', species: kinds[i % 5], accent: any(), matter: i % 3 ? any() : undefined });
+    if (!v.ok) { refused++; assert.match(v.problems[0], /cannot be told from/); continue; }
+    worn++; if (v.grown.changes.some((c) => c.what === 'accent')) moved++;
+    for (const th of ['dark', 'light']) {
+      const c = v.grown[th], say = `${JSON.stringify(v.grown.theme)} ${th}`;
+      for (const g of ['ground', 'pane', 'control']) {
+        for (const k of ['ink', 'ink-2', 'ink-3', 'accent-ink', 'signal-ink', 'ok-ink', 'local-ink', 'cloud-ink']) assert.ok(K.contrast(K.onto(c[k], c[g]), c[g]) >= 4.5, `${k} on ${g}: ${say}`);
+        assert.ok(K.contrast(c.edge, c[g]) >= 3, `edge on ${g}: ${say}`);
+      }
+      for (const f of ['accent', 'accent-lit', 'accent-shade']) assert.ok(K.contrast(c['on-accent'], c[f]) >= 4.4, `words on ${f}: ${say}`);
+      for (const [k, l] of Object.entries(K.LIGHTS)) assert.ok(K.apart(c.accent, l) >= 9.9, `accent from ${k}: ${say}`);
+    }
+  }
+  assert.ok(worn > 100 && moved > 20 && refused < 40, `${worn} worn, ${moved} moved, ${refused} refused`);
+});
+test('a broken theme is refused in plain words', () => {
+  for (const [bad, says] of [[{}, 'name'], [{ ...K.HYLE, species: 'wood' }, 'species'], [{ ...K.HYLE, accent: 'violet' }, 'accent'], [{ ...K.HYLE, size: 12 }, 'size'], [{ ...K.HYLE, face: 'x;}body{' }, 'face'], [{ ...K.HYLE, organism: 'a b' }, 'organism'], [{ ...K.HYLE, accent: '#ffffff' }, 'accent']]) { const v = K.grow(bad); assert.equal(v.ok, false); assert.ok(v.problems.some((p) => p.startsWith(says)), says); }
+});
+test('the finished themes need no correction to their accent, and differ', () => {
+  const all = readdirSync(`${root}/themes`).filter((f) => f.endsWith('.json')).map((f) => K.grow(JSON.parse(readFileSync(`${root}/themes/${f}`, 'utf8'))));
+  for (const v of all) { assert.ok(v.ok); assert.ok(!v.grown.changes.some((c) => c.what === 'accent'), v.grown.theme.name); }
+  all.forEach((a, i) => all.slice(i + 1).forEach((b) => assert.ok(K.apart(a.grown.dark.accent, b.grown.dark.accent) >= 10, `${a.grown.theme.name} and ${b.grown.theme.name}`)));
 });
 test('the web and the checks measure colour the same way', () => { for (const [a, b] of [['#ccec75', '#3ed4ff'], ['#ff5c20', '#30a568']]) { assert.ok(Math.abs(K.apart(a, b) - check.apart(a, b)) < 0.3); assert.ok(Math.abs(K.contrast(a, b) - check.contrast(a, b)) < 0.01); } });
 test('every sound renders, stays in range and is over quickly', () => {

@@ -1,5 +1,6 @@
 import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
+import { grow, type Grown, type Theme, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
 import { define, still } from './style.js';
 
@@ -31,6 +32,42 @@ export function setAccent(hex: string | null) {
     document.head.append(s);
   }
   root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+}
+
+/** A grown theme as custom properties, for one ground. */
+export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
+  const own: [string, string | number][] = [['size', `${g.theme.size}px`], ['lean', g.lean], ['moves', g.moves], ['loops', g.moves > 1 ? 'running' : 'paused'], ['organism', g.theme.organism], ['wash-focus', `${g[th].accent}60`]];
+  if (g.theme.face) own.push(['face', g.theme.face]);
+  if (id) own.push(['fill-body', `url(#hy-body-${id})`], ['fill-lit', `url(#hy-lit-${id})`]);
+  return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
+}
+
+/**
+ * Put a theme on the page, or on one part of it. A theme that cannot be worn changes nothing and says why.
+ * `wearTheme(null)` takes it off again. Parts can wear their own theme inside a page that wears another.
+ */
+export function wearTheme(theme: Partial<Theme> | null, on: HTMLElement = document.documentElement): Verdict | null {
+  const v = theme ? grow(theme) : null;
+  if (v && !v.ok) return v;
+  const id = (on.dataset.wears ??= `w${Math.random().toString(36).slice(2, 8)}`), mine = `[data-wears="${id}"]`;
+  document.getElementById(`hy-worn-${id}`)?.remove();
+  document.getElementById(`hy-fills-${id}`)?.remove();
+  if (v) {
+    const s = document.createElement('style');
+    s.id = `hy-worn-${id}`;
+    const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
+    s.textContent = `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`;
+    document.head.append(s);
+    // A gradient takes its colours where it stands, so each theme brings its own two.
+    const f = document.createElement('div');
+    f.id = `hy-fills-${id}`; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    const stop = (at: number, k: string) => `<stop offset="${at}" style="stop-color:var(--hy-${k})"/>`;
+    f.innerHTML = `<svg width="0" height="0"><defs><linearGradient id="hy-body-${id}" x1="0" y1="0" x2=".25" y2="1">${stop(0, 'pressed')}${stop(0.55, 'control')}${stop(1, 'pane')}</linearGradient><linearGradient id="hy-lit-${id}" x1="0" y1="0" x2=".3" y2="1">${stop(0, 'accent-lit')}${stop(0.5, 'accent')}${stop(1, 'accent-shade')}</linearGradient></defs></svg>`;
+    (on === document.documentElement ? document.body : on).prepend(f);
+  } else delete on.dataset.wears;
+  document.dispatchEvent(new CustomEvent('hy-worn'));
+  document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+  return v;
 }
 
 /** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides.

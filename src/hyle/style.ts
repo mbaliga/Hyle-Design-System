@@ -14,7 +14,7 @@ hy-light .ring { fill: none; stroke: var(--color-provenance-cloud); stroke-width
 hy-light .open { fill: none; stroke: var(--hy-signal); stroke-width: 17; stroke-linecap: round; stroke-dasharray: 118 80; }
 hy-light .dead { fill: var(--hy-signal); }
 hy-light .halo { opacity: .8; }
-hy-light[live] .halo { animation: hy-breath var(--duration-pulse, 2400ms) ease-in-out infinite; }
+hy-light[live] .halo { animation: hy-breath var(--duration-pulse, 2400ms) ease-in-out infinite; animation-play-state: var(--hy-loops, running); }
 @keyframes hy-breath { 50% { opacity: .3; transform: scale(.86); } }
 hy-light .halo { transform-box: fill-box; transform-origin: center; }
 
@@ -22,8 +22,8 @@ hy-light .halo { transform-box: fill-box; transform-origin: center; }
 hy-cells { position: relative; display: inline-flex; vertical-align: top; max-width: 100%; touch-action: manipulation; }
 hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-hy-cells > svg path { fill: url(#hy-body); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
-hy-cells > svg path.primary { fill: url(#hy-lit); stroke: none; }
+hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
+hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; }
 hy-cells > svg path.dormant { fill: none; stroke-opacity: .8; stroke-dasharray: 3 4; }
 hy-cells > svg path.body.open { stroke-opacity: .85; }
 hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
@@ -32,7 +32,7 @@ hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > s
 hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-accent-ink); } hy-cells > svg path.tile.dormant { fill: none; }
 hy-cells > svg path.join { fill: var(--hy-control); stroke: none; }
 hy-cells > svg path.body.focus, hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile.on ~ path.ring { stroke: var(--hy-ink); }
-hy-cells { --cell: 48px; } hy-cells[size="large"] { --cell: 64px; }
+hy-cells { --cell: var(--hy-size, 48px); } hy-cells[size="large"] { --cell: calc(var(--hy-size, 48px) * 4 / 3); }
 hy-cells > button { position: relative; flex: 0 0 auto; height: var(--cell); min-width: 52px; margin: 0; padding: 0 calc(var(--cell) * .42); border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
 hy-cells > button[data-act="send"] { padding-right: calc(var(--cell) * .5); } hy-cells > button[data-act="back"] { padding-left: calc(var(--cell) * .5); }
 hy-cells > button[data-act="reduce"] { padding-right: calc(var(--cell) * .58); } hy-cells > button[data-act="join"], hy-cells > button[data-act="keep"], hy-cells > button[data-act="remove"] { padding-right: calc(var(--cell) * .84); } hy-cells > button[data-form="more"] { padding-right: calc(var(--cell) * .54); }
@@ -50,7 +50,7 @@ hy-cells .hy-menu { position: absolute; z-index: 30; top: calc(100% + 10px); lef
 hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; z-index: -1; border-radius: 30px; background: var(--hy-ground); filter: blur(7px); }
 
 /* Capsule: one silhouette for fields, choices and switches. All sizes hang off --h. */
-.hy-cap { --h: 52px; --reach: 55; position: relative; display: block; height: var(--h); border-radius: 999px; background: var(--hy-pane); color: var(--hy-ink); isolation: isolate; --hy-t: 0; --c: transparent; transition: --hy-t var(--duration-wash, 640ms) cubic-bezier(.22,.7,.2,1); font-size: calc(var(--h) * .35); }
+.hy-cap { --h: calc(var(--hy-size, 48px) * 13 / 12); --reach: 55; position: relative; display: block; height: var(--h); border-radius: 999px; background: var(--hy-pane); color: var(--hy-ink); isolation: isolate; --hy-t: 0; --c: transparent; transition: --hy-t var(--duration-wash, 640ms) cubic-bezier(.22,.7,.2,1); font-size: calc(var(--h) * .35); }
 .hy-cap::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; background: radial-gradient(circle farthest-corner at calc(var(--h) / 2) 50%, var(--c) 0, transparent calc(var(--hy-t) * var(--reach) * 1%)); transition: opacity 360ms; }
 .hy-cap[data-wash] { --hy-t: 1; }
 .hy-cap[data-wash]::before { opacity: 1; transition: opacity 50ms linear; }
@@ -100,7 +100,7 @@ hy-theme .wheel { position: absolute; left: 22px; top: 52px; width: 0; height: 0
 hy-theme .wheel i { position: absolute; left: -6px; top: -36px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transform-origin: 6px 36px; }
 hy-theme .sun { background: var(--color-provenance-native) !important; box-shadow: 0 0 20px 8px var(--color-provenance-native); } hy-theme .moon { transform: rotate(180deg); box-shadow: 0 0 14px 4px rgba(255,255,255,.55); }
 hy-theme .auto { width: 44px; color: var(--hy-ink-2); } hy-theme .auto svg { width: 28px; height: 28px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; overflow: visible; }
-hy-theme .auto g { transform-origin: 20px 6px; } hy-theme .auto[aria-pressed="true"] { color: var(--hy-ink); } hy-theme .auto[aria-pressed="true"] g { animation: hy-swing .9s ease-in-out infinite alternate; }
+hy-theme .auto g { transform-origin: 20px 6px; } hy-theme .auto[aria-pressed="true"] { color: var(--hy-ink); } hy-theme .auto[aria-pressed="true"] g { animation: hy-swing .9s ease-in-out infinite alternate; animation-play-state: var(--hy-loops, running); }
 @keyframes hy-swing { from { transform: rotate(-27deg); } to { transform: rotate(27deg); } }
 
 /* Confirm: one large question, one filled answer, one plain way back. */
@@ -147,7 +147,8 @@ export function wear(): void {
   addEventListener('pointerdown', () => root.classList.remove('hy-kbd'), true);
 }
 
-export const still = (): boolean => document.documentElement.hasAttribute('data-still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Nothing should move here: the person asked for less motion, or the theme's species holds still. */
+export const still = (el?: Element): boolean => (!!el && getComputedStyle(el).getPropertyValue('--hy-moves').trim() === '0') || document.documentElement.hasAttribute('data-still') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function define(name: string, c: CustomElementConstructor): void {
   wear();

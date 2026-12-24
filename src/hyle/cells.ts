@@ -42,7 +42,7 @@ export class HyCells extends HTMLElement {
   get cells(): HTMLButtonElement[] { return Array.from(this.children).filter((c): c is HTMLButtonElement => c.tagName === 'BUTTON'); }
 
   connectedCallback() {
-    if (this.ready) { this.ro?.observe(this); return; }
+    if (this.ready) { this.ro?.observe(this); document.addEventListener('hy-worn', this.reworn); return; }
     // Children may still be arriving while the page is being read.
     if (!this.cells.length && document.readyState === 'loading') { addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true }); return; }
     this.ready = true;
@@ -59,11 +59,13 @@ export class HyCells extends HTMLElement {
     this.addEventListener('keydown', (e) => this.key(e));
     this.ro = new ResizeObserver(() => this.fold());
     this.ro.observe(this);
+    document.addEventListener('hy-worn', this.reworn);
     if (this.parentElement) this.ro.observe(this.parentElement);
     document.fonts?.ready.then(() => this.fold());
     this.fold();
   }
-  disconnectedCallback() { this.ro?.disconnect(); cancelAnimationFrame(this.raf); this.raf = 0; }
+  private reworn = () => this.fold();
+  disconnectedCallback() { this.ro?.disconnect(); document.removeEventListener('hy-worn', this.reworn); cancelAnimationFrame(this.raf); this.raf = 0; }
 
   /** Call after adding or removing buttons. */
   dress() {
@@ -94,7 +96,7 @@ export class HyCells extends HTMLElement {
 
   /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
   private perform(b: HTMLButtonElement) {
-    if (this.acting || !this.deed(b) || this.cells.length !== 1 || still()) return;
+    if (this.acting || !this.deed(b) || this.cells.length !== 1 || still(this)) return;
     this.acting = 1e-6; this.actedAt = performance.now();
     b.setAttribute('data-acting', '');
     this.kick();
@@ -230,10 +232,11 @@ export class HyCells extends HTMLElement {
       this.put(parts.map((x) => `<path class="${x.kind} ${this.marks(first)}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H);
       return;
     }
+    const worn = getComputedStyle(this), lean = parseFloat(worn.getPropertyValue('--hy-lean')), tribe = worn.getPropertyValue('--hy-organism').trim();
     const unit = Math.min(h, first.offsetHeight || 48), said = this.getAttribute('shape') as Shape | null, shape: Shape = said ?? (this.hasAttribute('choice') ? 'capsule' : 'square');
     const edges = cells.slice(0, -1).map((c) => (col ? c.offsetTop + c.offsetHeight : c.offsetLeft + c.offsetWidth));
     const { now, left } = stand(w, h, this.grown, this.anchor), line = frame(now, h, shape, unit, left);
-    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, shape, unit, organism: this.getAttribute('organism') ?? undefined, variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : undefined, shift: this.shift, grown: this.grown, anchor: this.anchor, dividing: this.dividing });
+    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, shape, unit, organism: this.getAttribute('organism') ?? (tribe || undefined), variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : Number.isNaN(lean) ? undefined : lean, shift: this.shift, grown: this.grown, anchor: this.anchor, dividing: this.dividing });
     if (lone && this.dividing < 0.02) {
       const nick = first.dataset.form === 'open' ? ` style="stroke-dasharray:${(line.length - 11).toFixed(1)} 11;stroke-dashoffset:${(-line.length * 0.2).toFixed(1)}"` : '';
       this.put(`<path class="body ${this.marks(first)}" d="${line.d}"${nick}/>`, W, H);
