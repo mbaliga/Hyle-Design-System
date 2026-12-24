@@ -16,6 +16,11 @@ tap_text() { # taps the first control matching the first of the given phrases th
     [ -n "$b" ] && { echo "tap: $t"; read -r x0 y0 x1 y1 <<< "$(echo "$b" | tr -c '0-9\n' ' ')"; adb shell input tap $(((x0+x1)/2)) $(((y0+y1)/2)); return 0; }
   done
   echo "no control: $*"; words; return 1; }
+why() { # what a frozen app was waiting for
+  adb shell dumpsys activity lastanr 2>/dev/null | grep -E "Reason|Subject|Load" | head -5
+  adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
+  t=$(adb shell 'ls -t /data/anr 2>/dev/null | head -1'); [ -n "$t" ] && { adb shell cat "/data/anr/$t" > "$OUT/anr.txt"; echo "--- not responding"; grep -m1 Subject "$OUT/anr.txt"; for n in '"main"' '"HyleWorlds"' '"RenderThread"'; do grep -m1 -A22 "^$n" "$OUT/anr.txt" | grep -E "^\"|  at |native:" | head -16; done; }
+}
 is_set() { adb shell dumpsys wallpaper | grep -q "mWallpaperComponent=ComponentInfo{$PKG/"; }
 
 adb wait-for-device
@@ -35,7 +40,7 @@ for try in 1 2 3; do
   adb shell am start -W -n "$PKG/com.asystemofcells.hyle.worlds.WallpaperSettingsActivity" | grep -E "Status|TotalTime"
   sleep 14; dump; grep -q '"Adjust"' /tmp/u.xml && { echo "settings open on try $try"; break; }; words; calm 4
 done
-grep -q '"Adjust"' /tmp/u.xml || bad "the settings screen never opened"
+grep -q '"Adjust"' /tmp/u.xml || { bad "the settings screen never opened"; why; adb logcat -d -v time | grep "HyleWorlds"; exit 1; }
 # go to the first world, whichever one was open
 for i in 1 2 3 4; do adb shell input swipe 60 380 470 380 220; sleep 1; done; sleep 7
 for i in $(seq 1 14); do
@@ -63,9 +68,7 @@ echo "against the moving frame: $(python3 "$HERE/look.py" /tmp/home-moving.raw /
 adb shell dumpsys wallpaper | grep -E "mWallpaperComponent" | tee "$OUT/wallpaper.txt"
 adb logcat -d -v time > "$OUT/logcat-all.txt"
 grep -E "HyleWorlds|FATAL|E/AndroidRuntime|ANR in com.asystemofcells" "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm "$OUT/logcat-all.txt"
-adb shell dumpsys activity lastanr 2>/dev/null | grep -E "Reason|Subject|Load" | head -5
-adb root >/dev/null 2>&1; sleep 4; adb wait-for-device
-t=$(adb shell 'ls -t /data/anr 2>/dev/null | head -1'); [ -n "$t" ] && { adb shell cat "/data/anr/$t" > "$OUT/anr.txt"; echo "--- not responding"; grep -m1 Subject "$OUT/anr.txt"; for n in '"main"' '"HyleWorlds"' '"RenderThread"'; do grep -m1 -A22 "^$n" "$OUT/anr.txt" | grep -E "^\"|  at |native:" | head -16; done; }
+why
 echo "--- app log"; tail -60 "$OUT/logcat.txt"
 drew=$(grep -oE "drawing [a-z]+" "$OUT/logcat.txt" | sort -u | wc -l); echo "worlds drawn: $drew"
 [ "$drew" = 14 ] || bad "expected 14 worlds"

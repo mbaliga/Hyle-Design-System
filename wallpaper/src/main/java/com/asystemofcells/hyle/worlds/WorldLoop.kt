@@ -76,7 +76,7 @@ class WorldLoop(
         var egl: EglCore? = null
         val renderer = WorldRenderer(assets)
         try {
-            if (holdMs > 0) synchronized(lock) { if (running) lock.wait(holdMs) }
+            hold()
             egl = EglCore(surface)
             renderer.setup()
             loop(egl, renderer)
@@ -86,6 +86,15 @@ class WorldLoop(
         } finally {
             runCatching { renderer.release() }
             runCatching { egl?.release() }
+        }
+    }
+
+    private fun hold() = synchronized(lock) {
+        // being told the size also wakes the lock, so wait out the clock rather than wait once
+        while (running) {
+            val left = holdMs - (System.nanoTime() - born) / 1_000_000
+            if (left <= 0) break
+            lock.wait(left)
         }
     }
 
