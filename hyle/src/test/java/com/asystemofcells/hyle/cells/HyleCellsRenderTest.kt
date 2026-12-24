@@ -222,6 +222,7 @@ class HyleCellsRenderTest {
 
     @Test fun `each act is drawn as its shape, and the name stays clear of it`() {
         val ground = darkHyleColors().ink.toArgb()
+        val faults = ArrayList<String>()
         for (a in HyleAct.entries) {
             val l = look { HyleCellButton("Name", {}, act = a) }
             // The points come back as text and are read by the platform's own parser, not by the code that drew them.
@@ -229,7 +230,7 @@ class HyleCellsRenderTest {
             val canvas = android.graphics.Canvas(mask).apply { translate(l.box.left, l.box.top); scale(l.dp, l.dp) }
             val solid = android.graphics.Paint().apply { color = -1 }
             for (part in HyleTissue.act(a, l.w.toDouble(), l.h.toDouble())) canvas.drawPath(PathParser().parsePathString(part.line.d()).toPath().asAndroidPath(), solid)
-            var wrong = 0
+            val wrong = ArrayList<String>()
             var inside = 0
             val step = 0.5f
             var y = -6f
@@ -244,20 +245,21 @@ class HyleCellsRenderTest {
                     if (sure) {
                         val shown = far(l.at(x, y), ground) > 6
                         if (here) inside++
-                        if (here != shown && !(hollow && here)) wrong++
+                        if (here != shown && !(hollow && here)) wrong += "$x,$y ${if (here) "missing" else "extra"} ${Integer.toHexString(l.at(x, y))}"
                     }
                     x += step
                 }
                 y += step
             }
             assertTrue("$a covered only $inside points", inside > 2000)
-            assertTrue("$a is drawn wrong at $wrong points", wrong == 0)
+            if (wrong.isNotEmpty()) faults += "$a (${l.w} x ${l.h}) is wrong at ${wrong.size} points: ${wrong.take(8)}"
 
             val name = l.nameSpan()
             val (start, end) = actPadding(a, false)
-            assertTrue("$a name starts at ${name.start}", name.start >= start * 48 - 2)
-            assertTrue("$a name ends at ${name.endInclusive} of ${l.w}", name.endInclusive <= l.w - end * 48 + 2)
+            if (name.start < start * 48 - 2) faults += "$a name starts at ${name.start}"
+            if (name.endInclusive > l.w - end * 48 + 2) faults += "$a name ends at ${name.endInclusive} of ${l.w}"
         }
+        assertTrue(faults.joinToString("\n"), faults.isEmpty())
     }
 
     @Test fun `the bite and the held disc have their own colours`() {

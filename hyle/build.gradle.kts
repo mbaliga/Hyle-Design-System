@@ -86,6 +86,8 @@ tasks.withType<Test>().configureEach {
     // Required for Compose captureToImage under Robolectric native graphics — without it,
     // forceRedraw's draw listener never fires and every capture times out.
     systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+    // Say what failed in the log itself, not only in a report that CI throws away.
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 afterEvaluate {
