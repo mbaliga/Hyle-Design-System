@@ -61,36 +61,44 @@ extension HyleRGBA {
 public enum HyleTokens {
     /// sRGB colours.
     public enum Color {
+        public static let colorPaletteMatterBlackSilicon = HyleRGBA(argb: 0xFF07070A)
+        public static let colorPaletteMatterWafer = HyleRGBA(argb: 0xFF16161A)
+        public static let colorPaletteMatterDie = HyleRGBA(argb: 0xFF212128)
+        public static let colorPaletteMatterPad = HyleRGBA(argb: 0xFF2C2C34)
+        public static let colorPaletteMatterScribe = HyleRGBA(argb: 0xFF3A3A44)
+        public static let colorPaletteMatterSilicon = HyleRGBA(argb: 0xFFAFAFAF)
+        public static let colorPaletteMatterSilica = HyleRGBA(argb: 0xFFECE8E4)
+        public static let colorPaletteMatterWhite = HyleRGBA(argb: 0xFFFFFFFF)
         public static let colorPaletteFieldVoid = HyleRGBA(argb: 0xFF000000)
-        public static let colorPaletteFieldNear = HyleRGBA(argb: 0xFF0A0809)
-        public static let colorPaletteFieldRaised = HyleRGBA(argb: 0xFF121212)
-        public static let colorPaletteFieldDeep = HyleRGBA(argb: 0xFF050009)
+        public static let colorPaletteFieldNear = HyleRGBA(argb: 0xFF07070A)
+        public static let colorPaletteFieldRaised = HyleRGBA(argb: 0xFF16161A)
+        public static let colorPaletteFieldDeep = HyleRGBA(argb: 0xFF07070A)
         public static let colorPaletteInkPure = HyleRGBA(argb: 0xFFECE8E4)
         public static let colorPaletteInkFull = HyleRGBA(argb: 0xEBECE8E4)
-        public static let colorPaletteInkDim = HyleRGBA(argb: 0x6BECE8E4)
-        public static let colorPaletteInkFaint = HyleRGBA(argb: 0x2EECE8E4)
+        public static let colorPaletteInkDim = HyleRGBA(argb: 0xADECE8E4)
+        public static let colorPaletteInkFaint = HyleRGBA(argb: 0x8FECE8E4)
         public static let colorPaletteAccentViolet = HyleRGBA(argb: 0xFF8E7BFF)
         public static let colorPaletteAccentVioletBright = HyleRGBA(argb: 0xFFA593FF)
         public static let colorPaletteAccentVioletDeep = HyleRGBA(argb: 0xFF7867E6)
-        public static let colorPaletteProvenanceNative = HyleRGBA(argb: 0xFFC7EF9E)
-        public static let colorPaletteProvenanceCloud = HyleRGBA(argb: 0xFF35E0FF)
+        public static let colorPaletteProvenanceNative = HyleRGBA(argb: 0xFFCCEC75)
+        public static let colorPaletteProvenanceCloud = HyleRGBA(argb: 0xFF3ED4FF)
         public static let colorPaletteHairlineDefault = HyleRGBA(argb: 0x14FFFFFF)
         public static let colorPaletteHairlineStrong = HyleRGBA(argb: 0x24FFFFFF)
-        public static let colorPaletteGlassPane = HyleRGBA(argb: 0x850A0809)
-        public static let colorPaletteSignalDanger = HyleRGBA(argb: 0xFFE5564B)
-        public static let colorPaletteSignalWarning = HyleRGBA(argb: 0xFFE0941A)
-        public static let colorPaletteSignalSuccess = HyleRGBA(argb: 0xFF5BBF7A)
+        public static let colorPaletteGlassPane = HyleRGBA(argb: 0xB807070A)
+        public static let colorPaletteSignalDanger = HyleRGBA(argb: 0xFFFF5C20)
+        public static let colorPaletteSignalWarning = HyleRGBA(argb: 0xFFFF5C20)
+        public static let colorPaletteSignalSuccess = HyleRGBA(argb: 0xFF30A568)
         public static let colorPaletteMaterialStone = HyleRGBA(argb: 0xFF9B958C)
         public static let colorPaletteMaterialSmog = HyleRGBA(argb: 0xFFCC1A0A)
         public static let colorPaletteMaterialLight = HyleRGBA(argb: 0xFFFFD2B0)
         public static let colorTextPrimary = HyleRGBA(argb: 0xEBECE8E4)
-        public static let colorTextSecondary = HyleRGBA(argb: 0x6BECE8E4)
-        public static let colorTextFaint = HyleRGBA(argb: 0x2EECE8E4)
-        public static let colorTextInverse = HyleRGBA(argb: 0xFF0A0809)
+        public static let colorTextSecondary = HyleRGBA(argb: 0xADECE8E4)
+        public static let colorTextFaint = HyleRGBA(argb: 0x8FECE8E4)
+        public static let colorTextInverse = HyleRGBA(argb: 0xFF07070A)
         public static let colorTextAccent = HyleRGBA(argb: 0xFF8E7BFF)
         public static let colorBackgroundField = HyleRGBA(argb: 0xFF000000)
-        public static let colorBackgroundSurface = HyleRGBA(argb: 0xFF121212)
-        public static let colorBackgroundGlass = HyleRGBA(argb: 0x850A0809)
+        public static let colorBackgroundSurface = HyleRGBA(argb: 0xFF16161A)
+        public static let colorBackgroundGlass = HyleRGBA(argb: 0xB807070A)
         public static let colorBackgroundInverse = HyleRGBA(argb: 0xFFECE8E4)
         public static let colorBorderHairline = HyleRGBA(argb: 0x14FFFFFF)
         public static let colorBorderStrong = HyleRGBA(argb: 0x24FFFFFF)
@@ -98,12 +106,12 @@ public enum HyleTokens {
         public static let colorActionPrimary = HyleRGBA(argb: 0xFF8E7BFF)
         public static let colorActionPrimaryHover = HyleRGBA(argb: 0xFFA593FF)
         public static let colorActionPrimaryActive = HyleRGBA(argb: 0xFF7867E6)
-        public static let colorActionOnPrimary = HyleRGBA(argb: 0xFF0A0809)
-        public static let colorProvenanceNative = HyleRGBA(argb: 0xFFC7EF9E)
-        public static let colorProvenanceCloud = HyleRGBA(argb: 0xFF35E0FF)
-        public static let colorFeedbackDanger = HyleRGBA(argb: 0xFFE5564B)
-        public static let colorFeedbackWarning = HyleRGBA(argb: 0xFFE0941A)
-        public static let colorFeedbackSuccess = HyleRGBA(argb: 0xFF5BBF7A)
+        public static let colorActionOnPrimary = HyleRGBA(argb: 0xFF07070A)
+        public static let colorProvenanceNative = HyleRGBA(argb: 0xFFCCEC75)
+        public static let colorProvenanceCloud = HyleRGBA(argb: 0xFF3ED4FF)
+        public static let colorFeedbackDanger = HyleRGBA(argb: 0xFFFF5C20)
+        public static let colorFeedbackWarning = HyleRGBA(argb: 0xFFFF5C20)
+        public static let colorFeedbackSuccess = HyleRGBA(argb: 0xFF30A568)
         public static let controlSurface = HyleRGBA(argb: 0xFF16161A)
         public static let controlSurfaceRaised = HyleRGBA(argb: 0xFF212128)
         public static let controlSurfaceHigh = HyleRGBA(argb: 0xFF2C2C34)
@@ -115,9 +123,69 @@ public enum HyleTokens {
         public static let controlScreen = HyleRGBA(argb: 0xFF141210)
         public static let controlScreenInk = HyleRGBA(argb: 0xFFDDDBD6)
         public static let controlScreenDim = HyleRGBA(argb: 0xFF5C5A56)
+        public static let themeDarkGround = HyleRGBA(argb: 0xFF07070A)
+        public static let themeDarkPane = HyleRGBA(argb: 0xFF16161A)
+        public static let themeDarkControl = HyleRGBA(argb: 0xFF212128)
+        public static let themeDarkPressed = HyleRGBA(argb: 0xFF2C2C34)
+        public static let themeDarkLine = HyleRGBA(argb: 0xFF3A3A44)
+        public static let themeDarkEdge = HyleRGBA(argb: 0xFF74747F)
+        public static let themeDarkBadge = HyleRGBA(argb: 0xFF34343D)
+        public static let themeDarkInk = HyleRGBA(argb: 0xEBECE8E4)
+        public static let themeDarkInk2 = HyleRGBA(argb: 0xADECE8E4)
+        public static let themeDarkInk3 = HyleRGBA(argb: 0x8FECE8E4)
+        public static let themeDarkAccent = HyleRGBA(argb: 0xFF8E7BFF)
+        public static let themeDarkAccentLit = HyleRGBA(argb: 0xFFA593FF)
+        public static let themeDarkAccentShade = HyleRGBA(argb: 0xFF7867E6)
+        public static let themeDarkOnAccent = HyleRGBA(argb: 0xFF07070A)
+        public static let themeDarkAccentInk = HyleRGBA(argb: 0xFFA593FF)
+        public static let themeDarkMark = HyleRGBA(argb: 0xFF07070A)
+        public static let themeDarkLocalInk = HyleRGBA(argb: 0xFFCCEC75)
+        public static let themeDarkCloudInk = HyleRGBA(argb: 0xFF3ED4FF)
+        public static let themeDarkSignal = HyleRGBA(argb: 0xFFFF5C20)
+        public static let themeDarkSignalInk = HyleRGBA(argb: 0xFFFF7A47)
+        public static let themeDarkOk = HyleRGBA(argb: 0xFF30A568)
+        public static let themeDarkOkInk = HyleRGBA(argb: 0xFF4FC486)
+        public static let themeDarkOff = HyleRGBA(argb: 0xFF83838C)
+        public static let themeDarkWashFocus = HyleRGBA(argb: 0x618E7BFF)
+        public static let themeDarkWashSignal = HyleRGBA(argb: 0x66FF5C20)
+        public static let themeDarkWashOk = HyleRGBA(argb: 0x6B30A568)
+        public static let themeLightGround = HyleRGBA(argb: 0xFFFFFFFF)
+        public static let themeLightPane = HyleRGBA(argb: 0xFFF4F4F6)
+        public static let themeLightControl = HyleRGBA(argb: 0xFFE9E9ED)
+        public static let themeLightPressed = HyleRGBA(argb: 0xFFDCDCE2)
+        public static let themeLightLine = HyleRGBA(argb: 0xFFCFCFD7)
+        public static let themeLightEdge = HyleRGBA(argb: 0xFF7C7C87)
+        public static let themeLightBadge = HyleRGBA(argb: 0xFFFFFFFF)
+        public static let themeLightInk = HyleRGBA(argb: 0xFF17171C)
+        public static let themeLightInk2 = HyleRGBA(argb: 0xFF4D4D57)
+        public static let themeLightInk3 = HyleRGBA(argb: 0xFF65656F)
+        public static let themeLightAccent = HyleRGBA(argb: 0xFF8E7BFF)
+        public static let themeLightAccentLit = HyleRGBA(argb: 0xFFA593FF)
+        public static let themeLightAccentShade = HyleRGBA(argb: 0xFF7867E6)
+        public static let themeLightOnAccent = HyleRGBA(argb: 0xFF07070A)
+        public static let themeLightAccentInk = HyleRGBA(argb: 0xFF5B45D6)
+        public static let themeLightMark = HyleRGBA(argb: 0xFF07070A)
+        public static let themeLightLocalInk = HyleRGBA(argb: 0xFF4A5F00)
+        public static let themeLightCloudInk = HyleRGBA(argb: 0xFF00617D)
+        public static let themeLightSignal = HyleRGBA(argb: 0xFFFF5C20)
+        public static let themeLightSignalInk = HyleRGBA(argb: 0xFFB23400)
+        public static let themeLightOk = HyleRGBA(argb: 0xFF30A568)
+        public static let themeLightOkInk = HyleRGBA(argb: 0xFF1A6E43)
+        public static let themeLightOff = HyleRGBA(argb: 0xFF83838C)
+        public static let themeLightWashFocus = HyleRGBA(argb: 0x578E7BFF)
+        public static let themeLightWashSignal = HyleRGBA(argb: 0x57FF5C20)
+        public static let themeLightWashOk = HyleRGBA(argb: 0x5C30A568)
 
         /// Every colour token, by name.
         public static let all: [(name: String, value: HyleRGBA)] = [
+            ("colorPaletteMatterBlackSilicon", colorPaletteMatterBlackSilicon),
+            ("colorPaletteMatterWafer", colorPaletteMatterWafer),
+            ("colorPaletteMatterDie", colorPaletteMatterDie),
+            ("colorPaletteMatterPad", colorPaletteMatterPad),
+            ("colorPaletteMatterScribe", colorPaletteMatterScribe),
+            ("colorPaletteMatterSilicon", colorPaletteMatterSilicon),
+            ("colorPaletteMatterSilica", colorPaletteMatterSilica),
+            ("colorPaletteMatterWhite", colorPaletteMatterWhite),
             ("colorPaletteFieldVoid", colorPaletteFieldVoid),
             ("colorPaletteFieldNear", colorPaletteFieldNear),
             ("colorPaletteFieldRaised", colorPaletteFieldRaised),
@@ -172,6 +240,58 @@ public enum HyleTokens {
             ("controlScreen", controlScreen),
             ("controlScreenInk", controlScreenInk),
             ("controlScreenDim", controlScreenDim),
+            ("themeDarkGround", themeDarkGround),
+            ("themeDarkPane", themeDarkPane),
+            ("themeDarkControl", themeDarkControl),
+            ("themeDarkPressed", themeDarkPressed),
+            ("themeDarkLine", themeDarkLine),
+            ("themeDarkEdge", themeDarkEdge),
+            ("themeDarkBadge", themeDarkBadge),
+            ("themeDarkInk", themeDarkInk),
+            ("themeDarkInk2", themeDarkInk2),
+            ("themeDarkInk3", themeDarkInk3),
+            ("themeDarkAccent", themeDarkAccent),
+            ("themeDarkAccentLit", themeDarkAccentLit),
+            ("themeDarkAccentShade", themeDarkAccentShade),
+            ("themeDarkOnAccent", themeDarkOnAccent),
+            ("themeDarkAccentInk", themeDarkAccentInk),
+            ("themeDarkMark", themeDarkMark),
+            ("themeDarkLocalInk", themeDarkLocalInk),
+            ("themeDarkCloudInk", themeDarkCloudInk),
+            ("themeDarkSignal", themeDarkSignal),
+            ("themeDarkSignalInk", themeDarkSignalInk),
+            ("themeDarkOk", themeDarkOk),
+            ("themeDarkOkInk", themeDarkOkInk),
+            ("themeDarkOff", themeDarkOff),
+            ("themeDarkWashFocus", themeDarkWashFocus),
+            ("themeDarkWashSignal", themeDarkWashSignal),
+            ("themeDarkWashOk", themeDarkWashOk),
+            ("themeLightGround", themeLightGround),
+            ("themeLightPane", themeLightPane),
+            ("themeLightControl", themeLightControl),
+            ("themeLightPressed", themeLightPressed),
+            ("themeLightLine", themeLightLine),
+            ("themeLightEdge", themeLightEdge),
+            ("themeLightBadge", themeLightBadge),
+            ("themeLightInk", themeLightInk),
+            ("themeLightInk2", themeLightInk2),
+            ("themeLightInk3", themeLightInk3),
+            ("themeLightAccent", themeLightAccent),
+            ("themeLightAccentLit", themeLightAccentLit),
+            ("themeLightAccentShade", themeLightAccentShade),
+            ("themeLightOnAccent", themeLightOnAccent),
+            ("themeLightAccentInk", themeLightAccentInk),
+            ("themeLightMark", themeLightMark),
+            ("themeLightLocalInk", themeLightLocalInk),
+            ("themeLightCloudInk", themeLightCloudInk),
+            ("themeLightSignal", themeLightSignal),
+            ("themeLightSignalInk", themeLightSignalInk),
+            ("themeLightOk", themeLightOk),
+            ("themeLightOkInk", themeLightOkInk),
+            ("themeLightOff", themeLightOff),
+            ("themeLightWashFocus", themeLightWashFocus),
+            ("themeLightWashSignal", themeLightWashSignal),
+            ("themeLightWashOk", themeLightWashOk),
         ]
     }
 
@@ -250,5 +370,13 @@ public enum HyleTokens {
         public static let durationInstant: Int = 120
         public static let durationCalm: Int = 300
         public static let durationPane: Int = 420
+        public static let durationOnset: Int = 120
+        public static let durationRelease: Int = 300
+        public static let durationHold: Int = 80
+        public static let durationGrace: Int = 300
+        public static let durationCascade: Int = 50
+        public static let durationPulse: Int = 2400
+        public static let durationTurn: Int = 180
+        public static let durationWash: Int = 640
     }
 }

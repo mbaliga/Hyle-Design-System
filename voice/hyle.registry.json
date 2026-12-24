@@ -1,0 +1,1961 @@
+{
+ "version": 1,
+ "title": "Hyle",
+ "entries": [
+  {
+   "id": "hyle-press",
+   "name": "Press",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "ferrofluid"
+   ],
+   "description": "The control under your finger gives.",
+   "pattern": {
+    "version": 1,
+    "name": "Press",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.5
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.042,
+        "waveform": "SINE",
+        "frequencyHz": 399.3,
+        "gain": 0.1787,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.04,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0208,
+        "waveform": "SINE",
+        "frequencyHz": 814.5,
+        "gain": 0.0911,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0188,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0143,
+        "waveform": "SINE",
+        "frequencyHz": 1269.7,
+        "gain": 0.0465,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0123,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.014,
+        "waveform": "SINE",
+        "frequencyHz": 1764.8,
+        "gain": 0.0237,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.012,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0049,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 420,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "press",
+     "voice": "ferrofluid"
+    }
+   }
+  },
+  {
+   "id": "hyle-commit",
+   "name": "Commit",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "metal"
+   ],
+   "description": "You meant it.",
+   "pattern": {
+    "version": 1,
+    "name": "Commit",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "CLICK",
+        "scale": 0.8
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.092,
+        "waveform": "SINE",
+        "frequencyHz": 727.1,
+        "gain": 0.1269,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.09,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0553,
+        "waveform": "SINE",
+        "frequencyHz": 1483.3,
+        "gain": 0.111,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0533,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0398,
+        "waveform": "SINE",
+        "frequencyHz": 2312.3,
+        "gain": 0.0971,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0378,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0313,
+        "waveform": "SINE",
+        "frequencyHz": 3213.9,
+        "gain": 0.085,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0293,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0428,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "commit",
+     "voice": "metal"
+    }
+   }
+  },
+  {
+   "id": "hyle-detent",
+   "name": "Detent",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "metal"
+   ],
+   "description": "One notch along. Steps climb a scale.",
+   "pattern": {
+    "version": 1,
+    "name": "Detent",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "TICK",
+        "scale": 0.45
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 545.3,
+        "gain": 0.0985,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0316,
+        "waveform": "SINE",
+        "frequencyHz": 1112.5,
+        "gain": 0.0862,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0296,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.023,
+        "waveform": "SINE",
+        "frequencyHz": 1734.2,
+        "gain": 0.0754,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.021,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0265,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "detent",
+     "voice": "metal"
+    }
+   }
+  },
+  {
+   "id": "hyle-toggle-on",
+   "name": "On",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "metal"
+   ],
+   "description": "Turns clockwise, rises.",
+   "pattern": {
+    "version": 1,
+    "name": "On",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "QUICK_RISE",
+        "scale": 0.5
+       },
+       {
+        "type": "primitive",
+        "time": 0.06,
+        "primitiveType": "TICK",
+        "scale": 0.7
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 436.3,
+        "gain": 0.0985,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0316,
+        "waveform": "SINE",
+        "frequencyHz": 890,
+        "gain": 0.0862,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0296,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.023,
+        "waveform": "SINE",
+        "frequencyHz": 1387.4,
+        "gain": 0.0754,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.021,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0265,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.062,
+        "waveform": "SINE",
+        "frequencyHz": 654.4,
+        "gain": 0.1288,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.06,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.0375,
+        "waveform": "SINE",
+        "frequencyHz": 1335,
+        "gain": 0.1127,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0355,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.0272,
+        "waveform": "SINE",
+        "frequencyHz": 2081,
+        "gain": 0.0986,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0252,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0347,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "toggle-on",
+     "voice": "metal"
+    }
+   }
+  },
+  {
+   "id": "hyle-toggle-off",
+   "name": "Off",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "metal"
+   ],
+   "description": "Turns back, falls.",
+   "pattern": {
+    "version": 1,
+    "name": "Off",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "TICK",
+        "scale": 0.6
+       },
+       {
+        "type": "primitive",
+        "time": 0.05,
+        "primitiveType": "QUICK_FALL",
+        "scale": 0.45
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 654.4,
+        "gain": 0.0985,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0316,
+        "waveform": "SINE",
+        "frequencyHz": 1335,
+        "gain": 0.0862,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0296,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.023,
+        "waveform": "SINE",
+        "frequencyHz": 2081,
+        "gain": 0.0754,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.021,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0265,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.062,
+        "waveform": "SINE",
+        "frequencyHz": 436.3,
+        "gain": 0.1136,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.06,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.0375,
+        "waveform": "SINE",
+        "frequencyHz": 890,
+        "gain": 0.0994,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0355,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.0272,
+        "waveform": "SINE",
+        "frequencyHz": 1387.4,
+        "gain": 0.087,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0252,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.055,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0306,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "toggle-off",
+     "voice": "metal"
+    }
+   }
+  },
+  {
+   "id": "hyle-work-begins",
+   "name": "Work begins",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "glass"
+   ],
+   "description": "A dry tap, close by.",
+   "pattern": {
+    "version": 1,
+    "name": "Work begins",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.8
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.062,
+        "waveform": "SINE",
+        "frequencyHz": 697.2,
+        "gain": 0.0952,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.06,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0388,
+        "waveform": "SINE",
+        "frequencyHz": 1422.3,
+        "gain": 0.088,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0368,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0285,
+        "waveform": "SINE",
+        "frequencyHz": 2217.1,
+        "gain": 0.0814,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0265,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0228,
+        "waveform": "SINE",
+        "frequencyHz": 3081.7,
+        "gain": 0.0753,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0208,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0388,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "work-begins",
+     "voice": "glass"
+    }
+   }
+  },
+  {
+   "id": "hyle-work-deepens",
+   "name": "Work deepens",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "stone"
+   ],
+   "description": "A knock from further in.",
+   "pattern": {
+    "version": 1,
+    "name": "Work deepens",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "THUD",
+        "scale": 0.45
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.102,
+        "waveform": "SINE",
+        "frequencyHz": 199,
+        "gain": 0.2528,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.1,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0515,
+        "waveform": "SINE",
+        "frequencyHz": 405.9,
+        "gain": 0.1517,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0495,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0349,
+        "waveform": "SINE",
+        "frequencyHz": 632.7,
+        "gain": 0.091,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0329,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0266,
+        "waveform": "SINE",
+        "frequencyHz": 879.5,
+        "gain": 0.0546,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0246,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0198,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "work-deepens",
+     "voice": "stone"
+    }
+   }
+  },
+  {
+   "id": "hyle-cell-divides",
+   "name": "A cell divides",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "ferrofluid"
+   ],
+   "description": "One becomes two.",
+   "pattern": {
+    "version": 1,
+    "name": "A cell divides",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.4
+       },
+       {
+        "type": "primitive",
+        "time": 0.05,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.65
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 493.2,
+        "gain": 0.1577,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0255,
+        "waveform": "SINE",
+        "frequencyHz": 1006.2,
+        "gain": 0.0804,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0235,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0174,
+        "waveform": "SINE",
+        "frequencyHz": 1568.4,
+        "gain": 0.041,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0154,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.014,
+        "waveform": "SINE",
+        "frequencyHz": 2180,
+        "gain": 0.0209,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.012,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0043,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 420,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.045,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 657.6,
+        "gain": 0.1366,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.045,
+        "duration": 0.0255,
+        "waveform": "SINE",
+        "frequencyHz": 1341.5,
+        "gain": 0.0697,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0235,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.045,
+        "duration": 0.0174,
+        "waveform": "SINE",
+        "frequencyHz": 2091.2,
+        "gain": 0.0355,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0154,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.045,
+        "duration": 0.014,
+        "waveform": "SINE",
+        "frequencyHz": 2906.7,
+        "gain": 0.0181,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.012,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.045,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0037,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 420,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "cell-divides",
+     "voice": "ferrofluid"
+    }
+   }
+  },
+  {
+   "id": "hyle-done",
+   "name": "Done",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "glass"
+   ],
+   "description": "It rings, because it is whole.",
+   "pattern": {
+    "version": 1,
+    "name": "Done",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "TICK",
+        "scale": 0.5
+       },
+       {
+        "type": "primitive",
+        "time": 0.07,
+        "primitiveType": "CLICK",
+        "scale": 0.75
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.102,
+        "waveform": "SINE",
+        "frequencyHz": 929.6,
+        "gain": 0.1079,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.1,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0633,
+        "waveform": "SINE",
+        "frequencyHz": 1896.4,
+        "gain": 0.0998,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0613,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0462,
+        "waveform": "SINE",
+        "frequencyHz": 2956.2,
+        "gain": 0.0923,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0442,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0342,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.07,
+        "duration": 0.362,
+        "waveform": "SINE",
+        "frequencyHz": 1394.4,
+        "gain": 0.1223,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.36,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.07,
+        "duration": 0.2229,
+        "waveform": "SINE",
+        "frequencyHz": 2844.6,
+        "gain": 0.1131,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.2209,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.07,
+        "duration": 0.1613,
+        "waveform": "SINE",
+        "frequencyHz": 4434.3,
+        "gain": 0.1046,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.1593,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.07,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0388,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "done",
+     "voice": "glass"
+    }
+   }
+  },
+  {
+   "id": "hyle-failed",
+   "name": "Failed",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "stone"
+   ],
+   "description": "It does not ring.",
+   "pattern": {
+    "version": 1,
+    "name": "Failed",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "THUD",
+        "scale": 0.7
+       },
+       {
+        "type": "primitive",
+        "time": 0.11,
+        "primitiveType": "THUD",
+        "scale": 0.7
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.072,
+        "waveform": "SINE",
+        "frequencyHz": 154.2,
+        "gain": 0.2757,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.07,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0367,
+        "waveform": "SINE",
+        "frequencyHz": 314.6,
+        "gain": 0.1654,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0347,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.025,
+        "waveform": "SINE",
+        "frequencyHz": 490.4,
+        "gain": 0.0993,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.023,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0192,
+        "waveform": "SINE",
+        "frequencyHz": 681.6,
+        "gain": 0.0596,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0172,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0216,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.11,
+        "duration": 0.082,
+        "waveform": "SINE",
+        "frequencyHz": 136.8,
+        "gain": 0.2757,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.08,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.11,
+        "duration": 0.0416,
+        "waveform": "SINE",
+        "frequencyHz": 279.1,
+        "gain": 0.1654,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0396,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.11,
+        "duration": 0.0283,
+        "waveform": "SINE",
+        "frequencyHz": 435,
+        "gain": 0.0993,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0263,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.11,
+        "duration": 0.0217,
+        "waveform": "SINE",
+        "frequencyHz": 604.6,
+        "gain": 0.0596,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0197,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.11,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0216,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "failed",
+     "voice": "stone"
+    }
+   }
+  },
+  {
+   "id": "hyle-needs-you",
+   "name": "Needs you",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "stone"
+   ],
+   "description": "A knock on the door, once.",
+   "pattern": {
+    "version": 1,
+    "name": "Needs you",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "CLICK",
+        "scale": 0.9
+       },
+       {
+        "type": "primitive",
+        "time": 0.13,
+        "primitiveType": "CLICK",
+        "scale": 0.6
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.062,
+        "waveform": "SINE",
+        "frequencyHz": 373.1,
+        "gain": 0.2528,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.06,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0317,
+        "waveform": "SINE",
+        "frequencyHz": 761.1,
+        "gain": 0.1517,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0297,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0217,
+        "waveform": "SINE",
+        "frequencyHz": 1186.4,
+        "gain": 0.091,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0197,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0168,
+        "waveform": "SINE",
+        "frequencyHz": 1649,
+        "gain": 0.0546,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0148,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0198,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.13,
+        "duration": 0.082,
+        "waveform": "SINE",
+        "frequencyHz": 373.1,
+        "gain": 0.193,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.08,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.13,
+        "duration": 0.0416,
+        "waveform": "SINE",
+        "frequencyHz": 761.1,
+        "gain": 0.1158,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0396,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.13,
+        "duration": 0.0283,
+        "waveform": "SINE",
+        "frequencyHz": 1186.4,
+        "gain": 0.0695,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0263,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.13,
+        "duration": 0.0217,
+        "waveform": "SINE",
+        "frequencyHz": 1649,
+        "gain": 0.0417,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0197,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.13,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0151,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "needs-you",
+     "voice": "stone"
+    }
+   }
+  },
+  {
+   "id": "hyle-leaves-device",
+   "name": "Leaves the device",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "glass"
+   ],
+   "description": "The same tap, heard from a distance.",
+   "pattern": {
+    "version": 1,
+    "name": "Leaves the device",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.8
+       },
+       {
+        "type": "primitive",
+        "time": 0.09,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.35
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.062,
+        "waveform": "SINE",
+        "frequencyHz": 697.2,
+        "gain": 0.0952,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.06,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0388,
+        "waveform": "SINE",
+        "frequencyHz": 1422.3,
+        "gain": 0.088,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0368,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0285,
+        "waveform": "SINE",
+        "frequencyHz": 2217.1,
+        "gain": 0.0814,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0265,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0228,
+        "waveform": "SINE",
+        "frequencyHz": 3081.7,
+        "gain": 0.0753,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0208,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.008,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.0388,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.007,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.09,
+        "duration": 0.0992,
+        "waveform": "SINE",
+        "frequencyHz": 697.2,
+        "gain": 0.0324,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.09,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 2400,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.09,
+        "duration": 0.0621,
+        "waveform": "SINE",
+        "frequencyHz": 1422.3,
+        "gain": 0.0299,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.0552,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 2400,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.17,
+        "duration": 0.0992,
+        "waveform": "SINE",
+        "frequencyHz": 697.2,
+        "gain": 0.019,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.09,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 1500,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.17,
+        "duration": 0.0621,
+        "waveform": "SINE",
+        "frequencyHz": 1422.3,
+        "gain": 0.0176,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.0552,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 1500,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.27,
+        "duration": 0.0992,
+        "waveform": "SINE",
+        "frequencyHz": 697.2,
+        "gain": 0.0105,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.09,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0.27,
+        "duration": 0.0621,
+        "waveform": "SINE",
+        "frequencyHz": 1422.3,
+        "gain": 0.0097,
+        "envelope": {
+         "attack": 0.012,
+         "decay": 0.0552,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "LOWPASS",
+         "cutoffHz": 900,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "leaves-device",
+     "voice": "glass"
+    }
+   }
+  },
+  {
+   "id": "hyle-limit",
+   "name": "Limit reached",
+   "author": "A System of Cells",
+   "tags": [
+    "hyle",
+    "sand"
+   ],
+   "description": "Sand. It goes no further.",
+   "pattern": {
+    "version": 1,
+    "name": "Limit reached",
+    "tracks": [
+     {
+      "type": "haptic",
+      "id": "h1",
+      "events": [
+       {
+        "type": "primitive",
+        "time": 0,
+        "primitiveType": "THUD",
+        "scale": 0.35
+       },
+       {
+        "type": "primitive",
+        "time": 0.03,
+        "primitiveType": "LOW_TICK",
+        "scale": 0.6
+       }
+      ]
+     },
+     {
+      "type": "audio",
+      "id": "a1",
+      "events": [
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.052,
+        "waveform": "SINE",
+        "frequencyHz": 241.4,
+        "gain": 0.2703,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.05,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.0311,
+        "waveform": "SINE",
+        "frequencyHz": 492.5,
+        "gain": 0.2297,
+        "envelope": {
+         "attack": 0.002,
+         "decay": 0.0291,
+         "sustain": 0,
+         "release": 0
+        }
+       },
+       {
+        "type": "osc",
+        "time": 0,
+        "duration": 0.05,
+        "waveform": "NOISE",
+        "frequencyHz": 0,
+        "gain": 0.25,
+        "envelope": {
+         "attack": 0.0005,
+         "decay": 0.048,
+         "sustain": 0,
+         "release": 0
+        },
+        "filter": {
+         "type": "HIGHPASS",
+         "cutoffHz": 3200,
+         "resonance": 0.7
+        }
+       }
+      ]
+     }
+    ],
+    "metadata": {
+     "event": "limit",
+     "voice": "sand"
+    }
+   }
+  }
+ ]
+}

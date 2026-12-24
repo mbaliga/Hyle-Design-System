@@ -9,7 +9,7 @@ import com.asystemofcells.hyle.cells.HyleDropdownField
 
 /**
  * One country: ISO 3166-1 alpha-2 [code] (Kosovo uses the common "XK"), its English [name] and a round flag
- * ([flag], a 128px drawable from the owner's "Round world flags" set).
+ * ([flag], a 128px drawable, circle-flags, MIT, see NOTICE).
  */
 data class HyleCountry(val code: String, val name: String, @DrawableRes val flag: Int)
 

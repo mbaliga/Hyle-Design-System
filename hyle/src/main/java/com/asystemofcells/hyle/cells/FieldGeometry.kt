@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The Hyle capsule (owner's `fields` SVG, 2026-12-07). One silhouette for fields, dropdowns and
@@ -76,7 +77,7 @@ internal object FieldGeometry {
     const val H = 320f
     const val DISC_R = 136f
     const val DOT_R = 45f
-    const val FLAG_R = 64f
+    const val FLAG_R = 85f
     /** Radius of the filled status circle (error, valid): .53 of the pill height. */
     const val STATUS_R = 85f
 
@@ -112,15 +113,20 @@ internal object FieldGeometry {
             "559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z"
 }
 
-/** The pill, its wash and rim; then [drawCapsuleChrome]. */
-internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
-    val h = size.height
+/**
+ * The pill, its wash and rim; then [drawCapsuleChrome].
+ *
+ * [line] is the height of one line of the field. A field that has grown past it keeps the ends and the
+ * badge of a single line, level with the first one: scaled to the whole height, the dot ran under the text.
+ */
+internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height) {
+    val h = min(size.height, line)
     val s = h / FieldGeometry.H
     val r = h / 2f
     val pill = CornerRadius(r)
     p.ring?.let {
         val o = 2f * density
-        drawRoundRect(it, Offset(-o, -o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o), style = Stroke(width = 2f * density))
+        drawRoundRect(it, Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), CornerRadius(r + o), style = Stroke(width = 2f * density))
     }
     drawRoundRect(p.base, size = size, cornerRadius = pill)
     p.wash?.let { wash ->

@@ -1,5 +1,7 @@
 package com.asystemofcells.hyle
 
+import com.asystemofcells.hyle.tokens.HyleTokens
+
 /**
  * Hyle — the material design system (docs/design/material-language.md), staged as
  * its own module per the build plan.
@@ -10,8 +12,7 @@ package com.asystemofcells.hyle
  * shaders next; those are owner-verified on device, so this first cut is deliberately
  * pure data + contract (JVM-tested), no Compose, no colour committed.
  *
- * Hue note: the radiant glow's colour is an **open owner decision**. Both candidates
- * ship as tokens until one is chosen; nothing here hard-codes "the" hue.
+ * Hue note: the two radiant hues are settled and live in `tokens/color.json`.
  */
 
 /** ARGB colour as a plain Long (0xAARRGGBB), so this module stays Compose-free for now. */
@@ -54,17 +55,16 @@ data class Pulse(
 }
 
 /**
- * The two open candidates for the radiant hue (see the design doc's Open questions).
- * Neither is "chosen": an uncanny radium yellow-green that reads *other*, or a cold
- * cyan that reads *clinical / monitored*. Deliberately NOT a friendly success-green,
- * whose "all good" valence is wrong for a watched object.
+ * The two lights, settled 7 October 2026 and read from the tokens: radium is made on this
+ * device, alien came from elsewhere. Deliberately NOT a friendly success-green, whose
+ * "all good" valence is wrong for a watched object.
  */
 object RadiantHues {
-    /** Pale, uncanny yellow-green — the aged radium-watch-dial glow (tunable on device). */
-    const val RADIUM: Argb = 0xFFC7EF9E
+    /** Radium: yellow-green, the aged watch-dial glow. */
+    const val RADIUM: Argb = HyleTokens.Color.colorPaletteProvenanceNative
 
-    /** Cold, clinical cyan. */
-    const val COLD_CYAN: Argb = 0xFF35E0FF
+    /** Alien. The name stays so call sites compile. */
+    const val COLD_CYAN: Argb = HyleTokens.Color.colorPaletteProvenanceCloud
 
     val candidates: List<Argb> = listOf(RADIUM, COLD_CYAN)
 }

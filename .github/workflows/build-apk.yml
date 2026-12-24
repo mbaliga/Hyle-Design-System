@@ -56,7 +56,9 @@ jobs:
           name: hyle-worlds-debug-apk
           path: dist/hyle-worlds-debug.apk
           if-no-files-found: error
+      # Only main refreshes the public download. A branch keeps its build as the artifact above.
       - name: Publish to rolling prerelease
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: hyle-worlds-latest

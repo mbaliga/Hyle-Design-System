@@ -8,6 +8,9 @@
  * Core law: state is SHOWN by material behavior, never SAID by language.
  */
 
+// — The current controls: capsule, cells, light, loaders, voice, theme —
+export * from '../hyle/index.js';
+
 // — Material layer —
 export { HyField } from './field/hy-field.js';
 export type { HyFieldState } from './field/hy-field.js';

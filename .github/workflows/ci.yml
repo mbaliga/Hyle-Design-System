@@ -40,6 +40,17 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Token tests (:hyle:test)
         run: ./gradlew --no-daemon :hyle:test
+      # The buttons and groups as real pixels, pressed as well as drawn. The pictures are kept for a week.
+      - name: Controls draw and answer to a press
+        run: ./gradlew --no-daemon :hyle:testDebugUnitTest --tests '*HyleCellsRenderTest*' -Dhyle.renders=true
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-controls
+          path: hyle/build/renders/cells-*.png
+          retention-days: 7
+          if-no-files-found: ignore
       # :crash-recovery is a tombstone (see crash-recovery/MOVED.md) -- no implementation and
       # no tests remain. It must still ASSEMBLE, because consumers composite this build and a
       # broken module here would fail their configuration even if they never use it.
@@ -47,3 +58,29 @@ jobs:
         run: ./gradlew --no-daemon :crash-recovery:assembleRelease
       - name: Build the live wallpaper (:wallpaper)
         run: ./gradlew --no-daemon :wallpaper:assembleDebug
+
+  # Colour, the voice pack, the web parts and the page. The first four steps need no install.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Colour is readable and tellable apart
+        run: node scripts/check-meaning-colours.js && node scripts/check-colour.mjs
+      - name: Voice pack is current
+        run: node scripts/build-voice.mjs --check
+      - name: Web parts
+        run: node scripts/test-hyle.mjs && node scripts/build-vectors.mjs --check
+      - name: Page is current
+        run: node scripts/build-page.mjs --check
+      - run: npm ci
+      - name: Generated tokens match their source
+        run: npm run tokens:build && git diff --exit-code -- hyle apple
+      - name: Types
+        run: npx tsc --noEmit --emitDeclarationOnly false -p .
+      - name: Storybook builds
+        run: npm run build-storybook

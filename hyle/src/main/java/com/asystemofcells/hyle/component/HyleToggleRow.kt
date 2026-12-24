@@ -34,6 +34,7 @@ import com.asystemofcells.hyle.cells.drawHyleCapsule
 import com.asystemofcells.hyle.cells.keyboardFocusRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.tokens.HyleTokens
 
 /**
  * A settings row: the field capsule with a dot, a label and the disc toggle (owner's `fields` SVG,
@@ -54,10 +55,10 @@ fun HyleToggleRow(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val paint = com.asystemofcells.hyle.cells.rememberCapsuleAnim(FieldPaint(
-        base = if (light) Color(0xFFF9F9F9) else c.inset,
-        wash = if (checked && enabled) (if (light) Color(0xFFA6FFB5) else c.success.copy(alpha = 0.34f)) else null,
+        base = if (light) Color(HyleTokens.Color.themeLightPane) else c.inset,
+        wash = if (checked && enabled) (if (light) Color(HyleTokens.Color.themeLightWashOk) else c.success.copy(alpha = 0.34f)) else null,
         washReachH = FieldGeometry.WASH_ROW_REACH_H,
-        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
         glyph = FieldGlyph.Dot,
         ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, c.violet),
     ))

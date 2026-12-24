@@ -8,6 +8,9 @@ const config: StorybookConfig = {
     name: '@storybook/web-components-vite',
     options: {},
   },
+  // staticDirs already copies public/. Vite would copy it too, at the same moment, and the two
+  // sometimes collide ("EEXIST: mkdir storybook-static/hyle").
+  viteFinal: (config, { configType }) => (configType === 'PRODUCTION' ? { ...config, publicDir: false } : config),
   core: {
     disableTelemetry: true,
   },

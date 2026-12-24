@@ -66,9 +66,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import com.asystemofcells.hyle.component.resolve
+import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -171,9 +174,9 @@ internal fun HyleLabelRow(label: String) {
     }
 }
 
-private val CapsuleBaseLight = Color(0xFFF9F9F9)
-private val WashErrorLight = Color(0xFFFFBABA)
-private val WashOkLight = Color(0xFFA6FFB5)
+private val CapsuleBaseLight = Color(HyleTokens.Color.themeLightPane)
+private val WashErrorLight = Color(HyleTokens.Color.themeLightWashSignal)
+private val WashOkLight = Color(HyleTokens.Color.themeLightWashOk)
 
 internal fun capsulePaint(
     c: com.asystemofcells.hyle.theme.HyleColors,
@@ -201,11 +204,11 @@ internal fun capsulePaint(
             CapsuleWash.Ok -> FieldGeometry.WASH_FOCUS
             else -> FieldGeometry.WASH_FOCUS
         },
-        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
         glyph = glyph,
         glyphColor = when (glyph) {
-            FieldGlyph.Alert -> Color(0xFFFF1919)
-            FieldGlyph.Check -> checkColor ?: Color(0xFF3EBD54)
+            FieldGlyph.Alert -> Color(HyleTokens.Color.colorPaletteSignalDanger)
+            FieldGlyph.Check -> checkColor ?: Color(HyleTokens.Color.colorPaletteSignalSuccess)
             FieldGlyph.Star -> c.violet
             else -> c.textMid
         },
@@ -219,7 +222,11 @@ internal fun capsulePaint(
 internal enum class CapsuleWash { None, Error, Ok, Focus }
 
 /** The shared capsule: draws the owner's field silhouette ([drawHyleCapsule]) behind the content. */
-internal fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleCapsule(paint) }
+internal fun Modifier.hyleContainer(paint: FieldPaint, line: Dp = Dp.Unspecified): Modifier =
+    this.drawBehind { drawHyleCapsule(paint, if (line.isSpecified) line.toPx() else size.height) }
+
+/** Room above the first line and below the last in a field that takes several. */
+private val FIELD_LINE_PADDING = 10.dp
 
 /**
  * Aeon selector: label above the box, slanted-edge container, accent bar at the
@@ -294,9 +301,11 @@ fun HyleField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = FIELD_MIN_HEIGHT)
-                .hyleContainer(paint)
+                .hyleContainer(paint, if (singleLine) Dp.Unspecified else FIELD_MIN_HEIGHT + 4.dp)
                 .semantics { if (error != null) semanticsError(error) }
                 // Text clears the status slot (1.08 pill heights from the left edge).
+                // A second line needs room above and below it, or it runs into the capsule's ends.
+                .padding(vertical = if (singleLine) 0.dp else FIELD_LINE_PADDING)
                 .padding(start = FIELD_MIN_HEIGHT * FieldGeometry.TEXT_START_H, end = FIELD_MIN_HEIGHT * FieldGeometry.HINT_END_H),
             contentAlignment = Alignment.CenterStart,
         ) {

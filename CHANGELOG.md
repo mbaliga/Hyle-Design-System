@@ -1,5 +1,52 @@
 # Changelog
 
+## Unreleased: one palette, the web catches up, sound and touch (2026-12-24)
+
+- Colour comes from `tokens/` alone. The 7 October palette replaces five sets that disagreed. `Color.kt`,
+  `HyleRoles.kt`, `RadiantHues`, the toggle and the capsule now read the tokens. **Apps will look different:** the
+  ground goes from `#0E0F12` to `#07070A`, on-device from `#C7EF9E` to `#CCEC75`, cloud from `#35E0FF` and `#08FED5`
+  to `#3ED4FF`, error and warning become one carnelian told apart by shape, and every green becomes `#30A568`.
+- `tokens/theme.json`: dark and light roles, written to `build/web/themes.css` as `--hy-*`.
+- `scripts/check-colour.mjs`: contrast in both themes, and every pair of colours tellable apart in red-green vision.
+- `src/hyle`: `<hy-capsule>`, `<hy-select>`, `<hy-switch>`, `<hy-cells>`, `<hy-light>`, `<hy-mitosis>`,
+  `<hy-subsurface>`, `<hy-theme>`, `confirmSheet`, `voice`, `setAccent`. No dependencies.
+- `hy-button`, `hy-chip`, `hy-input` and `hy-toggle` are retired: still exported, marked deprecated.
+- `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
+  on Android. Felt on no device yet.
+- `docs/HYLE.md`: the written contract. `page/built/index.html`: the page.
+- `<hy-cells>`: a group is one hard outside, `shape="square"` or `shape="capsule"`, with irregular seams inside. The
+  chosen tile is filled and its name set in contrast. `size="large"` is 64 high.
+- `data-act` on a button gives it a shape made of squares and circles: the square is the thing, the round part is what
+  happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms.
+- `<hy-theme>`: the light and dark switch and Auto are fused by a neck, full while Auto is on and thin once set by hand.
+  `docs/HYLE.md` says when controls join.
+- Themes: one flat JSON file with a species and up to five choices grows a whole set of colours, dark and light, the same on
+  the web (`wearTheme`) and Android (`HyleWear`). A theme that breaks contrast or could be mistaken for one of the four
+  lights in red-green sight is corrected and says so, or refused. `themes/` has Hyle, Brine, Loam and Orchid.
+- `accentRamp` no longer gets stuck on black.
+- Android has the same controls: `HyleCellButton` (nine acts), `HyleCellGroup`, `HyleCellChoice`, `HyleCellSwitches`,
+  `HyleCellMenuButton` and `HyleThemeSwitch`. Shapes match the web point for point. `HylePill` is unchanged.
+- The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
+  confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
+- `assets/primitives` is gone: 2,569 third-party icons and company logos that nothing used, under terms that could not be
+  confirmed. Earlier commits still have them.
+- `package.json` said MIT; the repository is Apache-2.0, so it says that now.
+
+## Unreleased: capsule actions (2026-12-22)
+
+The actions that belong beside the capsule field, additive but for the last line.
+
+- `HylePill`: capsule button (primary, secondary, words only, danger). Label is black or white by contrast.
+- `HyleChoicePill`: one of a few small options, no edge.
+- `HyleWordTabs`: a room's sections as words set apart by space; the chosen one is violet, heavier and underlined.
+- `HyleGlyph`, `HyleGlyphIcon`, `HyleGlyphButton`: line icons for actions, so apps stop typing glyphs into text.
+- `HylePanel`: a quiet grouping on the field's own ground, soft corners, no edge.
+- `HyleComposer`: the message capsule, one pill that holds its actions and grows with the text.
+- `HyleField` with several lines: the badge stays beside the first line at its own size, and the ends keep one
+  line's curve. Both used to grow with the field, which put the dot under the text.
+
+Compile and unit tests in CI only; not seen on a device.
+
 ## Unreleased: capsule fields (owner's `fields` SVG, 2026-12-07)
 
 One silhouette for every form control: a full-height pill, a white status badge on the left, an optional disc
@@ -10,6 +57,7 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
   centre) per the owner's design, replacing the wider flood.
 - Settings rows: on keeps the dot (black in dark mode) and gets a fixed green glow around it (222 of 320 height units) instead of the wider flood.
 - Badge glyphs (variant to try): error and valid are a smaller filled circle (.53 of the pill height) with a white mark; the mandatory asterisk is a bare violet mark on the pill, no disc. The earlier white-disc versions are in git history.
+- Country flag in the badge and the popover's focused row is the same size as the tick circle (.53 of the pill height; rows 0.34 at rest). In the HTML reference the select disc is also tick-sized everywhere, the toggle disc is tick-sized on desktop (over 760px) and keeps its larger size on phones, and the theme switch is a capsule: lime sun glow in light, white moon glow in dark. Not yet in Compose.
 - Valid field: the green glow reaches exactly as far as the violet focus glow, so the colour changes without the size changing.
 - Valid field: while it still has focus the tick circle and the glow stay violet; they turn green when the field is left.
 - Disc toggle: the pill turns clockwise to switch on and anticlockwise to switch off.
