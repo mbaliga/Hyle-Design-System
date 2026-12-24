@@ -17,24 +17,30 @@ test('gene vectors, for every port to match', () => {
   assert.notEqual(K.gene('Save').seed, K.gene('Sav').seed);
   assert.notEqual(K.gene('Save').seed, K.gene('Save', 'fylz').seed);
 });
-test('variance is 55% alone and 20% from four', () => { assert.equal(K.variance(1), 0.55); assert.ok(Math.abs(K.variance(4) - 0.2) < 1e-9); assert.equal(K.variance(4), K.variance(9)); });
 test('a tissue has one closed body per cell, inside its box', () => {
   const b = K.tissue({ names: ['Day', 'Week', 'Month'], edges: [80, 170], w: 260, h: 48 });
   assert.equal(b.length, 3);
-  for (const x of b) { assert.match(x.d, /^M.*Z$/); assert.ok(!/NaN|Infinity/.test(x.d)); const v = x.d.match(/-?[\d.]+/g).map(Number); for (let i = 0; i < v.length; i += 2) { assert.ok(v[i] >= -3 && v[i] <= 263, `x ${v[i]}`); assert.ok(v[i + 1] >= -0.5 && v[i + 1] <= 48.5, `y ${v[i + 1]}`); } }
+  for (const x of b) { assert.match(x.d, /^M.*Z$/); assert.ok(!/NaN|Infinity/.test(x.d)); const v = x.d.replace(/A[\d.]+ [\d.]+ 0 0 1/g, 'L').match(/-?[\d.]+/g).map(Number); for (let i = 0; i < v.length; i += 2) { assert.ok(v[i] >= -3 && v[i] <= 263, `x ${v[i]}`); assert.ok(v[i + 1] >= -0.5 && v[i + 1] <= 48.5, `y ${v[i + 1]}`); } }
 });
-test('a chosen tile stands taller than the rest', () => {
-  const tall = (d) => { const v = d.match(/-?[\d.]+/g).map(Number).filter((_, i) => i % 2); return Math.max(...v) - Math.min(...v); };
-  const b = K.tissue({ names: ['Day', 'Week', 'Month'], edges: [80, 170], w: 260, h: 48, swell: [0, 1, 0] });
-  assert.ok(tall(b[1].d) > tall(b[0].d) + 4 && tall(b[1].d) > tall(b[2].d) + 4);
+test('the outside is one hard shape and only the seams are irregular', () => {
+  const N = ['Day', 'Week', 'Month'], at = (shape, names = N) => K.tissue({ names, edges: [80, 170], w: 260, h: 48, shape }).map((x) => x.d);
+  const nums = (d) => d.replace(/A[\d.]+ [\d.]+ 0 0 1/g, 'L').match(/-?[\d.]+/g).map(Number);
+  for (const shape of ['square', 'capsule']) { const v = at(shape).flatMap(nums), x = v.filter((_, i) => i % 2 === 0), y = v.filter((_, i) => i % 2); assert.deepEqual([Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)], [0, 260, 0, 48]); }
+  assert.match(K.frame(260, 48, 'capsule').d, /A24 24/); assert.match(K.frame(260, 48, 'square').d, /A2.4 2.4/);
+  // The middle cell keeps both its seams whatever holds the group, and a new neighbour changes only the seam they share.
+  assert.equal(at('square')[1], at('capsule')[1]); assert.equal(at('square')[0], at('square', ['Day', 'Week', 'Year'])[0]); assert.notEqual(at('square')[2], at('square', ['Day', 'Week', 'Year'])[2]);
 });
-test('every act has its own body, is at rest before and after, and leaves the name room', () => {
-  const at = (v, u) => K.act(v, 'Name', 140, 48, u).map((x) => x.kind + x.d).join(), seen = new Set(K.ACTS.map((v) => at(v, 0)));
+test('every act is squares and circles, is at rest before and after, and moves a little', () => {
+  const at = (v, u) => K.act(v, 160, 48, u).map((x) => x.kind + x.d + x.opacity).join(), seen = new Set(K.ACTS.map((v) => at(v, 0)));
   assert.equal(seen.size, K.ACTS.length);
-  for (const v of K.ACTS) { for (let u = 0; u <= 1; u += 0.1) for (const x of K.act(v, 'Name', 140, 48, u)) { assert.match(x.d, /^M.*Z$/); assert.ok(!/NaN|Infinity/.test(x.d), v); } assert.equal(at(v, 0), at(v, 1), v); assert.notEqual(at(v, 0), at(v, 0.4), `${v} does not move`); }
-  // Where the side of a lone cell crosses the height of the letters, it stays clear of the padding.
-  for (let i = 0; i < 400; i++) { const p = K.outline(`Name ${i}`, 140, 48), cross = (a, b, y) => a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y); for (const y of [16, 24, 32]) { const L = y < p[5].y ? cross(p[0], p[5], y) : cross(p[5], p[4], y), R = y < p[2].y ? cross(p[1], p[2], y) : cross(p[2], p[3], y); assert.ok(L < 17 && R > 123, `Name ${i}: ${L} ${R}`); } }
+  for (const v of K.ACTS) {
+    for (let u = 0; u <= 1; u += 0.1) for (const x of K.act(v, 160, 48, u)) { assert.match(x.d, /^M[^Q]*Z$/, `${v} has a free curve`); assert.ok(!/NaN|Infinity/.test(x.d), v); }
+    assert.equal(at(v, 0), at(v, 1), v); assert.notEqual(at(v, 0), at(v, 0.4), `${v} does not move`);
+    const R = (u) => K.act(v, 160, 48, u).map((x) => x.d.match(/-?[\d.]+/g).map(Number)), a = R(0), b = R(0.5);
+    a.forEach((d, i) => d.forEach((n, k) => assert.ok(Math.abs(n - b[i][k]) <= 12, `${v} moves ${Math.abs(n - b[i][k])}`)));
+  }
 });
+test('two fused controls stay joined, and the neck fills when one drives the other', () => { const w = (k) => Number(K.neck(22, 48, k).match(/Q24 (-?[\d.]+)/)[1]); assert.ok(w(1) < w(0)); assert.ok(!/NaN/.test(K.neck(22, 48, 0.5))); });
 test('a group starts as one body', () => assert.equal(K.tissue({ names: ['a', 'b', 'c', 'd'], edges: [60, 120, 180], w: 240, h: 48, grown: 0 }).length, 1));
 test('any accent gives words of 4.5:1 or better, on it and in it', () => {
   for (const a of ['#8e7bff', '#ccec75', '#ff5c20', '#3ed4ff', '#111111', '#ffffff', '#7a0000', '#808080', '#0033ff']) for (const th of ['dark', 'light']) {

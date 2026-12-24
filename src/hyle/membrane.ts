@@ -1,48 +1,43 @@
-import { gene, variance, type Gene } from './gene.js';
+import { gene, type Gene } from './gene.js';
 
 /** Geometry only: names and sizes in, SVG path data out. No DOM. */
 
-/** A vertex: where it is, and how far back its corner starts to turn. */
-export interface Vertex { x: number; y: number; r: number }
-export interface Seam { x: number; tilt: number; kink: number; mid: number; gap: number; open: number }
+/** The outside of a group. Square holds states and actions; a capsule holds a value, as every field does. */
+export type Shape = 'square' | 'capsule';
+/** A vertex: where it is, and how far back its corner starts to turn. An arc corner is a true quarter circle. */
+export interface Vertex { x: number; y: number; r: number; arc?: boolean }
 export interface Body { d: string; from: number; to: number; length: number }
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const n2 = (v: number) => Math.round(v * 100) / 100;
+export const n2 = (v: number) => Math.round(v * 100) / 100 + 0;
 const ease = (x: number) => { const v = clamp(x, 0, 1); return v * v * (3 - 2 * v); };
+/** Hard, but not sharp enough to shimmer on a screen. */
+export const hard = (unit: number) => Math.max(2, unit * 0.05);
 
-/** Straight sides, soft corners: the one way every cell here is drawn. */
 export function soften(pts: Vertex[]): { d: string; length: number } {
   const n = pts.length;
   let d = '', length = 0;
   pts.forEach((V, i) => {
     const A = pts[(i + n - 1) % n], B = pts[(i + 1) % n], la = Math.hypot(A.x - V.x, A.y - V.y) || 1, lb = Math.hypot(B.x - V.x, B.y - V.y) || 1;
-    const ta = Math.min(V.r, la * 0.46) / la, tb = Math.min(V.r, lb * 0.46) / lb;
-    d += `${i ? 'L' : 'M'}${n2(V.x + (A.x - V.x) * ta)} ${n2(V.y + (A.y - V.y) * ta)}Q${n2(V.x)} ${n2(V.y)} ${n2(V.x + (B.x - V.x) * tb)} ${n2(V.y + (B.y - V.y) * tb)}`;
-    length += lb;
+    const most = V.arc ? 0.5 : 0.46, r = Math.min(V.r, la * most, lb * most);
+    const p = `${n2(V.x + ((A.x - V.x) * r) / la)} ${n2(V.y + ((A.y - V.y) * r) / la)}`, q = `${n2(V.x + ((B.x - V.x) * r) / lb)} ${n2(V.y + ((B.y - V.y) * r) / lb)}`;
+    d += `${i ? 'L' : 'M'}${p}${V.arc ? `A${n2(r)} ${n2(r)} 0 0 1 ` : `Q${n2(V.x)} ${n2(V.y)} `}${q}`;
+    length += lb - 0.43 * r;
   });
-  return { d: `${d}Z`, length: length * 0.96 };
+  return { d: `${d}Z`, length };
 }
 
-/**
- * The free end of a tissue, top corner first: two leaning sides that meet, or one that does not.
- * `out` is +1 for a right end, -1 for a left end. No two ends match, and neither end is a mirror of the other.
- */
-function end(at: number, out: 1 | -1, h: number, unit: number, g: Gene, v: number, top: number, foot: number): Vertex[] {
-  const c = out > 0 ? [g.corners[1], g.corners[2]] : [g.corners[0], g.corners[3]], k = v / 0.55;
-  const cut = (q: number) => unit * clamp(0.23 + 0.17 * k * q, 0.05, 0.4), mid = h * clamp(0.5 + 0.2 * k * (out > 0 ? g.tilt : g.bow), 0.28, 0.72);
-  return [
-    { x: at - out * cut(c[0]), y: top, r: unit * 0.24 },
-    { x: at, y: mid, r: unit * 0.26 },
-    { x: at - out * cut(c[1]), y: foot, r: unit * 0.24 },
-  ];
+const corner = (x: number, y: number, shape: Shape, unit: number): Vertex => ({ x, y, r: shape === 'capsule' ? unit / 2 : hard(unit), arc: true });
+
+/** The outer line of a group, one shape however many cells it holds. */
+export function frame(w: number, h: number, shape: Shape = 'square', unit = h, left = 0): { d: string; length: number } {
+  return soften([corner(left, 0, shape, unit), corner(left + w, 0, shape, unit), corner(left + w, h, shape, unit), corner(left, h, shape, unit)]);
 }
 
-/** The outline of a cell alone, clockwise from its top left corner. Acts start from this. */
-export function outline(name: string, w: number, h: number, organism = 'hyle', v = 0.55, unit = h): Vertex[] {
-  const g = gene(name, organism), lift = (q: number) => unit * 0.07 * (v / 0.55) * (0.5 + 0.5 * q);
-  const L = end(0, -1, h, unit, g, v, lift(g.corners[2]), h - lift(g.corners[1])), R = end(w, 1, h, unit, g, v, lift(g.corners[3]), h - lift(g.corners[0]));
-  return [L[0], R[0], R[1], R[2], L[2], L[1]];
+/** Where a group stands while it grows from one cell into its full width. */
+export function stand(w: number, h: number, grown = 1, anchor = 0.5): { now: number; left: number } {
+  const least = Math.min(w, h * 1.15), now = least + (w - least) * ease(grown);
+  return { now, left: (w - now) * clamp(anchor, 0, 1) };
 }
 
 export interface TissueShape {
@@ -51,31 +46,30 @@ export interface TissueShape {
   edges: number[];
   w: number;
   h: number;
+  shape?: Shape;
   organism?: string;
+  /** How far a seam may lean and bend. 0 is straight, 0.55 is Hyle's own. */
   variance?: number;
   gap?: number;
-  /** How far each seam has moved, px. */
+  /** How far each seam has moved under a press, px. */
   shift?: number[];
-  /** 0..1 for each cell: a chosen cell fills out while the rest draw in. */
-  swell?: number[];
   /** 0..1, one cell dividing into the group. */
   grown?: number;
   /** Where the first cell stands before it divides, 0..1 of the width. */
   anchor?: number;
-  /** 0..1, pressed inwards (a cell alone). */
-  squeeze?: number;
   /** 0..1, a lone cell split down the middle while it works. */
   dividing?: number;
-  /** What corners and leans are measured against: the height, or 48 in a tall column. */
+  /** What corners and leans are measured against: the height, or one cell in a tall column. */
   unit?: number;
 }
 
-/** The bodies of one tissue: usually one per cell, fewer while it is still dividing. */
+/**
+ * The cells inside a frame. The outside is hard and the same for everyone; only the seams are irregular, and a
+ * seam belongs to the two names beside it, so a group looks the same wherever it appears.
+ */
 export function tissue(s: TissueShape): Body[] {
-  const { names, edges, w, h, organism = 'hyle', gap = 3, shift = [], swell = [], grown = 1, anchor = 0.5, squeeze = 0, dividing = 0, unit = h } = s;
-  const count = names.length, alone = s.variance ?? 0.55, v = variance(count, alone);
-  const g = gene(names.join('+'), organism), e = ease(grown);
-  const now = Math.min(w, h * 1.15) + (w - Math.min(w, h * 1.15)) * e, left = (w - now) * clamp(anchor, 0, 1), k = now / w;
+  const { names, edges, w, h, shape = 'square', organism = 'hyle', variance = 0.55, gap = 2, shift = [], grown = 1, anchor = 0.5, dividing = 0, unit = h } = s;
+  const count = names.length, { now, left } = stand(w, h, grown, anchor), k = now / w;
   const rank: number[] = [];
   let r = 0;
   for (const q: [number, number][] = [[0, count - 2]]; q.length; ) {
@@ -85,35 +79,30 @@ export function tissue(s: TissueShape): Body[] {
     rank[m] = r++;
     q.push([a, m - 1], [m + 1, b]);
   }
-  // A shared wall is two leaning sides, like every other side of a cell, so neighbours lock together.
-  const wall = (x: number, sg: Gene, gp: number, open: number): Seam => ({ x, tilt: alone * unit * 0.09 * sg.tilt, kink: (alone / 0.55) * unit * (0.055 + 0.05 * Math.abs(sg.bow)) * (sg.bow < 0 ? -1 : 1), mid: h * (0.5 + 0.17 * sg.corners[0]), gap: gp, open });
-  const seams = edges.map((edge, i) => {
-    const open = grown >= 1 ? 1 : ease((grown - 0.16 - (0.45 * rank[i]) / Math.max(1, count - 1)) / 0.3);
-    // Two chosen neighbours close the gap between them.
-    return wall(left + (edge + (shift[i] || 0)) * k, gene(`${names[i]}|${names[i + 1]}`, organism), gap - (gap - 1.2) * Math.min(swell[i] || 0, swell[i + 1] || 0), open);
-  });
-  if (dividing > 0 && count === 1) seams.push(wall(w / 2, g, 3.4 * dividing, 1));
+  // Two leaning sides that meet, so neighbours lock together.
+  const seam = (x: number, g: Gene, open: number) => ({ x, open, tilt: variance * unit * 0.09 * g.tilt, kink: (variance / 0.55) * unit * (0.055 + 0.05 * Math.abs(g.bow)) * (g.bow < 0 ? -1 : 1), mid: h * (0.5 + 0.17 * g.corners[0]) });
+  const seams = edges.map((edge, i) => seam(left + (edge + (shift[i] || 0)) * k, gene(`${names[i]}|${names[i + 1]}`, organism), grown >= 1 ? 1 : ease((grown - 0.16 - (0.45 * rank[i]) / Math.max(1, count - 1)) / 0.3)));
+  if (dividing > 0 && count === 1) seams.push(seam(w / 2, gene(names[0], organism), dividing));
   const groups: [number, number][] = [];
   let from = 0;
   seams.forEach((sm, i) => { if (sm.open > 0.01) { groups.push([from, i]); from = i + 1; } });
   groups.push([from, seams.length]);
-  const lone = count === 1 ? outline(names[0], now, h, organism, v, unit) : null;
-  const chosen = swell.some((q) => q > 0.001);
+  const side = (m: (typeof seams)[number], dir: 1 | -1): Vertex[] => { const x = m.x + (dir * gap * m.open) / 2, c = unit * 0.03; return [{ x: x + m.tilt, y: 0, r: c }, { x: x + m.kink * m.open, y: m.mid, r: unit * 0.16 }, { x: x - m.tilt, y: h, r: c }]; };
   return groups.map(([a, b]) => {
-    // In a group every tile keeps its own height, a pixel or two either way; the chosen one stands proud of the rest.
-    const own = gene(names[Math.min(a, count - 1)], organism), up = swell[a] || 0, slack = (q: number) => unit * 0.022 * (0.5 + 0.5 * q);
-    const rest = lone ? 0 : 1 + slack(own.corners[0]) + (chosen ? 1.2 : 0), low = lone ? 0 : 1 + slack(own.corners[2]) + (chosen ? 1.2 : 0);
-    const top = rest * (1 - up) - 2.4 * up * (unit / 48), foot = h - low * (1 - up) + 2.4 * up * (unit / 48);
-    const near = lone ? [lone[0], lone[5], lone[4]].map((p) => ({ ...p, x: p.x + left })) : end(left, -1, h, unit, g, v, top, foot);
-    const far = lone ? [lone[1], lone[2], lone[3]].map((p) => ({ ...p, x: p.x + left })) : end(left + now, 1, h, unit, g, v, top, foot);
-    const side = (m: Seam, dir: 1 | -1): Vertex[] => { const o = (dir * m.gap * m.open) / 2, x = m.x + o; return [{ x: x + m.tilt, y: top, r: unit * 0.17 }, { x: x + m.kink * m.open, y: m.mid, r: unit * 0.2 }, { x: x - m.tilt, y: foot, r: unit * 0.17 }]; };
-    const L = a > 0 ? side(seams[a - 1], 1) : near, R = b < seams.length ? side(seams[b], -1) : far;
-    if (lone && a > 0) { L[0].y = lone[0].y; L[2].y = lone[4].y; }
-    if (lone && b < seams.length) { R[0].y = lone[1].y; R[2].y = lone[3].y; }
-    let pts = [L[0], ...R, L[2], L[1]];
-    if (squeeze) { const f = 1 - (squeeze * 3.2) / h, cx = left + now / 2; pts = pts.map((p) => ({ x: cx + (p.x - cx) * (1 - (squeeze * 3.2) / now), y: h / 2 + (p.y - h / 2) * f, r: p.r })); }
-    return { ...soften(pts), from: a, to: Math.min(b, count - 1) };
+    const L = a > 0 ? side(seams[a - 1], 1) : [corner(left, 0, shape, unit), corner(left, h, shape, unit)];
+    const R = b < seams.length ? side(seams[b], -1) : [corner(left + now, 0, shape, unit), corner(left + now, h, shape, unit)];
+    return { ...soften([L[0], ...R, ...L.slice(1).reverse()]), from: a, to: Math.min(b, count - 1) };
   });
+}
+
+/**
+ * The join between two controls that work together: a neck whose sides are quarter circles. `hold` runs 0..1, from
+ * a thread (they know each other) to a full neck (one is driving the other now). Horizontal, between two round ends
+ * of radius r whose centres are `apart` px from each other; the first centre is at 0,0.
+ */
+export function neck(r: number, apart: number, hold: number): string {
+  const a = 0.38 + 0.5 * clamp(hold, 0, 1), y = Math.sin(a) * r, x = Math.cos(a) * r, mid = r * 0.2 + r * 0.38 * clamp(hold, 0, 1), c = 2 * mid - y;
+  return `M${n2(x)} ${n2(-y)}Q${n2(apart / 2)} ${n2(-c)} ${n2(apart - x)} ${n2(-y)}L${n2(apart - x)} ${n2(y)}Q${n2(apart / 2)} ${n2(c)} ${n2(x)} ${n2(y)}Z`;
 }
 
 /** A free-standing cell, five to seven straight sides with rounded corners: swatches, marks, info buttons. */

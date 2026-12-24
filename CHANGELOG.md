@@ -14,10 +14,13 @@
 - `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
   on Android. Felt on no device yet.
 - `docs/HYLE.md`: the written contract. `page/built/index.html`: the page.
-- `<hy-cells>`: every tile is its own uneven cell and neighbours lock together. The chosen tile fills out and pushes
-  the others aside, so it is found without its colour. `size="large"` is 64 high.
-- `data-act` on a button gives it the body of its verb: send, back, copy, join, reduce, find, share, keep, remove. The
-  press carries the act out in 420ms. Android still has the older `HylePill`.
+- `<hy-cells>`: a group is one hard outside, `shape="square"` or `shape="capsule"`, with irregular seams inside. The
+  chosen tile is filled and its name set in contrast. `size="large"` is 64 high.
+- `data-act` on a button gives it a shape made of squares and circles: the square is the thing, the round part is what
+  happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms. Android still has the older
+  `HylePill`.
+- `<hy-theme>`: the light and dark switch and Auto are fused by a neck, full while Auto is on and thin once set by hand.
+  `docs/HYLE.md` says when controls join.
 - The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
   confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
 - `package.json` said MIT; the repository is Apache-2.0, so it says that now.

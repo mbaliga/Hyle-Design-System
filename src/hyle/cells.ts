@@ -1,5 +1,5 @@
 import { act, type Act } from './acts.js';
-import { tissue } from './membrane.js';
+import { frame, stand, tissue, type Shape } from './membrane.js';
 import { define, still } from './style.js';
 import { voice } from './voice.js';
 
@@ -12,10 +12,11 @@ const NS = 'http://www.w3.org/2000/svg';
  *   <hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button></hy-cells>
  *
  * data-act    send | back | copy | join | reduce | find | share | keep | remove
- *             the body shows what the press will do, and does it (a button on its own)
+ *             the body shows what the press will do, in squares and circles (a button on its own)
  * data-form   primary | more | open | dormant   (none: acts now)
  * data-where  local | cloud                     where the work will run, said before the press
- * choice      one | any                         the chosen name turns violet and underlined, and its tile fills out; no box
+ * choice      one | any                         the chosen tile is filled, its name set in contrast
+ * shape       square | capsule                  the outside. Without it, a choice is a capsule and actions are square
  * size        large                             64 high in place of 48
  * organism    another tissue from the same rule, one per app
  *
@@ -24,7 +25,6 @@ const NS = 'http://www.w3.org/2000/svg';
 export class HyCells extends HTMLElement {
   private svg!: SVGSVGElement;
   private shift: number[] = [];
-  private swell: number[] = [];
   private acting = 0;
   private actedAt = 0;
   private pressed = -1;
@@ -60,8 +60,6 @@ export class HyCells extends HTMLElement {
     this.ro = new ResizeObserver(() => this.fold());
     this.ro.observe(this);
     if (this.parentElement) this.ro.observe(this.parentElement);
-    const chosen = (b: HTMLButtonElement) => (this.cells.length > 1 && (b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true') ? 1 : 0);
-    this.swell = this.cells.map(chosen);
     document.fonts?.ready.then(() => this.fold());
     this.fold();
   }
@@ -94,7 +92,7 @@ export class HyCells extends HTMLElement {
 
   private deed(b: HTMLButtonElement): Act | undefined { return (b.dataset.act as Act | undefined) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
 
-  /** Carry the act out once, from the press. Under 100ms to start, 420ms in all. */
+  /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
   private perform(b: HTMLButtonElement) {
     if (this.acting || !this.deed(b) || this.cells.length !== 1 || still()) return;
     this.acting = 1e-6; this.actedAt = performance.now();
@@ -194,17 +192,12 @@ export class HyCells extends HTMLElement {
     const dt = Math.min(0.05, Math.max(0, now - this.last) / 1000), a = still() ? 1 : 1 - Math.exp(-dt / 0.035), cells = this.cells;
     this.last = now;
     let moving = false;
-    const on = (i: number) => cells[i].getAttribute('aria-checked') === 'true' || cells[i].getAttribute('aria-pressed') === 'true';
     for (let k = 0; k < cells.length - 1; k++) {
-      const want = (on(k) ? 3 : 0) - (on(k + 1) ? 3 : 0) - (this.pressed === k ? 3 : 0) + (this.pressed === k + 1 ? 3 : 0);
+      const want = (this.pressed === k + 1 ? 2 : 0) - (this.pressed === k ? 2 : 0);
       const cur = (this.shift[k] || 0) + (want - (this.shift[k] || 0)) * a;
       if (Math.abs(want - cur) > 0.04) { this.shift[k] = cur; moving = true; } else this.shift[k] = want;
     }
-    for (let k = 0; k < cells.length; k++) {
-      const want = cells.length > 1 && on(k) ? 1 : 0, cur = (this.swell[k] ?? 0) + (want - (this.swell[k] ?? 0)) * a;
-      if (Math.abs(want - cur) > 0.01) { this.swell[k] = cur; moving = true; } else this.swell[k] = want;
-    }
-    if (this.acting) { this.acting = Math.min(1, (now - this.actedAt) / 420); if (this.acting >= 1) { this.acting = 0; cells[0]?.removeAttribute('data-acting'); } else moving = true; }
+    if (this.acting) { this.acting = Math.min(1, (now - this.actedAt) / 300); if (this.acting >= 1) { this.acting = 0; cells[0]?.removeAttribute('data-acting'); } else moving = true; }
     const sq = this.pressed >= 0 && cells.length === 1 ? 1 : 0;
     this.squeeze += (sq - this.squeeze) * a; if (Math.abs(sq - this.squeeze) > 0.02) moving = true; else this.squeeze = sq;
     const dv = this.working && !this.acting ? 1 : 0; // the act first, then the work
@@ -215,37 +208,53 @@ export class HyCells extends HTMLElement {
     if (moving) this.raf = requestAnimationFrame((t) => this.frame(t));
   }
 
-  /** One button whose body is its verb. */
-  private play(deed: Act, c: HTMLButtonElement, w: number, h: number) {
-    const form = c.dataset.form ?? '', focus = document.documentElement.classList.contains('hy-kbd') && document.activeElement === c;
-    const parts = act(deed, c.dataset.name ?? '', w, h, this.acting, (c.dataset.menu ?? ',,').split(',').length, this.getAttribute('organism') ?? undefined);
-    this.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const f = 1 - (this.squeeze * 3.2) / h;
-    this.svg.innerHTML = `<g transform="translate(${(w / 2) * (1 - f)} ${(h / 2) * (1 - f)}) scale(${f})">${parts.filter((x) => x.kind !== 'bud' || c.getAttribute('aria-expanded') !== 'true').map((x) => `<path class="${x.kind} ${form === 'more' ? '' : form}${focus && x.kind === 'body' ? ' focus' : ''}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join('')}</g>`;
+  private put(inner: string, W: number, H: number, col = false) {
+    const f = 1 - (this.squeeze * 2.4) / H;
+    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    this.svg.innerHTML = `<g transform="translate(${(W / 2) * (1 - f)} ${(H / 2) * (1 - f)}) scale(${f})">${col ? `<g transform="matrix(0 1 1 0 0 0)">${inner}</g>` : inner}</g>`;
+  }
+
+  private marks(c: HTMLButtonElement): string {
+    const form = c.dataset.form ?? '', kbd = document.documentElement.classList.contains('hy-kbd') && document.activeElement === c;
+    const on = c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true';
+    return [form === 'more' ? '' : form, on ? 'on' : '', kbd ? 'focus' : ''].filter(Boolean).join(' ');
   }
 
   draw() {
     const W = this.offsetWidth, H = this.offsetHeight, cells = this.cells;
     if (!this.ready || W < 2 || !cells.length) return;
-    const col = this.hasAttribute('data-col'), w = col ? H : W, h = col ? W : H;
+    const col = this.hasAttribute('data-col'), w = col ? H : W, h = col ? W : H, lone = cells.length === 1, first = cells[0];
+    const deed = lone && this.dividing < 0.02 && this.grown >= 1 ? this.deed(first) : undefined;
+    if (deed) {
+      const parts = act(deed, W, H, this.acting, (first.dataset.menu ?? ',,').split(',').length);
+      this.put(parts.map((x) => `<path class="${x.kind} ${this.marks(first)}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H);
+      return;
+    }
+    const unit = Math.min(h, first.offsetHeight || 48), said = this.getAttribute('shape') as Shape | null, shape: Shape = said ?? (this.hasAttribute('choice') ? 'capsule' : 'square');
     const edges = cells.slice(0, -1).map((c) => (col ? c.offsetTop + c.offsetHeight : c.offsetLeft + c.offsetWidth));
-    const deed = cells.length === 1 && this.dividing < 0.02 && this.grown >= 1 ? this.deed(cells[0]) : undefined;
-    if (deed) { this.play(deed, cells[0], W, H); return; }
-    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, organism: this.getAttribute('organism') ?? undefined, variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : undefined, shift: this.shift, swell: this.swell, grown: this.grown, anchor: this.anchor, squeeze: this.squeeze, dividing: this.dividing, unit: Math.min(h, cells[0].offsetHeight || 48) });
-    const kbd = document.documentElement.classList.contains('hy-kbd');
-    let out = '';
+    const { now, left } = stand(w, h, this.grown, this.anchor), line = frame(now, h, shape, unit, left);
+    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, shape, unit, organism: this.getAttribute('organism') ?? undefined, variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : undefined, shift: this.shift, grown: this.grown, anchor: this.anchor, dividing: this.dividing });
+    if (lone && this.dividing < 0.02) {
+      const nick = first.dataset.form === 'open' ? ` style="stroke-dasharray:${(line.length - 11).toFixed(1)} 11;stroke-dashoffset:${(-line.length * 0.2).toFixed(1)}"` : '';
+      this.put(`<path class="body ${this.marks(first)}" d="${line.d}"${nick}/>`, W, H);
+      return;
+    }
+    let out = `<path class="frame" d="${line.d}"/>`, over = '';
     bodies.forEach((b, i) => {
-      const lone = cells.length === 1, c = cells[Math.min(b.from, cells.length - 1)], form = c.dataset.form ?? '', single = lone || b.from === b.to;
-      const cls = !single ? '' : [form === 'more' ? '' : form, c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true' ? 'on' : '', kbd && document.activeElement === c ? 'focus' : ''].join(' ').trim();
-      const nick = form === 'open' && single ? ` style="stroke-dasharray:${(b.length - 11).toFixed(1)} 11;stroke-dashoffset:${(-b.length * 0.2).toFixed(1)}"` : '';
-      out += `<path class="${cls}" d="${b.d}"${nick}/>`;
-      if (this.dividing > 0.02 && lone) {
-        const cx = i === 0 ? w * 0.27 : w * 0.73, cloud = c.dataset.where === 'cloud', r = 4.5 * this.dividing;
-        out += cloud ? `<circle cx="${cx}" cy="${h / 2}" r="${r}" style="fill:none;stroke:var(--color-provenance-cloud);stroke-width:2"/>` : `<circle cx="${cx}" cy="${h / 2}" r="${r}" style="fill:${form === 'primary' ? 'var(--hy-on-accent)' : 'var(--color-provenance-native)'}"/>`;
+      const c = cells[Math.min(b.from, cells.length - 1)], m = lone || b.from === b.to ? this.marks(c) : '';
+      out += `<path class="tile ${m}" d="${b.d}"/>`;
+      if (/focus/.test(m)) over += `<path class="ring" d="${b.d}"/>`;
+      if (lone) {
+        const cx = i === 0 ? w * 0.27 : w * 0.73, r = 4.5 * this.dividing;
+        over += c.dataset.where === 'cloud' ? `<circle cx="${cx}" cy="${h / 2}" r="${r}" style="fill:none;stroke:var(--color-provenance-cloud);stroke-width:2"/>` : `<circle cx="${cx}" cy="${h / 2}" r="${r}" style="fill:${c.dataset.form === 'primary' ? 'var(--hy-on-accent)' : 'var(--color-provenance-native)'}"/>`;
       }
     });
-    this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    this.svg.innerHTML = col ? `<g transform="matrix(0 1 1 0 0 0)">${out}</g>` : out;
+    // An open menu is joined to the button it came out of.
+    if (this.classList.contains('hy-menu') && this.parentElement) {
+      const x = this.parentElement.offsetWidth * 0.4 - this.offsetLeft, g = this.offsetTop - this.parentElement.offsetHeight, y = g / 2 + 0.5;
+      over += `<path class="join" d="M${x - 13} ${-g - 1}A${y} ${y} 0 0 1 ${x - 13} 1L${x + 13} 1A${y} ${y} 0 0 1 ${x + 13} ${-g - 1}Z"/>`;
+    }
+    this.put(`${out}<path class="rim" d="${line.d}"/>${over}`, W, H, col);
   }
 }
 

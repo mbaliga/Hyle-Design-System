@@ -48,7 +48,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
 <section id="bodies" class="wide">
   <h2>ONE STATE, FIVE BODIES</h2>
   <p class="lead">Change the state. Read it without words.</p>
-  <div class="drive"><hy-cells id="drive" choice="one" foldable label="State"><button aria-checked="true">At rest</button><button data-where="local">Working here</button><button data-where="cloud">Working elsewhere</button><button data-form="open">Needs you</button><button>Whole</button></hy-cells><button class="i" type="button" aria-label="About the five bodies"></button></div>
+  <div class="drive"><hy-cells id="drive" choice="one" shape="square" foldable label="State"><button aria-checked="true">At rest</button><button data-where="local">Working here</button><button data-where="cloud">Working elsewhere</button><button data-form="open">Needs you</button><button>Whole</button></hy-cells><button class="i" type="button" aria-label="About the five bodies"></button></div>
   <p class="tip" hidden>The same five states on five kinds of surface: an app over glass, an instrument, a reading page, a wrist, a poster. Each keeps its own body and says the same thing. These are drawings made with this page’s own parts, not screenshots of the apps.</p>
   <div class="stage" id="stage" data-state="rest">
     <figure class="glass"><div class="scr" data-theme="dark"><div class="ttl">Field notes</div><div class="hero2"><svg id="specimen" aria-hidden="true"></svg><hy-subsurface amount=".9"></hy-subsurface><hy-light></hy-light></div><div class="rows" id="glassRows"></div><div class="ask"><hy-light></hy-light><span>Name this specimen</span></div></div><figcaption>Glass</figcaption></figure>
@@ -74,25 +74,25 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
 <section id="cells" class="wide">
   <h2>CELLS</h2>
   <div class="namer">
-    <div class="face1"><svg id="bigCell" aria-hidden="true"><path/></svg><input id="cellName" value="Save" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Type a name"></div>
-    <p class="lead">Type a name. Its shape comes from the name alone. <button class="i" type="button" aria-label="About shapes"></button></p>
-    <p class="tip" hidden>The same name has the same shape on every screen and in every app that shares an organism. Height, touch area, gap and the outer line are fixed. Only corners and the lean of a shared wall vary, by 55% for a cell alone down to 20% from four in a row.</p>
+    <div class="face1"><svg id="bigCell" aria-hidden="true"></svg><input id="cellName" value="Save" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Type a name"></div>
+    <p class="lead">Type a name. Each seam comes from the two letters beside it. <button class="i" type="button" aria-label="About shapes"></button></p>
+    <p class="tip" hidden>Two neighbours always share the same seam, on every screen and in every app that uses the same organism. Height, corners, gap and touch area never change. Only the seams are irregular, and none of it is random.</p>
   </div>
-  <p class="lead acts">Each button is shaped like what it does. Press one. <button class="i" type="button" aria-label="About the buttons"></button></p>
-  <p class="tip" hidden>The body shows the act before the press and carries it out on the press, in 0.4 seconds. Two can be told apart in greyscale, and with the words covered. A disc or a ring says where the work will run.</p>
+  <p class="lead acts">The square is the thing. The round part is what happens to it. <button class="i" type="button" aria-label="About the buttons"></button></p>
+  <p class="tip" hidden>The shapes come in opposites: out and back, a disc held inside and a disc bitten out, two squares and one. They can be told apart in greyscale and with the words covered. Nothing moves further than a quarter of the button’s height, and it is over in 0.3 seconds. A disc or ring beside the word says where the work will run.</p>
   <div class="forms" id="forms">
-    <div><hy-cells size="large"><button data-act="send" data-form="primary">Publish</button></hy-cells><span>Goes out</span></div>
-    <div><hy-cells size="large"><button data-act="copy">Duplicate</button></hy-cells><span>Makes a twin</span></div>
-    <div><hy-cells size="large"><button data-act="join">Merge</button></hy-cells><span>Two become one</span></div>
-    <div><hy-cells size="large" mute><button data-act="reduce" data-where="local" data-work="1500">Summarise</button></hy-cells><span>Makes it shorter, here</span></div>
-    <div><hy-cells size="large" mute><button data-act="find" data-where="cloud" data-work="2400">Search</button></hy-cells><span>Looks, elsewhere</span></div>
-    <div><hy-cells size="large"><button data-form="more" data-menu="Copy link,Message,Mail">Share</button></hy-cells><span>Holds three ways</span></div>
-    <div><hy-cells size="large"><button data-act="keep">Save</button></hy-cells><span>Closes around it</span></div>
-    <div><hy-cells size="large" mute><button data-act="remove" data-form="open" data-ask="1">Delete</button></hy-cells><span>Comes apart</span></div>
+    <div><hy-cells size="large"><button data-act="send" data-form="primary">Publish</button></hy-cells><span>Leaves by its round end</span></div>
+    <div><hy-cells size="large"><button data-act="copy">Duplicate</button></hy-cells><span>A second one steps out</span></div>
+    <div><hy-cells size="large"><button data-act="join">Merge</button></hy-cells><span>One fits into the other</span></div>
+    <div><hy-cells size="large" mute><button data-act="reduce" data-where="local" data-work="1500">Summarise</button></hy-cells><span>Much becomes little, here</span></div>
+    <div><hy-cells size="large" mute><button data-act="find" data-where="cloud" data-work="2400">Search</button></hy-cells><span>A lens, looking elsewhere</span></div>
+    <div><hy-cells size="large"><button data-form="more" data-menu="Copy link,Message,Mail">Share</button></hy-cells><span>Three ways out</span></div>
+    <div><hy-cells size="large"><button data-act="keep">Save</button></hy-cells><span>Held inside</span></div>
+    <div><hy-cells size="large" mute><button data-act="remove" data-form="open" data-ask="1">Delete</button></hy-cells><span>Bitten out</span></div>
     <div><hy-cells size="large"><button data-act="send" data-form="dormant">Export</button></hy-cells><span>Asleep</span></div>
   </div>
-  <p class="lead acts">Side by side, they share walls. The chosen one fills out. <button class="i" type="button" aria-label="About groups"></button></p>
-  <p class="tip" hidden>Every tile is its own cell, and each shared wall belongs to the two names beside it, so a group looks the same wherever it appears. The chosen tile is taller and pushes its neighbours aside, so it can be found without its colour. When two chosen tiles meet, the gap between them closes.</p>
+  <p class="lead acts">A capsule holds a value. The one you chose is filled. <button class="i" type="button" aria-label="About groups"></button></p>
+  <p class="tip" hidden>Fields, switches and values are capsules. States and actions are square, like the row under One state, five bodies. The filled tile stands out by lightness alone, so it can be found without its colour.</p>
   <div class="groups">
     <div><hy-cells size="large" choice="one" label="Range" foldable><button>Day</button><button aria-checked="true">Week</button><button>Month</button><button>Year</button></hy-cells><span>One of several</span></div>
     <div><hy-cells size="large" choice="any" label="Style" foldable><button aria-pressed="true">Bold</button><button aria-pressed="true">Italic</button><button>Link</button></hy-cells><span>Any of several</span></div>

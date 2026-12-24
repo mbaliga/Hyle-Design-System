@@ -24,7 +24,7 @@ nav::-webkit-scrollbar { display: none; }
 nav a { flex: none; padding: 12px 0; font-size: 15px; color: var(--hy-ink-2); text-decoration: none; }
 nav a:hover { color: var(--hy-ink); }
 nav a[aria-current] { color: var(--hy-accent-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
-.tools { display: flex; gap: 8px; }
+.tools { display: flex; gap: 14px; }
 .round { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--hy-pane); color: var(--hy-ink-2); cursor: pointer; }
 .round svg { display: block; width: 26px; height: 26px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .round .cone { fill: currentColor; } .round path[class^="w"] { opacity: 0; transform: translateX(-4px); transition: opacity 120ms, transform 180ms; }
@@ -93,12 +93,12 @@ figure { margin: 0; } figcaption { margin-top: 18px; font-size: 15px; color: var
 
 /* Cells */
 .namer { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: clamp(30px, 5vw, 70px); }
-.face1 { position: relative; height: clamp(150px, 25vw, 380px); display: inline-grid; justify-self: start; max-width: 100%; }
-.face1 svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .face1 path { fill: url(#hy-body); stroke: var(--hy-edge); stroke-width: 1.4; }
-#cellName { position: relative; width: 100%; height: 100%; border: 0; background: none; text-align: center; font-size: clamp(56px, 11vw, 176px); font-weight: 500; letter-spacing: -.03em; padding: 0 .35em; outline: 0; caret-color: var(--hy-accent); } #cellName:focus-visible + *, .face1:focus-within path { stroke: var(--hy-accent-ink); stroke-width: 2.4; }
+.face1 { position: relative; height: clamp(130px, 20vw, 290px); display: inline-grid; justify-self: start; max-width: 100%; }
+.face1 svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .face1 path { fill: url(#hy-body); } .face1 .frame { fill: var(--hy-ground); } .face1 .rim { fill: none; stroke: var(--hy-edge); stroke-width: 1.2; }
+#cellName { position: relative; width: 100%; height: 100%; border: 0; background: none; text-align: left; font-size: 80px; font-weight: 500; padding: 0; outline: 0; caret-color: var(--hy-accent); } #cellName:focus-visible + *, .face1:focus-within .rim { stroke: var(--hy-accent-ink); stroke-width: 2.4; }
 .lead.acts { margin-top: clamp(64px, 8vw, 120px); }
 .forms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(44px, 5vw, 72px) 28px; margin-top: clamp(34px, 3.6vw, 54px); } .forms > div, .groups > div { display: grid; gap: 18px; align-content: start; justify-items: start; } .forms span, .groups span { font-size: 15px; color: var(--hy-ink-2); }
-@media (max-width: 430px) { .forms hy-cells[size="large"], .groups hy-cells[size="large"] { --cell: 56px; } }
+@media (max-width: 430px) { .forms hy-cells[size="large"], .groups hy-cells[size="large"] { --cell: 56px; } .forms { column-gap: 16px !important; } .forms hy-cells > button[data-act] { padding-left: 16px; } .forms hy-cells > button[data-act="find"] { padding-left: 21px; } }
 .groups { display: flex; flex-wrap: wrap; gap: 44px clamp(40px, 7vw, 110px); margin-top: clamp(34px, 3.6vw, 54px); } .groups > div { min-width: 0; max-width: 100%; }
 
 /* Hands: the badge of whichever field you are in, forty times over. */

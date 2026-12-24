@@ -40,9 +40,3 @@ export function gene(name: string, organism = 'hyle'): Gene {
   const two = () => r() * 2 - 1;
   return { seed, corners: [two(), two(), two(), two()], tilt: two(), bow: two(), mouth: r() };
 }
-
-/** 55% for a cell alone, falling in a straight line to 20% from four in a row. */
-export function variance(count: number, alone = 0.55): number {
-  const t = Math.max(0, Math.min(1, (count - 1) / 3));
-  return alone * (1 + (20 / 55 - 1) * t);
-}

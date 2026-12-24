@@ -1,6 +1,6 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-const { voice, events, render, setSound, soundOn, setAccent, tissue, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet } = Hyle;
+const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet } = Hyle;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Neutral specimens: a cell with a nucleus, one face per name. No borrowed drawings. */
@@ -136,8 +136,8 @@ $('#faceCell').setAttribute('d', '');
 const bars = $$('#meters div').map((d) => $$('i', d));
 let state = 'rest', beat = 0;
 const face = (split) => {
-  const w = 150, h = 150, b = tissue({ names: ['Glance'], edges: [], w, h, dividing: split, round: 14 });
-  ['#faceCell', '#faceCell2'].forEach((id, i) => { const p = $(id); p.setAttribute('d', b[i]?.d ?? ''); p.setAttribute('transform', 'translate(-75 -75)'); });
+  const w = 122, h = 122, b = tissue({ names: ['Glance'], edges: [], w, h, dividing: split, gap: 4 });
+  ['#faceCell', '#faceCell2'].forEach((id, i) => { const p = $(id); p.setAttribute('d', b[i]?.d ?? ''); p.setAttribute('transform', 'translate(-61 -61)'); });
 };
 function meters(t) {
   const lamp = { here: 'var(--color-provenance-native)', away: 'var(--color-provenance-cloud)', needs: 'var(--color-palette-signal-danger)' }[state] ?? '#ece8e4';
@@ -168,13 +168,15 @@ $$('.four button').forEach((b) => { b.onclick = () => voice(b.dataset.say, { for
 /* ---- cells */
 const nameIn = $('#cellName'), big = $('#bigCell');
 const drawName = () => {
-  const box = $('.face1'), name = nameIn.value.trim() || ' ';
-  const probe = document.createElement('canvas').getContext('2d'), f = getComputedStyle(nameIn);
-  probe.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`;
-  const fs = parseFloat(f.fontSize), room = box.parentElement.clientWidth, w = Math.min(room, Math.max(box.offsetHeight * 1.1, probe.measureText(nameIn.value || ' ').width * 0.96 + fs * 0.86)), h = box.offsetHeight;
-  box.style.width = `${w}px`;
+  const box = $('.face1'), letters = [...nameIn.value], h = box.offsetHeight, room = box.parentElement.clientWidth, f = getComputedStyle(nameIn), probe = document.createElement('canvas').getContext('2d');
+  const at = (fs) => { probe.font = `${f.fontWeight} ${fs}px ${f.fontFamily}`; const pad = fs * 0.36, gap = fs * 0.3; return { fs, pad, gap, ends: letters.map((_, i) => pad + probe.measureText(letters.slice(0, i + 1).join('')).width + gap * (i + 0.5)) }; };
+  let m = at(h * 0.46); const wide = (m.ends.at(-1) ?? 0) + m.pad;
+  if (wide > room) m = at((m.fs * room) / wide * 0.98);
+  const w = Math.max(h, (m.ends.at(-1) ?? 0) - m.gap / 2 + m.pad);
+  box.style.width = `${w}px`; nameIn.style.fontSize = `${m.fs}px`; nameIn.style.letterSpacing = `${m.gap}px`; nameIn.style.paddingLeft = `${letters.length < 2 && w === h ? (w - (m.ends[0] ?? 0) + m.gap / 2 + m.pad) / 2 : m.pad}px`;
   big.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  $('path', big).setAttribute('d', tissue({ names: [name], edges: [], w, h })[0].d);
+  const line = frame(w, h, 'square', 64).d;
+  big.innerHTML = `<path class="frame" d="${line}"/>${tissue({ names: letters.length ? letters : [' '], edges: m.ends.slice(0, -1), w, h, unit: h * 0.62, gap: 3 }).map((b) => `<path d="${b.d}"/>`).join('')}<path class="rim" d="${line}"/>`;
 };
 let typed = 0;
 nameIn.addEventListener('input', () => { drawName(); voice('detent', { step: typed++ }); });

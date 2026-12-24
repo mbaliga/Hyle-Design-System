@@ -19,6 +19,7 @@ export const Cells: Story = {
     <hy-cells><button data-act="remove" data-form="open">Delete</button></hy-cells>
     <hy-cells><button data-form="dormant">Export</button></hy-cells>
     <hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button><button>Month</button></hy-cells>
+    <hy-cells choice="one" shape="square" label="State"><button aria-checked="true">At rest</button><button data-where="local">Working here</button><button>Whole</button></hy-cells>
   </div>`,
 };
 export const Fields: Story = {

@@ -1,6 +1,7 @@
-import { define } from './style.js';
 import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
+import { neck } from './membrane.js';
+import { define, still } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -32,12 +33,16 @@ export function setAccent(hex: string | null) {
   root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
 }
 
-/** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides. */
+/** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides.
+ * The two are fused because one drives the other: the neck is full while Auto sets the switch, and draws thin once a
+ * hand has. */
 export class HyTheme extends HTMLElement {
   private turns = 0;
+  private hold = -1;
+  private raf = 0;
   connectedCallback() {
     if (this.firstChild) return;
-    this.innerHTML = `<button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
+    this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button" aria-label="Follow the system"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
     const [sky, auto] = Array.from(this.querySelectorAll('button'));
     sky.onclick = () => { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); voice('toggle-on'); };
@@ -49,9 +54,17 @@ export class HyTheme extends HTMLElement {
       this.querySelector('.w')!.textContent = dark ? 'Dark' : 'Light';
       sky.setAttribute('aria-label', dark ? 'Dark. Press for light.' : 'Light. Press for dark.');
       auto.setAttribute('aria-pressed', String(getMode() === 'auto'));
+      this.fuse(getMode() === 'auto' ? 1 : 0);
     };
     document.addEventListener('hy-theme', paint);
     paint();
+  }
+  private fuse(to: number) {
+    const path = this.querySelector('.neck path')!, from = this.hold, t0 = performance.now(), show = (v: number) => { this.hold = v; path.setAttribute('d', neck(22, 48, v)); };
+    cancelAnimationFrame(this.raf);
+    if (from < 0 || from === to || still()) { show(to); return; }
+    const step = (t: number) => { const k = Math.min(1, Math.max(0, t - t0) / 180), e = 1 - (1 - k) ** 3; show(k === 1 ? to : from + (to - from) * e); if (k < 1) this.raf = requestAnimationFrame(step); };
+    this.raf = requestAnimationFrame(step);
   }
 }
 
