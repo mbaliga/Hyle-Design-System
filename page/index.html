@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hyle design system</title>
+<meta name="claude:search" content="The page for Hyle, a design system in which controls show their state through how they behave. Press a wall of lit cells, drive one state through five kinds of screen, type a name to see its button shape, fill a form, break a loader, play thirteen sounds, and look at the palette as red-green colour blindness sees it. Dark or light, large lettering, almost no boxes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Hyle is a design system whose controls show their state through how they behave.">
+<style>
+/*{tokens}*/
+/*{page.css}*/
+</style>
+<script>
+/* The theme is set before anything is drawn, so the page never flashes the other one. */
+try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement; if (!r.dataset.theme) { r.dataset.theme = m === 'light' || m === 'dark' ? m : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; r.dataset.auto = m ? '' : '1'; } } catch { document.documentElement.dataset.theme = 'dark'; }
+</script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs id="visions"></defs></svg>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="Hyle, top of the page">HYLE</a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#type">Type</a>
+  </nav>
+  <div class="tools">
+    <button id="sound" class="round" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="cone" d="M9 16v8h5l7 6V10l-7 6z"/><path class="w1" d="M25.5 15.5a7 7 0 0 1 0 9"/><path class="w2" d="M29.5 11.5a13 13 0 0 1 0 17"/></svg></button>
+    <hy-theme></hy-theme>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-label="Hyle">
+  <canvas id="plate" aria-hidden="true"></canvas>
+  <div class="over">
+    <h1>HYLE</h1>
+    <p>Matter that shows its state.</p>
+  </div>
+</section>
+
+<section id="bodies" class="wide">
+  <h2>ONE STATE, FIVE BODIES</h2>
+  <p class="lead">Change the state. Read it without words.</p>
+  <div class="drive"><hy-cells id="drive" choice="one" foldable label="State"><button aria-checked="true">At rest</button><button data-where="local">Working here</button><button data-where="cloud">Working elsewhere</button><button data-form="open">Needs you</button><button>Whole</button></hy-cells><button class="i" type="button" aria-label="About the five bodies"></button></div>
+  <p class="tip" hidden>The same five states on five kinds of surface: an app over glass, an instrument, a reading page, a wrist, a poster. Each keeps its own body and says the same thing. These are drawings made with this page’s own parts, not screenshots of the apps.</p>
+  <div class="stage" id="stage" data-state="rest">
+    <figure class="glass"><div class="scr" data-theme="dark"><div class="ttl">Field notes</div><div class="hero2"><svg id="specimen" aria-hidden="true"></svg><hy-subsurface amount=".9"></hy-subsurface><hy-light></hy-light></div><div class="rows" id="glassRows"></div><div class="ask"><hy-light></hy-light><span>Name this specimen</span></div></div><figcaption>Glass</figcaption></figure>
+    <figure class="instr"><div class="pnl" data-theme="dark"><div class="meters" id="meters"></div><div class="dialr"><i></i></div><hy-light></hy-light></div><figcaption>Instrument</figcaption></figure>
+    <figure class="paper"><div class="sht"><b>On finding a harvestman</b><p>It does not spin. It has one body, not two, and carries its eyes on a small turret above its back.</p><p class="live"><i></i><svg class="ink" viewBox="-50 -50 100 100" aria-hidden="true"><circle class="k1" r="22"/><circle class="k2" r="20"/><circle class="k3" r="20"/><path class="k4" d="M-20 2L-6 16L22 -16"/></svg>Lifted by a leg, it leaves the leg behind and walks away on seven.</p><p>The leg goes on moving for some minutes.</p></div><figcaption>Paper</figcaption></figure>
+    <figure class="glance"><div class="face" data-theme="dark"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path id="faceCell"/><path id="faceCell2"/></svg><hy-light></hy-light><time>10 08</time></div><figcaption>Glance</figcaption></figure>
+    <figure class="plate"><div class="pst" data-theme="dark"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle class="p1" r="86"/><circle class="p2" r="72"/><circle class="p3" r="72"/></svg><span>HYLE</span></div><figcaption>Plate</figcaption></figure>
+  </div>
+</section>
+
+<section id="light" class="lights">
+  <h2>LIGHT</h2>
+  <div class="four">
+    <button type="button" data-say="work-begins"><span class="big local"></span><b>Made here</b></button>
+    <button type="button" data-say="leaves-device"><span class="big cloud"></span><b>Came from elsewhere</b></button>
+    <button type="button" data-say="needs-you"><span class="big open"></span><b>Needs you</b></button>
+    <button type="button" data-say="failed"><span class="big dead"></span><b>Gone</b></button>
+  </div>
+  <p class="lead">A solid light was made on your device. A ring came from somewhere else. <button class="i" type="button" aria-label="About the lights"></button></p>
+  <p class="tip" hidden>The shape carries the meaning and the colour repeats it, so it survives colour blindness, greyscale and a bad projector. Radium against alien is 21.6 apart under red-green colour blindness, where 10 is enough to tell two colours apart.</p>
+</section>
+
+<section id="cells" class="wide">
+  <h2>CELLS</h2>
+  <div class="namer">
+    <div class="face1"><svg id="bigCell" aria-hidden="true"><path/></svg><input id="cellName" value="Save" maxlength="14" autocomplete="off" spellcheck="false" aria-label="Type a name"></div>
+    <p class="lead">Type a name. Its shape comes from the name alone. <button class="i" type="button" aria-label="About shapes"></button></p>
+    <p class="tip" hidden>The same name has the same shape on every screen and in every app that shares an organism. Height, touch area, gap and the outer line are fixed. Only corners and the lean of a shared wall vary, by 55% for a cell alone down to 20% from four in a row.</p>
+  </div>
+  <div class="forms" id="forms">
+    <div><hy-cells><button data-form="primary">Publish</button></hy-cells><span>The one thing to do</span></div>
+    <div><hy-cells><button>Duplicate</button></hy-cells><span>Acts now</span></div>
+    <div><hy-cells mute><button data-where="local" data-work="1500">Summarise</button></hy-cells><span>Will work here</span></div>
+    <div><hy-cells mute><button data-where="cloud" data-work="2400">Search</button></hy-cells><span>Will leave the device</span></div>
+    <div><hy-cells><button data-form="more" data-menu="Copy link,Message,Mail">Share</button></hy-cells><span>Holds more</span></div>
+    <div><hy-cells mute><button data-form="open" data-ask="1">Delete</button></hy-cells><span>Lets something go</span></div>
+    <div><hy-cells><button data-form="dormant">Export</button></hy-cells><span>Asleep</span></div>
+    <div class="two"><hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button><button>Month</button><button>Year</button></hy-cells><span>One of several</span></div>
+    <div class="two"><hy-cells choice="any" label="Style"><button aria-pressed="true">Bold</button><button>Italic</button><button>Link</button></hy-cells><span>Any of several</span></div>
+  </div>
+</section>
+
+<section id="hands" class="hands">
+  <div class="macro" aria-hidden="true"><div class="hy-cap" id="macro"></div></div>
+  <div class="work">
+    <h2>HANDS</h2>
+    <p class="lead">Fill it in. Get it wrong. <button class="i" type="button" aria-label="About the fields"></button></p>
+    <p class="tip" hidden>Light spreads out of the badge like a lamp coming on, and drains back when it goes. A tick stays violet while you are still in the field and turns green once you leave. The focus ring appears only for the keyboard. Nothing you type here goes anywhere.</p>
+    <form id="form" novalidate>
+      <label for="f-name">Name</label>
+      <hy-capsule hint="Letters only"><input id="f-name" required pattern="[^0-9_@#]+" placeholder="Who found it" autocomplete="off"></hy-capsule>
+      <label for="f-mail">Mail</label>
+      <hy-capsule hint="Needs an @ and a domain"><input id="f-mail" type="email" placeholder="you@example.com" autocomplete="off"></hy-capsule>
+      <label>Order</label>
+      <hy-select id="f-order" required label="Order" options="Beetles,Flies,Wasps and bees,Moths,True bugs,Dragonflies,Mantises,Crickets,Harvestmen,Spiders,Springtails"></hy-select>
+      <label for="f-id">Number</label>
+      <hy-capsule><input id="f-id" disabled placeholder="Given when it is filed"></hy-capsule>
+      <div class="sw"><hy-switch on id="s-glow">Keep on this device</hy-switch><hy-switch>Tick when I scroll</hy-switch><hy-switch loss id="s-keep">Back up tonight</hy-switch></div>
+      <div class="end"><hy-cells mute><button data-form="primary" id="go">File it</button></hy-cells><hy-cells mute><button data-form="open" id="clear">Clear</button></hy-cells></div>
+      <p id="said" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<section id="arrival" class="wide">
+  <h2>ARRIVAL</h2>
+  <p class="lead">A thing that is not here yet grows. A thing that is here, working, glows from inside. <button class="i" type="button" aria-label="About loading"></button></p>
+  <p class="tip" hidden>Nothing is drawn for the first 80 ms and nothing divides before 300 ms, so a quick load shows no loader at all. Each division is a finished stage of the work. Content never waits for the animation. At rest, both loaders draw nothing.</p>
+  <div class="drive"><hy-cells id="load" mute foldable label="Load"><button>Quick</button><button>Slow</button><button>From elsewhere</button><button data-form="open">One stalls</button><button data-form="open">One dies</button><button data-where="local">Work inside</button></hy-cells></div>
+  <div class="dish"><div class="grid" id="grid"></div><hy-mitosis id="mito"></hy-mitosis><hy-subsurface id="under" amount="1"></hy-subsurface></div>
+  <p class="quiet" id="count">&nbsp;</p>
+</section>
+
+<section id="voice" class="wide">
+  <h2>VOICE</h2>
+  <p class="lead">Thirteen things a hand or an ear should know. Press one. <button class="i" type="button" aria-label="About sound and touch"></button></p>
+  <p class="tip" hidden>Each is a struck material, so it says what happened without being learned. The upper trace is the sound and the bars below it are the touch. A strike lasts under 120 ms; only a finished job and a tap that leaves the device ring on. The cloud is the same tap heard from a distance. Sound starts off. Phones that can vibrate from a web page will.</p>
+  <div class="traces" id="traces"></div>
+</section>
+
+<section id="colour" class="colour">
+  <h2>COLOUR</h2>
+  <div class="strata" id="strata"></div>
+  <div class="see">
+    <p class="lead">See the whole page with other eyes. <button class="i" type="button" aria-label="About colour vision"></button></p>
+    <p class="tip" hidden>Every pair of colours here stays at least 10 apart (OKLab distance) in ordinary sight and in both kinds of red-green colour blindness. A check in the repository fails if that stops being true.</p>
+    <hy-cells id="eyes" choice="one" foldable label="Colour vision"><button aria-checked="true">Ordinary</button><button>No red</button><button>No green</button><button>Grey</button></hy-cells>
+    <p class="lead">Give it another accent. <button class="i" type="button" aria-label="About accents"></button></p>
+    <p class="tip" hidden>One colour goes in. Its lit and shaded edges, the words on it and the words in it are worked out so they stay readable on both grounds. Local, elsewhere and needs-you never change with it.</p>
+    <div class="accents" id="accents"></div>
+  </div>
+</section>
+
+<section id="type" class="wide">
+  <h2>TYPE</h2>
+  <div class="deco" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Hyle Deco, type to try it">ORGANIC SILICON 0123456789</div>
+  <p class="lead">Hyle Deco, drawn by hand and set for signs. Type on it. <button class="i" type="button" aria-label="About the typefaces"></button></p>
+  <p class="tip" hidden>This is the December review drawing: the capitals and figures are close, the small letters are not ready and are not shown. The other three are still being drawn. The words on this page are set in a stand-in until then.</p>
+  <div class="faces" data-slot="fonts"><hy-cells variance=".7"><button data-form="dormant">Hyle Grotesk</button></hy-cells><hy-cells variance=".7"><button data-form="dormant">Hyle Sans</button></hy-cells><hy-cells variance=".7"><button data-form="dormant">Hyle Print</button></hy-cells></div>
+</section>
+
+<section id="worlds" class="worlds" data-slot="worlds">
+  <svg id="worldCell" aria-hidden="true"><path/></svg>
+  <h2>WORLDS</h2>
+  <p class="lead">Hyle as a place, on your wallpaper. Still asleep.</p>
+</section>
+
+<section id="use" class="wide use">
+  <h2>USE IT</h2>
+  <div class="codes">
+    <div><b>Android</b><pre><code id="c1">HyleField(value, onChange, label = "Name", mandatory = true)
+rememberHyleHaptics().play(HyleEvent.DONE)</code></pre></div>
+    <div><b>Web</b><pre><code id="c2">&lt;hy-capsule&gt;&lt;input required placeholder="Name"&gt;&lt;/hy-capsule&gt;
+&lt;hy-cells&gt;&lt;button data-form="primary"&gt;Publish&lt;/button&gt;&lt;/hy-cells&gt;</code></pre></div>
+  </div>
+  <p class="lead">One set of tokens builds Kotlin, CSS, Swift and QML. <a href="https://github.com/mbaliga/hyle-design-system">Read the source</a></p>
+</section>
+</main>
+<footer><span>Hyle, from A System of Cells</span><a href="#top">Back to the top</a></footer>
+<script>
+/*{hyle.js}*/
+/*{page.js}*/
+</script>
+</body>
+</html>

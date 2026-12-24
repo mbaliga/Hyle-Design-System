@@ -3,7 +3,7 @@ import { html } from 'lit';
 import './hy-chip.js';
 
 const meta: Meta = {
-  title: 'Controls/Chip',
+  title: 'Retired/Chip',
   component: 'hy-chip',
   tags: ['autodocs'],
   parameters: { backgrounds: { default: 'near' } },

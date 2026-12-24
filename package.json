@@ -3,19 +3,24 @@
   "version": "0.1.0",
   "description": "Cross-platform design system — one set of tokens for web, Android, and iOS, with Lit web components and Storybook docs.",
   "type": "module",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "files": [
     "build",
     "src"
   ],
   "exports": {
     ".": "./src/components/index.ts",
+    "./hyle": "./src/hyle/index.ts",
     "./tokens.css": "./build/web/tokens.css",
+    "./themes.css": "./build/web/themes.css",
     "./tokens": "./build/web/tokens.js"
   },
   "scripts": {
     "tokens:build": "node scripts/build-tokens.js",
-    "tokens:check": "node scripts/check-meaning-colours.js",
+    "tokens:check": "node scripts/check-meaning-colours.js && node scripts/check-colour.mjs",
+    "voice:build": "node scripts/build-voice.mjs",
+    "page:build": "node scripts/build-page.mjs",
+    "check": "npm run tokens:check && node scripts/build-voice.mjs --check && node scripts/build-page.mjs --check && node scripts/test-hyle.mjs",
     "picker:build": "node scripts/build-color-picker.js",
     "surface:build": "node scripts/build-texture-surface.js",
     "assets:build": "npm run tokens:build && npm run picker:build && npm run surface:build",

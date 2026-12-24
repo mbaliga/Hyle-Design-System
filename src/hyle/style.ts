@@ -31,7 +31,7 @@ hy-cells > svg path.focus { stroke: var(--hy-accent-ink); stroke-opacity: 1; str
 hy-cells > svg circle.bud { fill: var(--hy-control); stroke: var(--hy-edge); stroke-opacity: .5; }
 hy-cells > button { position: relative; flex: 0 0 auto; height: 48px; min-width: 52px; margin: 0; padding: 0 20px; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
 hy-cells[fill] { display: flex; } hy-cells[fill] > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
-hy-cells[data-col] > button { justify-content: flex-start; }
+hy-cells[data-col] > button { justify-content: flex-start; } hy-cells[data-tight] > button { padding-inline: 13px; }
 hy-cells > button:hover { color: var(--hy-ink); }
 hy-cells > button[data-form="primary"] { color: var(--hy-on-accent); }
 hy-cells > button[data-form="dormant"] { color: var(--hy-ink-3); cursor: default; }
@@ -102,7 +102,7 @@ dialog.hy-sheet p { flex: 1; display: grid; place-items: center; text-align: cen
 dialog.hy-sheet button { width: 100%; max-width: 420px; border: 0; font: inherit; font-size: 21px; cursor: pointer; border-radius: 14px; outline: 0; }
 dialog.hy-sheet .go { height: 76px; background: linear-gradient(168deg, var(--hy-accent-lit), var(--hy-accent) 45%, var(--hy-accent-shade)); color: var(--hy-on-accent); } dialog.hy-sheet .back { height: 60px; background: none; color: var(--hy-ink); }
 .hy-kbd dialog.hy-sheet button:focus-visible { outline: 2px solid var(--hy-accent-ink); outline-offset: 3px; }
-@media (min-width: 761px) { dialog.hy-sheet { width: 400px; height: 484px; margin: auto; padding: 0 22px 18px; border-radius: 32px; box-shadow: var(--shadow-lg); } }
+@media (min-width: 761px) { dialog.hy-sheet { background: var(--hy-pane); width: 400px; height: 484px; margin: auto; padding: 0 22px 18px; border-radius: 32px; box-shadow: var(--shadow-lg); } }
 @keyframes hy-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
 hy-mitosis, hy-subsurface { position: absolute; inset: 0; display: block; pointer-events: none; }

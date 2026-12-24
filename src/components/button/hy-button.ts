@@ -7,6 +7,7 @@ export type HyButtonSize = 'sm' | 'md' | 'lg';
 /**
  * A token-driven button.
  *
+ * @deprecated Use <hy-cells> from src/hyle. Kept so existing pages do not break.
  * @element hy-button
  * @slot - Button label content.
  * @fires hy-click - Dispatched on activation (unless disabled).

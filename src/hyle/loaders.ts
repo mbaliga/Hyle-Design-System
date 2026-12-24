@@ -96,6 +96,8 @@ export class HyMitosis extends HTMLElement {
     if (still()) { const leaves = (nd: Node): Node[] => (nd.leaf ? [nd] : nd.kids.flatMap(leaves)); this.cells = leaves(this.root).map((x) => this.cell(x, now)); this.divided = this.order.length; this.grow = { a: 1, b: 1, t: now, d: 1 }; this.formedAt = now - 1000; }
     this.setAttribute('aria-busy', 'true'); this.removeAttribute('data-ask'); this.kick();
   }
+  /** Drop everything at once: the work was called off. */
+  clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.g.clearRect(0, 0, this.W, this.H); this.removeAttribute('data-ask'); this.setAttribute('aria-busy', 'false'); }
   stage() { this.wanted = Math.min(this.order.length, this.wanted + 1); this.kick(); }
   land(id: string) { const s = this.st[id]; if (s && s.s !== 'done' && s.s !== 'resolving') { s.s = 'resolving'; s.t = performance.now(); if (this.divided) while (this.divided < this.order.length) this.divide(performance.now(), true); this.kick(); } }
   stall(id: string) { this.end(id, 'stalled'); if (!this.quiet) voice('needs-you'); }
@@ -163,7 +165,7 @@ export class HyMitosis extends HTMLElement {
       f.addColorStop(0, rgba(col.top, al)); f.addColorStop(1, rgba(col.low, al)); g.fillStyle = f; g.fill();
       g.lineWidth = 1; g.setLineDash(s.s === 'stalled' ? [5, 5] : []); g.strokeStyle = rgba(col.ink, (s.s === 'stalled' ? 0.55 : 0.24 + 0.3 * death) * al); g.stroke(); g.setLineDash([]);
       this.nucleus(cx, cy, clamp(dim * 0.11, 2.4, 12), s.s === 'stalled' ? 'open' : nd.leaf && this.map[nd.id].cloud ? 'cloud' : 'local', al * (1 - death), now);
-      if (death) { g.fillStyle = rgba(col.signal, 0.95 * al * death); g.beginPath(); g.arc(cx, cy, Math.max(2, dim * 0.05), 0, 6.283); g.fill(); }
+      if (death) { g.fillStyle = rgba(col.signal, 0.95 * al * death); g.beginPath(); g.arc(cx, cy, clamp(dim * 0.05, 2, 4.5), 0, 6.283); g.fill(); }
     });
   }
   private nucleus(x: number, y: number, r: number, kind: 'local' | 'cloud' | 'open', a: number, now: number) {
@@ -227,11 +229,13 @@ export class HySubsurface extends HTMLElement {
     this.frames++;
     const kind = this.getAttribute('kind') === 'cloud', light = document.documentElement.dataset.theme === 'light';
     const col = ink(this, light ? (kind ? '--hy-cloud-ink' : '--hy-local-ink') : kind ? '--color-provenance-cloud' : '--color-provenance-native');
-    const d = this.img.data, amt = Number(this.getAttribute('amount') ?? 0.6), peak = this.env * (0.12 + 0.2 * amt), fe = 4, { ox } = this;
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-      const wx = vn(x * 0.045 + 3.1, y * 0.045 + ox * 0.2 + 1.7) - 0.5, wy = vn(x * 0.045 + 9.2 - ox * 0.4, y * 0.045 + 5.3) - 0.5;
+    const d = this.img.data, amt = Number(this.getAttribute('amount') ?? 0.6), peak = this.env * (0.1 + 0.16 * amt), fe = Math.max(4, Math.min(w, h) * 0.22), { ox } = this;
+    // The movement keeps its shape on a big surface: the noise is measured against the surface, not the pixel.
+    const z = Math.min(1, 46 / Math.max(w, h));
+    for (let row = 0, i = 0; row < h; row++) for (let colm = 0; colm < w; colm++, i += 4) {
+      const x = colm * z, y = row * z, wx = vn(x * 0.045 + 3.1, y * 0.045 + ox * 0.2 + 1.7) - 0.5, wy = vn(x * 0.045 + 9.2 - ox * 0.4, y * 0.045 + 5.3) - 0.5;
       let b = clamp((vn(x * 0.062 - ox + wx * 1.7, y * 0.062 + ox * 0.25 + wy * 1.7) * 0.72 + vn(x * 0.136 - ox * 1.5 + 4.2, y * 0.136 + 7.7 + wy) * 0.28 - 0.33) / 0.46, 0, 1);
-      b *= b * (3 - 2 * b) * ease(clamp((Math.min(x, w - 1 - x, y, h - 1 - y) + 1) / fe, 0, 1));
+      b *= b * (3 - 2 * b) * ease(clamp((Math.min(colm, w - 1 - colm, row, h - 1 - row) + 1) / fe, 0, 1));
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255 * b * peak;
     }
     this.g.putImageData(this.img, 0, 0);

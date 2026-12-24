@@ -152,12 +152,13 @@ export class HyCells extends HTMLElement {
     try { const r = await job; voice('done'); return r; } catch (x) { voice('failed'); throw x; } finally { this.working = false; this.kick(); }
   }
 
-  /** On a narrow screen a row that asks for it stands up. */
+  /** On a narrow screen a row draws in; if that is not enough and it asked to, it stands up. */
   private fold() {
     if (this.hasAttribute('foldable') && this.parentElement) {
-      this.removeAttribute('data-col');
-      const need = this.cells.reduce((a, b) => a + b.offsetWidth, 0);
-      this.toggleAttribute('data-col', need > this.parentElement.clientWidth + 1);
+      this.removeAttribute('data-col'); this.removeAttribute('data-tight');
+      const p = getComputedStyle(this.parentElement), room = this.parentElement.clientWidth - parseFloat(p.paddingLeft) - parseFloat(p.paddingRight) + 1;
+      const need = () => this.cells.reduce((a, b) => a + b.offsetWidth, 0);
+      if (need() > room) { this.setAttribute('data-tight', ''); if (need() > room) { this.removeAttribute('data-tight'); this.setAttribute('data-col', ''); } }
     }
     this.draw();
   }
@@ -189,7 +190,7 @@ export class HyCells extends HTMLElement {
     if (!this.ready || W < 2 || !cells.length) return;
     const col = this.hasAttribute('data-col'), w = col ? H : W, h = col ? W : H;
     const edges = cells.slice(0, -1).map((c) => (col ? c.offsetTop + c.offsetHeight : c.offsetLeft + c.offsetWidth));
-    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, organism: this.getAttribute('organism') ?? undefined, variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : undefined, shift: this.shift, grown: this.grown, anchor: this.anchor, squeeze: this.squeeze, dividing: this.dividing });
+    const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, organism: this.getAttribute('organism') ?? undefined, variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : undefined, shift: this.shift, grown: this.grown, anchor: this.anchor, squeeze: this.squeeze, dividing: this.dividing, unit: Math.min(h, 48) });
     const kbd = document.documentElement.classList.contains('hy-kbd');
     let out = '';
     bodies.forEach((b, i) => {

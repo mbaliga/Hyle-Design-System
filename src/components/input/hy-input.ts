@@ -6,6 +6,7 @@ export type HyInputSize = 'sm' | 'md' | 'lg';
 /**
  * A labelled text field.
  *
+ * @deprecated Use <hy-capsule> from src/hyle. Kept so existing pages do not break.
  * @element hy-input
  * @fires hy-input - Dispatched as the user types; `detail.value` holds the value.
  * @fires hy-change - Dispatched on commit (blur / Enter); `detail.value` holds the value.

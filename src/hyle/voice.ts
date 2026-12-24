@@ -60,8 +60,8 @@ export function render(id: string, rate = 44100): Float32Array {
 
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16];
 
-/** Play one event. `step` walks a five-note scale, so moving through a menu climbs and falls. */
-export function voice(id: string, opt: { step?: number } = {}) {
+/** Play one event. `step` walks a five-note scale, so moving through a menu climbs and falls. `force` is for a press that asks to hear it. */
+export function voice(id: string, opt: { step?: number; force?: boolean } = {}) {
   const e = events[id];
   if (!e) return;
   if (touch && gestured && typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -70,7 +70,7 @@ export function voice(id: string, opt: { step?: number } = {}) {
     for (const [t, , s] of e.haptic) { const ms = Math.round(t * 1000); if (p.length) p.push(Math.max(8, ms - at)); const len = Math.round(4 + s * 14); p.push(len); at = ms + len; }
     try { navigator.vibrate(p); } catch { /* not allowed here */ }
   }
-  if (!sound || !gestured) return;
+  if (!(sound || opt.force) || !gestured) return;
   const c = wake();
   if (!c) return;
   let b = made.get(id);

@@ -10,8 +10,8 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const n2 = (v: number) => Math.round(v * 100) / 100;
 
 /** The outer line of a group: straight walls, each corner its own radius. */
-function envelope(w: number, h: number, corners: number[], v: number, inset: number, left: number): P[] {
-  const r = corners.map((c) => clamp(h * 0.4 * (1 + 0.5 * v * c), 3, h / 2 - 0.01));
+function envelope(w: number, h: number, unit: number, corners: number[], v: number, inset: number, left: number): P[] {
+  const r = corners.map((c) => clamp(unit * 0.4 * (1 + 0.5 * v * c), 3, h / 2 - 0.01));
   const out: P[] = [];
   const put = (x: number, y: number) => out.push({ x: left + inset + (x / w) * (w - 2 * inset), y: inset + (y / h) * (h - 2 * inset), tag: null });
   const arc = (cx: number, cy: number, rr: number, a0: number) => {
@@ -98,13 +98,15 @@ export interface TissueShape {
   squeeze?: number;
   /** 0..1, a lone cell split down the middle while it works. */
   dividing?: number;
+  /** What corners and leans are measured against: the height, or 48 in a tall column. */
+  unit?: number;
 }
 
 const ease = (x: number) => { const v = clamp(x, 0, 1); return v * v * (3 - 2 * v); };
 
 /** The bodies of one tissue: usually one per cell, fewer while it is still dividing. */
 export function tissue(s: TissueShape): Body[] {
-  const { names, edges, w, h, organism = 'hyle', gap = 3, round = 8, shift = [], grown = 1, anchor = 0.5, squeeze = 0, dividing = 0 } = s;
+  const { names, edges, w, h, organism = 'hyle', gap = 3, round = 8, shift = [], grown = 1, anchor = 0.5, squeeze = 0, dividing = 0, unit = h } = s;
   const count = names.length, alone = s.variance ?? 0.55, v = variance(count, alone);
   const g = gene(names.join('+'), organism), e = ease(grown);
   const now = Math.min(w, h * 1.15) + (w - Math.min(w, h * 1.15)) * e, left = (w - now) * clamp(anchor, 0, 1), k = now / w;
@@ -120,14 +122,14 @@ export function tissue(s: TissueShape): Body[] {
   const seams: Seam[] = edges.map((edge, i) => {
     const sg = gene(`${names[i]}|${names[i + 1]}`, organism);
     const open = grown >= 1 ? 1 : ease((grown - 0.16 - (0.45 * rank[i]) / Math.max(1, count - 1)) / 0.3);
-    return { x: left + (edge + (shift[i] || 0)) * k, tilt: alone * h * 0.12 * sg.tilt, bow: alone * 1.5 * sg.bow, gap, open };
+    return { x: left + (edge + (shift[i] || 0)) * k, tilt: alone * unit * 0.12 * sg.tilt, bow: alone * 1.5 * sg.bow, gap, open };
   });
   if (dividing > 0 && count === 1) seams.push({ x: w / 2, tilt: v * h * 0.1 * g.tilt, bow: 0, gap: 3.4 * dividing, open: 1 });
   const groups: [number, number][] = [];
   let from = 0;
   seams.forEach((sm, i) => { if (sm.open > 0.01) { groups.push([from, i]); from = i + 1; } });
   groups.push([from, seams.length]);
-  const env = envelope(now, h, g.corners, v, squeeze * 1.6, left), bows = seams.map((x) => x.bow);
+  const env = envelope(now, h, unit, g.corners, v, squeeze * 1.6, left), bows = seams.map((x) => x.bow);
   return groups.map(([a, b]) => {
     let poly = env;
     if (a > 0) { const m = seams[a - 1], o = (m.gap * m.open) / 2; poly = cut(poly, m.x + m.tilt + o, m.x - m.tilt + o, h, false, a - 1); }
