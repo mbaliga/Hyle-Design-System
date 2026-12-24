@@ -4,7 +4,7 @@ One law: **state is shown by how a thing behaves, never said in words.** Every s
 accessible text, because a screen reader cannot see behaviour.
 
 This file is the contract. Where it and a component disagree, one of them has a bug.
-See it working: `public/hyle/index.html` (built from `page/` by `node scripts/build-page.mjs`).
+See it working: `page/built/index.html` (built from `page/` by `node scripts/build-page.mjs`).
 
 ## Colour
 
@@ -59,7 +59,7 @@ These are the current ones. Anything slanted, the cap switch, the Well toggle an
 | Text field | `HyleField` | `<hy-capsule>` |
 | Choose from a list | `HyleDropdownField` | `<hy-select>` |
 | On or off | `HyleToggleRow`, `HyleDiscToggle` | `<hy-switch>` |
-| Buttons, groups, one of several | `HylePill`, `HyleChoicePill` | `<hy-cells>` |
+| Buttons, groups, one of several | `HylePill`, `HyleChoicePill` (older look, `<hy-cells>` still to port) | `<hy-cells>` |
 | Sections of a room | `HyleWordTabs` | plain links, chosen one violet and underlined |
 | Where it came from | `HyleProvenanceMark` | `<hy-light>` |
 | Not here yet | to build | `<hy-mitosis>` |
@@ -76,11 +76,29 @@ The focus ring shows for the keyboard only.
 grey, or carnelian when off is itself a bad outcome.
 
 **Cells.** The shape comes from a hash of the organism and the name (FNV-1a into mulberry32), never from
-position, time or chance. Corners vary by 55% for a cell alone, falling to 20% from four in a row. Height 48,
-gap 3, the outer line and where the name sits are fixed. The form says what a press will do: filled is the one
-thing to do, closed acts now, a bud holds more, an open membrane lets something go, dashed is asleep, a disc or
-ring says where the work will run. A chosen name turns violet and underlined, with no box round it. Test
-vectors are in `scripts/test-hyle.mjs`; a port that disagrees with them is wrong.
+position, time or chance. Every side is straight and every corner soft. Corners vary by 55% for a cell alone,
+falling to 20% from four in a row. Height 48 (64 large), gap 3 and where the name sits are fixed. Filled is the
+one thing to do, dashed is asleep, a disc or ring says where the work will run. Test vectors are in
+`scripts/test-hyle.mjs`; a port that disagrees with them is wrong.
+
+**Groups.** Each option is its own tile, and a shared wall belongs to the two names beside it. The chosen name turns
+violet and underlined, with no box round it; its tile grows taller and pushes its neighbours aside, so it can be found
+without colour. Two chosen neighbours close the gap between them.
+
+**Acts.** A button on its own can carry a verb, `data-act`. Its body shows the act before the press and carries it out
+on the press, 420ms in all, before any work starts. Never use a body for a different verb.
+
+| Act | At rest | Pressed | For |
+|---|---|---|---|
+| `send` | a blunt point on the right | goes out | publish, send, file |
+| `back` | a blunt point on the left | goes back | undo, return |
+| `copy` | a twin stands behind | the twin walks off | duplicate |
+| `join` | two bodies, one waist | the waist closes | merge, combine |
+| `reduce` | tall to short | draws in | summarise, compress |
+| `find` | a lens with a handle | the light looks along it | search |
+| `share` | one bud for each way it holds | the buds become the choices | any menu |
+| `keep` | a second wall round the first | the wall closes on it | save, lock |
+| `remove` | a piece already coming loose | it comes apart | delete, clear |
 
 ## Loading
 

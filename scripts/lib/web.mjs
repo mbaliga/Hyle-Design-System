@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { stripTypeScriptTypes } from 'node:module';
 import { root } from './tokens.mjs';
 
-const ORDER = ['gene', 'membrane', 'colour', 'voice-pack', 'voice', 'style', 'light', 'cells', 'capsule', 'theme', 'loaders'];
+const ORDER = ['gene', 'membrane', 'acts', 'colour', 'voice-pack', 'voice', 'style', 'light', 'cells', 'capsule', 'theme', 'loaders'];
 const id = (f) => `_${f.replace(/-/g, '_')}`;
 
 export function bundle() {

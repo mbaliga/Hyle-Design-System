@@ -12,4 +12,6 @@ export type { Mode } from './theme.js';
 export { voice, events, render, setSound, soundOn, setTouch, touchOn } from './voice.js';
 export { accentRamp, contrast, apart, seenAs, VISION } from './colour.js';
 export { gene, variance, fnv, mulberry } from './gene.js';
-export { tissue, cellPath } from './membrane.js';
+export { tissue, outline, soften, cellPath } from './membrane.js';
+export { act, ACTS } from './acts.js';
+export type { Act } from './acts.js';

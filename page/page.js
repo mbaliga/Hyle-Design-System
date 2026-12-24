@@ -208,7 +208,7 @@ clear.addEventListener('click', async () => {
   undo = () => { fields.forEach((f, i) => { if (!f.querySelector('input').disabled) f.value = was[i]; }); $('#f-order').value = order; };
   relabel('Undo'); setTimeout(() => { if (undo) { undo = null; relabel('Clear'); } }, 6000);
 });
-function relabel(t) { clear.querySelector('b').textContent = t; clear.dataset.name = t; const back = t === 'Undo'; if (back) clear.removeAttribute('data-form'); else clear.dataset.form = 'open'; clear.querySelector('hy-light').style.display = back ? 'none' : ''; clear.closest('hy-cells').draw(); }
+function relabel(t) { clear.querySelector('b').textContent = t; clear.dataset.name = t; const back = t === 'Undo'; clear.dataset.act = back ? 'back' : 'remove'; if (back) clear.removeAttribute('data-form'); else clear.dataset.form = 'open'; clear.querySelector('hy-light').style.display = back ? 'none' : ''; clear.closest('hy-cells').draw(); }
 
 /* ---- arrival */
 const grid = $('#grid'), mito = $('#mito'), under = $('#under');

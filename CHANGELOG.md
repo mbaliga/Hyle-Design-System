@@ -13,7 +13,13 @@
 - `hy-button`, `hy-chip`, `hy-input` and `hy-toggle` are retired: still exported, marked deprecated.
 - `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
   on Android. Felt on no device yet.
-- `docs/HYLE.md`: the written contract. `public/hyle/index.html`: the page.
+- `docs/HYLE.md`: the written contract. `page/built/index.html`: the page.
+- `<hy-cells>`: every tile is its own uneven cell and neighbours lock together. The chosen tile fills out and pushes
+  the others aside, so it is found without its colour. `size="large"` is 64 high.
+- `data-act` on a button gives it the body of its verb: send, back, copy, join, reduce, find, share, keep, remove. The
+  press carries the act out in 420ms. Android still has the older `HylePill`.
+- The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
+  confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
 - `package.json` said MIT; the repository is Apache-2.0, so it says that now.
 
 ## Unreleased: capsule actions (2026-12-22)

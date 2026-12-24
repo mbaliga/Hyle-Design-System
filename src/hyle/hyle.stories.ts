@@ -8,10 +8,15 @@ type Story = StoryObj;
 
 export const Cells: Story = {
   render: () => html`<div style="display:grid;gap:28px;justify-items:start">
-    <hy-cells><button data-form="primary">Publish</button></hy-cells>
-    <hy-cells><button data-where="local">Summarise</button></hy-cells>
-    <hy-cells><button data-where="cloud">Search</button></hy-cells>
-    <hy-cells><button data-form="open">Delete</button></hy-cells>
+    <hy-cells><button data-act="send" data-form="primary">Publish</button></hy-cells>
+    <hy-cells><button data-act="copy">Duplicate</button></hy-cells>
+    <hy-cells><button data-act="join">Merge</button></hy-cells>
+    <hy-cells><button data-act="keep">Save</button></hy-cells>
+    <hy-cells><button data-act="back">Undo</button></hy-cells>
+    <hy-cells><button data-form="more" data-menu="Copy link,Message,Mail">Share</button></hy-cells>
+    <hy-cells><button data-act="reduce" data-where="local">Summarise</button></hy-cells>
+    <hy-cells><button data-act="find" data-where="cloud">Search</button></hy-cells>
+    <hy-cells><button data-act="remove" data-form="open">Delete</button></hy-cells>
     <hy-cells><button data-form="dormant">Export</button></hy-cells>
     <hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button><button>Month</button></hy-cells>
   </div>`,

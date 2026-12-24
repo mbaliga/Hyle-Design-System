@@ -27,9 +27,15 @@ hy-cells > svg path.on { stroke-opacity: 1; }
 hy-cells > svg path.primary { fill: url(#hy-lit); stroke: none; }
 hy-cells > svg path.dormant { fill: none; stroke-dasharray: 3 4; }
 hy-cells > svg path.open { stroke-opacity: .85; stroke-linecap: round; }
+hy-cells > svg path.echo { fill: none; stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 1.5; } hy-cells > svg path.wall { fill: none; }
+hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .7; } hy-cells > svg path.piece.open { stroke: var(--hy-signal); stroke-opacity: 1; }
 hy-cells > svg path.focus { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; }
-hy-cells > svg circle.bud { fill: var(--hy-control); stroke: var(--hy-edge); stroke-opacity: .5; }
-hy-cells > button { position: relative; flex: 0 0 auto; height: 48px; min-width: 52px; margin: 0; padding: 0 20px; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
+hy-cells { --cell: 48px; } hy-cells[size="large"] { --cell: 64px; }
+hy-cells > button { position: relative; flex: 0 0 auto; height: var(--cell); min-width: 52px; margin: 0; padding: 0 calc(var(--cell) * .42); border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 9px; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
+hy-cells > button[data-act="send"], hy-cells > button[data-act="reduce"] { padding-right: calc(var(--cell) * .56); } hy-cells > button[data-act="back"] { padding-left: calc(var(--cell) * .56); }
+hy-cells > button[data-act="find"] { padding-left: calc(var(--cell) * .5 - 7px); gap: calc(var(--cell) * .34); } hy-cells > button[data-act="find"]:not([data-where]) { padding-left: calc(var(--cell) * 1.05); }
+hy-cells > button[data-act="remove"] { padding-right: calc(var(--cell) * .78); }
+hy-cells > button[data-act="find"][data-acting] > hy-light { animation: hy-look 420ms cubic-bezier(.4,0,.3,1); } @keyframes hy-look { 45% { transform: translateX(calc(var(--cell) * 1.5)); } }
 hy-cells[fill] { display: flex; } hy-cells[fill] > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
 hy-cells[data-col] > button { justify-content: flex-start; } hy-cells[data-tight] > button { padding-inline: 13px; }
 hy-cells > button:hover { color: var(--hy-ink); }
@@ -38,8 +44,9 @@ hy-cells > button[data-form="dormant"] { color: var(--hy-ink-3); cursor: default
 hy-cells > button > b { font-weight: inherit; padding-block: 3px; background: linear-gradient(var(--hy-accent-ink), var(--hy-accent-ink)) 50% 100% / 0 2px no-repeat; transition: background-size 120ms; }
 hy-cells > button[aria-checked="true"], hy-cells > button[aria-pressed="true"] { color: var(--hy-accent-ink); }
 hy-cells > button[aria-checked="true"] > b, hy-cells > button[aria-pressed="true"] > b { background-size: 100% 2px; }
-hy-cells > button.unborn, hy-cells > button[aria-busy="true"] > * { opacity: 0; transition: none; }
-hy-cells .hy-menu { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; }
+hy-cells > button.unborn, hy-cells > button[data-split] > * { opacity: 0; transition: none; }
+hy-cells .hy-menu { position: absolute; z-index: 30; top: calc(100% + 10px); left: 0; max-width: none; width: max-content; isolation: isolate; }
+hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; z-index: -1; border-radius: 30px; background: var(--hy-ground); filter: blur(7px); }
 
 /* Capsule: one silhouette for fields, choices and switches. All sizes hang off --h. */
 .hy-cap { --h: 52px; --reach: 55; position: relative; display: block; height: var(--h); border-radius: 999px; background: var(--hy-pane); color: var(--hy-ink); isolation: isolate; --hy-t: 0; --c: transparent; transition: --hy-t var(--duration-wash, 640ms) cubic-bezier(.22,.7,.2,1); font-size: calc(var(--h) * .35); }

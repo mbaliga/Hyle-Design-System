@@ -1,4 +1,4 @@
-// Builds page/index.html into one self-contained file: public/hyle/index.html. Nothing to install.
+// Builds page/index.html into one self-contained file: page/built/index.html. Nothing to install.
 //   node scripts/build-page.mjs            write it
 //   node scripts/build-page.mjs --check    fail if it is out of date
 //   DECO=new.woff2 OUT=preview.html node scripts/build-page.mjs   try a face that is not in this repository yet
@@ -17,9 +17,9 @@ const html = read('index.html')
   .replace('/*{page.css}*/', () => css)
   .replace('/*{hyle.js}*/', () => bundle())
   .replace('/*{page.js}*/', () => read('page.js'));
-const out = process.env.OUT ?? join(root, 'public/hyle/index.html');
+const out = process.env.OUT ?? join(root, 'page/built/index.html');
 if (process.argv.includes('--check')) {
   let now = ''; try { now = readFileSync(out, 'utf8'); } catch { /* missing */ }
-  if (now !== html) { console.error('public/hyle/index.html is out of date: run node scripts/build-page.mjs'); process.exit(1); }
-} else { mkdirSync(join(root, 'public/hyle'), { recursive: true }); writeFileSync(out, html); }
+  if (now !== html) { console.error('page/built/index.html is out of date: run node scripts/build-page.mjs'); process.exit(1); }
+} else { mkdirSync(join(root, 'page/built'), { recursive: true }); writeFileSync(out, html); }
 console.log(`page ${(html.length / 1024).toFixed(0)} KB`);

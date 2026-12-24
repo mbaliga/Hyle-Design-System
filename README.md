@@ -10,7 +10,7 @@ No status words, no spinners. Hyle tells the truth about *computation* through
 material. A single set of design tokens is the source of truth and compiles to
 **Android, web, and iOS** from `tokens/*.json`.
 
-Start with [docs/HYLE.md](docs/HYLE.md), the written contract, and `public/hyle/index.html`, the same thing
+Start with [docs/HYLE.md](docs/HYLE.md), the written contract, and `page/built/index.html`, the same thing
 working.
 
 ## One monorepo, two render sides
