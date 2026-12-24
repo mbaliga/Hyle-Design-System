@@ -29,7 +29,7 @@ vec4 surf(vec3 p,vec3 n,float t){
 float mden(vec3 p){ return .004+.10*sheet(p,.017,2.9)+bankw(.05*exp(-max(p.y-3.,0.)*.08)*smoothstep(6.,-16.,p.z),p+31.,.012,.45,.58); }
 vec3 mlit(vec3 p,vec3 rd){
   float g=near(p,S+vec3(0.,4.,24.),17.), f=pow(max(dot(rd,normalize(S+vec3(0.,4.,0.)-gRo)),0.),18.);
-  return uSmog*(.035+.30*g)+mix(uSmog,uLight,.42)*uGlow*g*(f*3.4+.12); }
+  return uSmog*(.035+.30*g)+mix(uSmog,uLight,.42)*uGlow*g*(f*2.5+.12); }
 vec3 air(vec3 ro,vec3 rd,float t){
   // someone is rowing toward it
   vec3 lp=vec3(1.1+sin(gTime*.013)*1.2,.2,5.4); return mix(uSmog,uLight,.85)*uGlow*lamp(ro,rd,t+1.,lp,1.6); }
