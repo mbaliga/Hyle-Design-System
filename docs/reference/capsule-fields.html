@@ -103,6 +103,19 @@ h1 { font-size: 13px; font-weight: 500; letter-spacing: .04em; text-transform: u
 .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; font-size: 14px; padding: 9px 16px; border-radius: 999px; cursor: pointer; transition: background-color 160ms; }
 .btn:hover { background: var(--base); }
 .kbd .btn:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+
+/* Experiments: size of the right-hand discs relative to the tick circle (.53 of the pill height). */
+.chev { width: calc(var(--h) * .53); height: calc(var(--h) * .53); right: calc(var(--h) * .235); top: calc(var(--h) * .235); }
+/* Toggle disc matches the tick circle on desktop; phones keep the larger touch-friendly disc. */
+@media (min-width: 761px) { .disc { --d: calc(var(--h) * .53); right: calc(var(--h) * .235); top: calc(var(--h) * .235); } }
+
+/* Theme switch: a capsule whose dot is the sun (lime glow) in light and the moon (white glow) in dark. */
+.themecap { position: relative; display: inline-block; width: auto; height: var(--h); border: 0; border-radius: 999px; background: #fff; color: #2C2C2C; font: inherit; font-size: calc(var(--h) * .445); text-align: left; padding: 0 calc(var(--h) * .6) 0 calc(var(--h) * 1.08); cursor: pointer; transition: background 320ms ease, color 320ms ease; -webkit-tap-highlight-color: transparent; }
+.themecap .td { position: absolute; left: calc(var(--h) * .36); top: calc(var(--h) * .36); width: calc(var(--h) * .28); height: calc(var(--h) * .28); border-radius: 50%; background: #fff;
+  box-shadow: 0 0 calc(var(--h) * .5625) calc(var(--h) * .219) #C8FF00; transition: box-shadow 320ms ease; }
+.themecap[aria-checked="true"] { background: #1D1D1D; color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.themecap[aria-checked="true"] .td { box-shadow: 0 0 calc(var(--h) * .375) calc(var(--h) * .125) rgba(255,255,255,.7); }
+.kbd .themecap:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .msg { font-size: 14px; color: var(--label); min-height: 20px; margin-top: 12px; }
 
@@ -207,10 +220,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
   <aside class="side">
     <div class="panel">
       <h2>Theme</h2>
-      <div class="seg" id="theme">
-        <button class="btn" type="button" data-v="light" aria-pressed="true">Light</button>
-        <button class="btn" type="button" data-v="dark" aria-pressed="false">Dark</button>
-      </div>
+      <button class="themecap" id="theme" type="button" role="switch" aria-checked="false"><span class="td"></span><span class="tl">Light</span></button>
     </div>
     <div class="panel">
       <h2>Force a state</h2>
@@ -317,7 +327,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     var iso = name && ISO[name];
     if (!iso) { g.innerHTML = '<circle r="45" class="disc-bg"/>'; return; }
     if (g.animate) g.animate([{ opacity: .15, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 140, easing: 'ease-out' });
-    g.innerHTML = '<image href="' + FLAG[iso] + '" x="-64" y="-64" width="128" height="128"/><circle r="64" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="2"/>';
+    g.innerHTML = '<image href="' + FLAG[iso] + '" x="-85" y="-85" width="170" height="170"/><circle r="85" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="2"/>';
   }
   function Popover(cap, items, looped, flags) {
     var btn = cap.querySelector('.value'), chev = cap.querySelector('.chev');
@@ -346,7 +356,7 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
           nd._t.textContent = list[idx]; nd.classList.toggle('ph', idx === 0); nd._i = idx;
           if (flags && idx !== 0) { nd._f.src = FLAG[ISO[list[idx]]]; nd._f.style.display = ''; } else nd._f.style.display = 'none';
         }
-        if (flags && idx !== 0) { var fd = Math.min(1, Math.abs(v - pos)), fs = H * (.26 + .14 * (1 - fd)) + 'px'; nd._f.style.width = fs; nd._f.style.height = fs; }
+        if (flags && idx !== 0) { var fd = Math.min(1, Math.abs(v - pos)), fs = H * (.34 + .19 * (1 - fd)) + 'px'; nd._f.style.width = fs; nd._f.style.height = fs; }
         nd.style.height = ROW + 'px';
         nd.style.transform = 'translateY(' + (u + (v - pos) * ROW - ROW / 2) + 'px)';
         nd.style.opacity = v === sel ? 1 : k;
@@ -505,18 +515,15 @@ ul.tips { margin: 0; padding-left: 18px; font-size: 14px; color: var(--label); d
     i.addEventListener('input', function () { i.closest('.cap').querySelector('.hint').textContent = 'Only alphabets allowed'; });
   });
 
-  // Theme
-  var themeBtns = document.querySelectorAll('#theme .btn');
-  themeBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      root.setAttribute('data-theme', b.dataset.v);
-      themeBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
-    });
-  });
-  if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) {
-    root.setAttribute('data-theme', 'dark');
-    themeBtns.forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.v === 'dark'); });
-  } else { root.setAttribute('data-theme', 'light'); }
+  // Theme: one capsule, sun glow in light, moon glow in dark
+  var themeCap = document.getElementById('theme');
+  function setTheme(t) {
+    root.setAttribute('data-theme', t);
+    themeCap.setAttribute('aria-checked', t === 'dark');
+    themeCap.querySelector('.tl').textContent = t === 'dark' ? 'Dark' : 'Light';
+  }
+  themeCap.addEventListener('click', function () { setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); });
+  setTheme(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
   // State tester
   var demo = document.getElementById('c-demo');
