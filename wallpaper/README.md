@@ -1,43 +1,62 @@
-# Hyle Worlds — Brutalist live wallpaper
+# Hyle Worlds
 
-`:wallpaper` runs the design system's procedural worlds — the **Form-World** SDF
-raymarcher — as an Android live wallpaper: monumental forms in coloured haze,
-calm by default, themed from the shared Hyle tokens.
+A live wallpaper: fourteen monumental places, drawn in code, that move slowly and then rest.
 
-## How it works
+| World | What it is | Its own colours |
+| --- | --- | --- |
+| Bowl | A coffered dome with one round of open sky | Bone |
+| Helix | A ramp winding down a shaft to a pool of light | Violet |
+| Towers | An avenue of slabs lost in haze | Dust |
+| Arch | Half a ring in still water; the reflection closes it | Dusk |
+| Ruins | A broken colonnade going under the sand | Ember |
+| Planet | A ringed world resting on the horizon | Alien |
+| Spiral | A walled path wound around a light | Radium |
+| Strands | Columns that hang and move like cloth | Violet |
+| Terraces | Flooded steps, each holding some sky | Dust |
+| Pillars | A drowned, vaulted hall with a lamp far off | Ember |
+| Ridge | Night dunes, a moon, one lantern | Nocturne |
+| Rows | Long walls with embers between them | Ember |
+| Coil | A tower with one road wound to the top | Dusk |
+| Aperture | Frame behind frame, toward a cold opening | Alien |
 
-The Form-World engine is a GLSL **ES 1.00** fragment shader, which is exactly
-what Android OpenGL **ES 2.0** runs — so the shader is reused verbatim:
+Any world can wear any palette, or a custom stone, smog and light. Ember, Violet, Radium and Alien are
+derived from the shared tokens (`Palette.kt`), so a change to a token changes the worlds.
 
-```
-field/form-world.html  ──(extracted)──►  res/raw/world_frag.glsl + world_vert.glsl
-                                          (the same raymarcher the web Field renders)
-```
+## How a frame is made
 
-- `HyleWorldsWallpaperService` — a `WallpaperService` whose `Engine` owns a
-  render thread with its own EGL/GLES2 context (`EglCore`). Rendering **pauses
-  whenever the wallpaper isn't visible** (calm + battery), and home-screen paging
-  becomes a gentle parallax yaw.
-- `WorldRenderer` — compiles the shader and feeds it the same uniforms the web
-  `draw()` loop does. Sprites are disabled, so the marcher never touches the
-  dynamic uniform-array path — keeping it portable and light.
-- `WorldConfig` / `WallpaperSettingsActivity` — scene (Bowl · Helix · Towers ·
-  Arch · Ruins · Planet), palette, motion (Passive/Active), recursion and speed,
-  persisted in `SharedPreferences`. Palettes are stone / smog / light triads,
-  including a token-derived **Hyle** preset (`HyleTokens` material + violet
-  accent) and the README's Blade Runner / Gris recipes.
+The worlds are GLSL ES 3.00 in `src/main/assets/worlds`: `_head` + one world + `_tail` make one program,
+and only the world on show is compiled.
 
-The settings screen is Compose, themed from `com.asystemofcells.hyle.tokens.HyleTokens`.
+1. **March.** The scene is ray-marched at 0.30, 0.42 or 0.60 of the picture's size (Light, Balanced,
+   Fine), with the pixel grid nudged a different way each frame.
+2. **Resolve.** Those frames are joined into a picture kept at up to 1080 pixels across. In motion that is
+   anti-aliasing; at rest the frames add up to a sharp still, whatever size they were drawn at.
+3. **Present.** Tone, vignette, icon dim and a fixed sheet of grain, at the panel's own resolution.
 
-## Build & install
+A live wallpaper may not call `setFixedSize`, so the saving is made in step 1 rather than on the surface.
+
+## Battery
+
+`Pacer.kt` decides, and `PacerTest` holds it to it:
+
+- **Calm** (default): drifts for eight seconds after the screen is shown or swiped, eases to a stop,
+  sharpens for 24 frames, then the thread sleeps. Nothing is drawn until the next wake.
+- **Still**: draws for under three seconds, then sleeps.
+- **Always**: drifts while the home screen is in view.
+- Hidden: nothing is drawn and the world's clock stops, so it never jumps when you come back.
+- Battery saver on, or the phone warm: Still, at the Light size.
+- `Budget` draws fewer pixels when a frame takes more than half its time slot.
+
+## Build
 
 ```bash
-./gradlew :wallpaper:assembleDebug
-./gradlew :wallpaper:installDebug    # to a connected device / emulator
+./gradlew :wallpaper:testDebugUnitTest :wallpaper:assembleSideload
 ```
-Then open **Hyle Worlds** (it sets itself up via the live-wallpaper picker), or
-launch the settings app and tap **Set as live wallpaper**. Requires GLES2
-(declared `required` in the manifest), JDK 17, Android SDK 36.
 
-> The shader lives in `field/` as the source of truth; if it changes there,
-> re-extract the two `res/raw/*.glsl` files.
+The `sideload` build is minified like a release but has its own ID (`…worlds.test`) and a throwaway key
+kept in this folder, so one test build installs over the last. CI builds it, runs every world on an
+Android emulator (`ci/emulator.sh`) and keeps the pictures. Only `main` refreshes the public
+`hyle-worlds-latest` download.
+
+`field/form-world.*` is the July engine that these worlds grew out of. The design system's site still uses
+it; the app no longer does.

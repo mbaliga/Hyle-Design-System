@@ -1,0 +1,21 @@
+#version 300 es
+// Joins this frame's jittered low-resolution render to the picture so far.
+// While the world drifts this is anti-aliasing; as it comes to rest it converges to a sharp still.
+precision highp float;
+uniform sampler2D uCur,uHist; uniform vec2 uCurRes,uJit,uRes; uniform float uBlend,uSeed;
+out vec4 oCol;
+void main(){
+  vec2 uv=gl_FragCoord.xy/uRes;
+  vec2 px=uv*uCurRes-uJit;                 // where this pixel sits in the jittered render
+  vec2 c=floor(px)+.5; vec3 s=vec3(0.),lo=vec3(9.),hi=vec3(-9.); float ws=0.,near=0.;
+  vec3 m1=vec3(0.),m2=vec3(0.);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 q=c+vec2(x,y); vec3 k=texelFetch(uCur,ivec2(clamp(q,vec2(0.),uCurRes-1.)),0).rgb;
+    vec2 d=q-px; float w=exp(-dot(d,d)*2.2); s+=k*w; ws+=w; near=max(near,exp(-dot(d,d)*3.)); m1+=k; m2+=k*k; }
+  s/=ws; m1/=9.; m2=sqrt(max(m2/9.-m1*m1,0.));
+  vec3 h=texture(uHist,uv).rgb;
+  float g=1.6+4.*(1.-uBlend); h=clamp(h,m1-m2*g-.004,m1+m2*g+.004);
+  float b=clamp(uBlend*mix(.35,1.3,near),0.,1.);
+  vec3 r=mix(h,s,b);
+  float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+uSeed*vec2(5.588,3.17),vec2(.06711056,.00583715))))-.5;
+  oCol=vec4(r+n/1023.,1.); }
