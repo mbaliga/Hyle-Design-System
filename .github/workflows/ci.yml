@@ -70,6 +70,6 @@ jobs:
       - name: Generated tokens match their source
         run: npm run tokens:build && git diff --exit-code -- hyle apple
       - name: Types
-        run: npx tsc --noEmit -p .
+        run: npx tsc --noEmit --emitDeclarationOnly false -p .
       - name: Storybook builds
         run: npm run build-storybook
