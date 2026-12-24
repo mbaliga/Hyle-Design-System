@@ -109,10 +109,12 @@ fun HyleThemeSwitch(
         modifier.drawBehind {
             // Between the round end of the sky and the round clock: radius 22, centres 48 apart, in the web's units.
             val rtl = layoutDirection == LayoutDirection.Rtl
+            val u = U * density
+            val from = size.width - (48f + 4f * U + 24f) * density
             withTransform({
                 if (rtl) scale(-1f, 1f)
-                translate(size.width - (48f + 4f * U + 24f).dp.toPx(), size.height / 2)
-                scale(U * density, U * density, Offset.Zero)
+                translate(from, size.height / 2)
+                scale(u, u, Offset.Zero)
             }) { drawPath(HyleTissue.neck(22.0, 48.0, hold.toDouble()).toPath(), p.pane) }
         },
         horizontalArrangement = Arrangement.spacedBy((4f * U).dp),
