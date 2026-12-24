@@ -1,23 +1,24 @@
 # Hyle Worlds
 
-A live wallpaper: fourteen monumental places, drawn in code, that move slowly and then rest.
+A live wallpaper: fourteen dystopias, drawn in code, that move slowly and then rest. Each has one
+light, one thing half seen, and air you can't see the end of.
 
 | World | What it is | Its own colours |
 | --- | --- | --- |
 | Bowl | A coffered dome with one round of open sky | Bone |
-| Helix | A ramp winding down a shaft to a pool of light | Violet |
-| Towers | An avenue of slabs lost in haze | Dust |
-| Arch | Half a ring in still water; the reflection closes it | Dusk |
-| Ruins | A broken colonnade going under the sand | Ember |
-| Planet | A ringed world resting on the horizon | Alien |
-| Spiral | A walled path wound around a light | Radium |
+| Helix | A cage hung in a shaft, and a light far below | Violet |
+| Towers | A curfew city, with something parked across the sky | Dust |
+| Arch | A broken gate in black water, and tall shapes on the far side | Dusk |
+| Ruins | A broken colonnade, and the figure it was built for | Ember |
+| Planet | A field of identical markers under an endless eclipse | Alien |
+| Spiral | Walls wound around a pit, and a light down in it | Radium |
 | Strands | Columns that hang and move like cloth | Violet |
-| Terraces | Flooded steps, each holding some sky | Dust |
+| Terraces | Black flooded steps up to a door left open | Dust |
 | Pillars | A drowned, vaulted hall with a lamp far off | Ember |
-| Ridge | Night dunes, a moon, one lantern | Nocturne |
-| Rows | Long walls with embers between them | Ember |
-| Coil | A tower with one road wound to the top | Dusk |
-| Aperture | Frame behind frame, toward a cold opening | Alien |
+| Ridge | Night dunes, one lantern, and the ribs of something huge | Nocturne |
+| Rows | Block after block, and an eye on a mast that keeps turning | Ember |
+| Coil | A tower whose top nobody has seen, and lamps on the road | Dusk |
+| Aperture | Door after door, and somebody standing in one of them | Alien |
 
 Any world can wear any palette, or a custom stone, smog and light. Ember, Violet, Radium and Alien are
 derived from the shared tokens (`Palette.kt`), so a change to a token changes the worlds.
@@ -27,7 +28,8 @@ derived from the shared tokens (`Palette.kt`), so a change to a token changes th
 The worlds are GLSL ES 3.00 in `src/main/assets/worlds`: `_head` + one world + `_tail` make one program,
 and only the world on show is compiled.
 
-1. **March.** The scene is ray-marched at 0.30, 0.42 or 0.60 of the picture's size (Light, Balanced,
+1. **March.** A world that asks for it (`#define MIST`) also gets real mist: eight samples along each ray
+   through drifting banks that light, shade and hide what stands in them. The scene is ray-marched at 0.30, 0.42 or 0.60 of the picture's size (Light, Balanced,
    Fine), with the pixel grid nudged a different way each frame.
 2. **Resolve.** Those frames are joined into a picture kept at up to 1080 pixels across. In motion that is
    anti-aliasing; at rest the frames add up to a sharp still, whatever size they were drawn at.

@@ -8,10 +8,11 @@ const float CY=-14.5;
 vec3 cell_(vec3 p){ float s=.02*sin(gTime*.09); p-=vec3(s*8.-.1,CY,s*5.); p.xz=rot(gTime*.02+.6)*p.xz; return p; }
 float map(vec3 p){
   // a cage hung on a cable: a grating above, a grating below, and whoever is inside
-  vec3 q=cell_(p); vec2 g=(.5-abs(fract(q.xz/.44)-.5))*.44; float gr=.055-min(g.x,g.y); gr=max(-gr,-(1.05-max(abs(q.x),abs(q.z))));
-  float cb=max(box(vec3(q.x,abs(q.y)-1.5,q.z),vec3(1.22,.05,1.22)),gr);
-  cb=min(cb,box(vec3(abs(q.x)-1.16,q.y,abs(q.z)-1.16),vec3(.06,1.5,.06)));
-  cb=min(cb,length(vec3(q.x-.25,max(abs(q.y+.75)-.55,0.),(q.z-.1)*1.5))-.24);
+  vec3 q=cell_(p); float cb=box(q,vec3(1.25,1.6,1.25))+.12;
+  if(cb<.5){ vec2 g=(.5-abs(fract(q.xz/.44)-.5))*.44; float gr=.055-min(g.x,g.y);
+    cb=max(box(vec3(q.x,abs(q.y)-1.5,q.z),vec3(1.22,.05,1.22)),-gr);
+    cb=min(cb,box(vec3(abs(q.x)-1.16,q.y,abs(q.z)-1.16),vec3(.085,1.5,.085)));
+    cb=min(cb,(length(vec3(q.x-.25,max(abs(q.y+.75)-.55,0.),(q.z-.1)*1.5))-.24)*.66); }
   cb=min(cb,max(length(q.xz)-.022,1.5-q.y));
   p.xz=rot(gTime*.011)*p.xz;
   float r=length(p.xz),a=atan(p.z,p.x);
@@ -19,7 +20,7 @@ float map(vec3 p){
   float slab=box2(vec2(r-6.4,y),vec2(2.35,.16))-.03;
   float rail=box2(vec2(r-4.12,y-.42),vec2(.10,.60))-.03;
   float d=min(slab,rail); 
-  return min(min(d*.93,8.2-r),cb*.75); }
+  return min(min(d*.93,8.2-r),cb); }
 vec3 sky(vec3 rd){ return mix(uSmog,uLight,.6)*uGlow*1.6; }
 vec4 surf(vec3 p,vec3 n,float t){
   float a=.6+.55*tri(p,n,.13);

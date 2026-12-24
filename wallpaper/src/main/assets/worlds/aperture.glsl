@@ -6,7 +6,7 @@ void world(out vec3 ro,out vec3 ta,out float foc,out vec3 up){
   gL=vec3(0,0,1); gKey=0.; gAmb=.05; gFogA=0.; gFar=60.; gEao=.8; gMist=34.; gMl=vec3(0.,.2,-1.3); gMs=7.; }
 float shut(float k){ return .16+.62*smoothstep(.35,.95,h11(k*7.7+2.)); }                 // each has closed by a different amount
 float hole(vec2 p,float k){ float w=1.55-shut(k)*.78; float o=(h11(k*3.1+5.)-.5)*.5*step(1.,k); return box2(p-vec2(o*shut(k),.2),vec2(w,2.55)); }
-float man(vec3 p){ p-=vec3(.10,-2.35,FZ); float b=length(vec3(p.x,max(abs(p.y-.62)-.36,0.),p.z)/vec3(1.15,1.,.8))-.155+.03*p.y; return min(b*.8,length(p-vec3(0.,1.27,0.))-.105); }
+float man(vec3 p){ p-=vec3(.10,-2.35,FZ); float y=clamp(p.y,.1,1.02); float b=length(vec3(p.x,p.y-y,p.z*1.3))-mix(.13,.175,smoothstep(.2,.9,y)); return smin(b*.75,length(p-vec3(.012,1.27,0.))-.092,.10); }
 float map(vec3 p){
   float k=clamp(floor(-p.z/SP+.5),0.,14.); float d=1e9;
   for(int i=-1;i<=1;i++){ float j=clamp(k+float(i),0.,14.); float z=p.z+j*SP; float h=hole(p.xy,j);
