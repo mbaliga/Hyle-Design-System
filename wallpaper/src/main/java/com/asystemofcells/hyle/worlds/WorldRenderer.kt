@@ -70,7 +70,7 @@ class WorldRenderer(private val assets: AssetManager) {
             worldProgram?.let { GLES30.glDeleteProgram(it.id) }
             // only the world on show is compiled: a phone's driver sees one small program, not fourteen
             worldProgram = try {
-                link(world.id, source("_head") + source(world.id) + source("_tail"))
+                link(world.id, source("_head") + source(world.id) + source("_tail")).also { Log.d(TAG, "drawing ${world.id}") }
             } catch (e: IllegalStateException) {
                 Log.e(TAG, "world ${world.id} did not compile", e); null
             }

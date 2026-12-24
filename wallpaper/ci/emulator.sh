@@ -19,20 +19,25 @@ tap_text() { # taps the first control matching the first of the given phrases th
 is_set() { adb shell dumpsys wallpaper | grep -q "mWallpaperComponent=ComponentInfo{$PKG/"; }
 
 adb wait-for-device
-adb shell wm size 720x1600; adb shell wm density 280
+# A software-drawn emulator is slow enough for Android to call its own parts unresponsive, and that
+# box then covers everything. So: a smaller screen, no such boxes, and time to settle after boot.
+adb shell wm size 540x1200; adb shell wm density 210
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure anr_show_background 0
+sleep 40
 adb shell settings put system screen_off_timeout 1800000
 adb install -r "$APK" || exit 1
 adb logcat -c
 adb shell am start -W -n "$PKG/com.asystemofcells.hyle.worlds.WallpaperSettingsActivity"
 sleep 14
 # go to the first world, whichever one was open
-for i in 1 2 3 4; do adb shell input swipe 80 500 620 500 220; sleep 1; done; sleep 7
+for i in 1 2 3 4; do adb shell input swipe 60 380 470 380 220; sleep 1; done; sleep 7
 for i in $(seq 1 14); do
   look "settings-$(printf %02d "$i")"
-  [ "$i" = 14 ] || { adb shell input swipe 620 500 80 500 220; sleep 7; }
+  [ "$i" = 14 ] || { adb shell input swipe 470 380 60 380 220; sleep 7; }
 done
 grep -q . /tmp/settings-01.raw && echo "first and last world: $(python3 "$HERE/look.py" /tmp/settings-01.raw /tmp/settings-14.raw)"
-dump; words
+dump; grep -q "isn't responding" /tmp/u.xml && { tap_text "Wait"; sleep 5; dump; }; words
 tap_text "Adjust"; sleep 3; shot adjust-colour; dump; words
 tap_text "Motion"; sleep 2; shot adjust-motion; dump; words
 tap_text "Picture"; sleep 3; shot adjust-picture; dump; words
@@ -53,6 +58,8 @@ adb shell dumpsys wallpaper | grep -E "mWallpaperComponent" | tee "$OUT/wallpape
 adb logcat -d -v time > "$OUT/logcat-all.txt"
 grep -E "HyleWorlds|FATAL|E/AndroidRuntime|ANR in com.asystemofcells" "$OUT/logcat-all.txt" > "$OUT/logcat.txt"; rm "$OUT/logcat-all.txt"
 echo "--- app log"; tail -60 "$OUT/logcat.txt"
+drew=$(grep -oE "drawing [a-z]+" "$OUT/logcat.txt" | sort -u | wc -l); echo "worlds drawn: $drew"
+[ "$drew" = 14 ] || bad "expected 14 worlds"
 grep -qE "FATAL EXCEPTION|did not compile|render thread stopped|ANR in com.asystemofcells" "$OUT/logcat.txt" && bad "see the app log"
 grep -q "parked=true" "$OUT/logcat.txt" || bad "the wallpaper never came to rest"
 exit $FAIL
