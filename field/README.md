@@ -1,5 +1,9 @@
 # Form-World
 
+> **Hyle Worlds** (`hyle-worlds.html`) is the live wallpaper's fourteen worlds in a browser, built by
+> `hyle-worlds.build.py` from the shader files in `wallpaper/src/main/assets/worlds`. Form-World below is
+> the earlier engine they grew out of.
+
 A single-file WebGL generative-art engine. Monumental, grainy, atmospheric forms standing in coloured haze — a calm-technology aesthetic, deliberately *not* clean-vector / Tron. Grey stone, coloured smog, coloured light, kept as three separate things so the forms read against the atmosphere rather than dissolving into it.
 
 It runs as one self-contained HTML file: no build step at runtime, no server, no assets, no network. Mobile-first; the development target is a RedMagic phone (Adreno 740) viewed in the Claude app.

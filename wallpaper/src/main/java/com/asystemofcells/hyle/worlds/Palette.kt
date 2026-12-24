@@ -33,13 +33,13 @@ data class Palette(
 
         /**
          * A palette grown from one brand accent, so a change to the shared token changes the world:
-         * the smog is the accent dimmed, the light is the accent nearly white, the stone picks up a tint.
+         * the smog is the accent dimmed, the light is the accent halfway to white, the stone picks up a tint.
          */
         fun fromAccent(id: String, title: String, accent: Int, haze: Float = 0.5f) = Palette(
             id, title,
             stone = blend(stoneToken, accent, 0.18f),
-            smog = blend(0xFF000000.toInt(), blend(accent, 0xFF808080.toInt(), 0.18f), 0.56f),
-            light = blend(accent, 0xFFFFFFFF.toInt(), 0.62f),
+            smog = blend(0xFF000000.toInt(), blend(accent, 0xFF808080.toInt(), 0.08f), 0.56f),
+            light = blend(accent, 0xFFFFFFFF.toInt(), 0.5f),
             haze = haze,
         )
 
