@@ -69,8 +69,9 @@ class WorldRenderer(private val assets: AssetManager) {
         if (loaded != world) {
             worldProgram?.let { GLES30.glDeleteProgram(it.id) }
             // only the world on show is compiled: a phone's driver sees one small program, not fourteen
+            val t0 = System.nanoTime()
             worldProgram = try {
-                link(world.id, source("_head") + source(world.id) + source("_tail")).also { Log.d(TAG, "drawing ${world.id}") }
+                link(world.id, source("_head") + source(world.id) + source("_tail")).also { Log.d(TAG, "drawing ${world.id}, built in ${(System.nanoTime() - t0) / 1_000_000} ms") }
             } catch (e: IllegalStateException) {
                 Log.e(TAG, "world ${world.id} did not compile", e); null
             }

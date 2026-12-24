@@ -19,6 +19,8 @@ class WorldLoop(
     config: WorldConfig,
     /** The picker's own preview and the settings screen: always moving while in view. */
     private val preview: Boolean = false,
+    /** Holds the first frame back this long, so a screen opening on top gets its own first frame out. */
+    private val holdMs: Long = 0,
     /** Told once if this phone can't draw at all. */
     private val onFailure: (Throwable) -> Unit = {},
     /** Average milliseconds a frame takes on the graphics chip, about twice a second. */
@@ -74,6 +76,7 @@ class WorldLoop(
         var egl: EglCore? = null
         val renderer = WorldRenderer(assets)
         try {
+            if (holdMs > 0) synchronized(lock) { if (running) lock.wait(holdMs) }
             egl = EglCore(surface)
             renderer.setup()
             loop(egl, renderer)
@@ -132,6 +135,7 @@ class WorldLoop(
             )
             if (!egl.swapBuffers()) return // the surface went away under us; its owner starts a new thread
 
+            if (stale) Log.d(WorldRenderer.TAG, "first frame of ${c.world.id}: ${(System.nanoTime() - start) / 1_000_000} ms")
             val frameMs = 1000f / detail.fps
             budget.frame(renderer.gpuMs, frameMs * GPU_SHARE)
             if (++frames % (detail.fps / 2) == 0 && budget.averageMs > 0f) onCost?.invoke(budget.averageMs)

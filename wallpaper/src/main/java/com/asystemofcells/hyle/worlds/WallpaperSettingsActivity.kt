@@ -159,7 +159,7 @@ class WorldView(ctx: Context) : SurfaceView(ctx), SurfaceHolder.Callback {
     override fun surfaceCreated(h: SurfaceHolder) {
         loop?.finish()
         loop = WorldLoop(
-            h.surface, context.assets, cfg, preview = true,
+            h.surface, context.assets, cfg, preview = true, holdMs = 350,
             onFailure = { post { onFailure() } }, onCost = { ms -> post { onCost(ms) } },
         ).also { it.start() }
     }
