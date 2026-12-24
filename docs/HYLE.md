@@ -99,7 +99,7 @@ in all, no further than a quarter of the height, before any work starts. Never u
 | `back` | what returns | its left end, the way it comes back | undo, return |
 | `copy` | two of them | the corner of the second, where it steps out | duplicate |
 | `join` | two of them | an end that fits the other's hollow | merge, combine |
-| `reduce` | all of it | the small disc it comes down to | summarise, compress |
+| `reduce` | all of it | the small end it runs down to | summarise, compress |
 | `find` | the handle | the lens | search |
 | `share` | what is shared | one outlet for each way out; they become the menu | any menu |
 | `keep` | what holds | a disc held inside | save, lock |

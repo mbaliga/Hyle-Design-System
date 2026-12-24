@@ -9,7 +9,7 @@ import { clamp, frame, hard, n2 } from './membrane.js';
  *   back    its left end is round                it comes back that way
  *   copy    a second square, rounded where it leaves
  *   join    a round end sits in a round hollow   two become one
- *   reduce  a square, then a small disc          much becomes little
+ *   reduce  its right end runs down small        much becomes little
  *   find    a disc and a bar                     a lens and its handle
  *   share   one round outlet for each way out    the outlets become the choices
  *   keep    a disc inside the square             it is held
@@ -47,7 +47,12 @@ export function act(verb: Act, w: number, h: number, u = 0, held = 3): Part[] {
       add('body', left(x, `A${n2(r)} ${n2(r)} 0 0 1 ${n2(x)} ${n2(h)}`));
       break;
     }
-    case 'reduce': { const R = h * 0.17, x = w - 2 * R - h * 0.09; add('body', frame(x, h).d); add('held', disc(w - R - s * h * 0.05, h / 2, R * (1 + 0.22 * s))); break; }
+    case 'reduce': {
+      // The full height runs down two quarter circles into a small round end, which gets smaller still.
+      const R = h * (0.17 - 0.06 * s), q = r - R, x = w - r;
+      add('body', left(x, `A${n2(q)} ${n2(q)} 0 0 0 ${n2(x + q)} ${n2(q)}A${n2(R)} ${n2(R)} 0 0 1 ${n2(x + q)} ${n2(h - q)}A${n2(q)} ${n2(q)} 0 0 0 ${n2(x)} ${n2(h)}`));
+      break;
+    }
     case 'find': {
       const t = h * 0.17, x = r + Math.sqrt(r * r - (r - t) * (r - t));
       add('body', `M${n2(x)} ${n2(t)}L${n2(w - c)} ${n2(t)}A${n2(c)} ${n2(c)} 0 0 1 ${n2(w)} ${n2(t + c)}L${n2(w)} ${n2(h - t - c)}A${n2(c)} ${n2(c)} 0 0 1 ${n2(w - c)} ${n2(h - t)}L${n2(x)} ${n2(h - t)}A${n2(r)} ${n2(r)} 0 1 1 ${n2(x)} ${n2(t)}Z`);
