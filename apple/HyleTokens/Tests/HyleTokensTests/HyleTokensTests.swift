@@ -10,7 +10,7 @@ import AppKit
 
 final class HyleTokensTests: XCTestCase {
     func testTokenCounts() {
-        XCTAssertEqual(HyleTokens.Color.all.count, 54)
+        XCTAssertEqual(HyleTokens.Color.all.count, 114)
         XCTAssertEqual(HyleTokens.Size.all.count, 31)
     }
 
@@ -33,6 +33,14 @@ final class HyleTokensTests: XCTestCase {
         XCTAssertGreaterThan(HyleTokens.Milliseconds.durationInstant, 0)
         XCTAssertGreaterThan(HyleTokens.Milliseconds.durationCalm, 0)
         XCTAssertGreaterThan(HyleTokens.Milliseconds.durationPane, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationOnset, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationRelease, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationHold, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationGrace, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationCascade, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationPulse, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationTurn, 0)
+        XCTAssertGreaterThan(HyleTokens.Milliseconds.durationWash, 0)
     }
 
 #if canImport(UIKit)

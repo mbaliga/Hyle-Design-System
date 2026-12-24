@@ -264,7 +264,7 @@ private fun PopoverBody(
     val density = LocalDensity.current
     val n = labels.size
     val light = c.inset.luminance() >= 0.5f
-    val panelColor = if (light) Color(0xFFF9F9F9) else c.inset
+    val panelColor = if (light) Color(com.asystemofcells.hyle.tokens.HyleTokens.Color.themeLightPane) else c.inset
     val rowDp = with(density) { rowPx.toDp() }
     val hDp = with(density) { hPx.toDp() }
     val textSize = with(density) { (hDp * FieldGeometry.TEXT_H).toSp() }

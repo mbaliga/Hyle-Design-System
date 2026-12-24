@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
+import com.asystemofcells.hyle.tokens.HyleTokens
 
 /**
  * The flat disc + white pill toggle (owner's pick from the round-toggle study, 2026-11-20:
@@ -43,7 +44,7 @@ import com.asystemofcells.hyle.cells.rememberHyleHaptics
  * itself a negative outcome; [HyleDiscOff.Rest] (grey) when "off" is just the resting state.
  * On is always green. The pill's angle is the other signal: 0° is vertical, positive is clockwise.
  *
- * Measured from the owner's reference image: disc grey #989898 / green #a5be00 / red #ff0404, an
+ * Colours come from the tokens (off, olivine, carnelian). Measured from the owner's reference image: an
  * inner shadow (about 21% black, blurred ~2.6 units, offset down 2.6 on a 64-unit disc) so the top
  * edge is darkest whatever the pill's angle, a ~9×44 white pill, a faint drop shadow.
  *
@@ -53,9 +54,9 @@ enum class HyleDiscOff { Rest, Negative }
 
 internal const val HYLE_CAP_MILLIS = 180
 
-private val DiscRest = Color(0xFF989898)
-private val DiscNegative = Color(0xFFFF0404)
-private val DiscOn = Color(0xFFA5BE00) // measured from the reference
+private val DiscRest = Color(HyleTokens.Color.themeDarkOff)
+private val DiscNegative = Color(HyleTokens.Color.colorPaletteSignalDanger)
+private val DiscOn = Color(HyleTokens.Color.colorPaletteSignalSuccess)
 
 private fun offColor(o: HyleDiscOff) = if (o == HyleDiscOff.Negative) DiscNegative else DiscRest
 

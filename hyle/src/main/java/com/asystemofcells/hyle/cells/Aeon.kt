@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.asystemofcells.hyle.component.resolve
+import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -173,9 +174,9 @@ internal fun HyleLabelRow(label: String) {
     }
 }
 
-private val CapsuleBaseLight = Color(0xFFF9F9F9)
-private val WashErrorLight = Color(0xFFFFBABA)
-private val WashOkLight = Color(0xFFA6FFB5)
+private val CapsuleBaseLight = Color(HyleTokens.Color.themeLightPane)
+private val WashErrorLight = Color(HyleTokens.Color.themeLightWashSignal)
+private val WashOkLight = Color(HyleTokens.Color.themeLightWashOk)
 
 internal fun capsulePaint(
     c: com.asystemofcells.hyle.theme.HyleColors,
@@ -203,11 +204,11 @@ internal fun capsulePaint(
             CapsuleWash.Ok -> FieldGeometry.WASH_FOCUS
             else -> FieldGeometry.WASH_FOCUS
         },
-        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
         glyph = glyph,
         glyphColor = when (glyph) {
-            FieldGlyph.Alert -> Color(0xFFFF1919)
-            FieldGlyph.Check -> checkColor ?: Color(0xFF3EBD54)
+            FieldGlyph.Alert -> Color(HyleTokens.Color.colorPaletteSignalDanger)
+            FieldGlyph.Check -> checkColor ?: Color(HyleTokens.Color.colorPaletteSignalSuccess)
             FieldGlyph.Star -> c.violet
             else -> c.textMid
         },

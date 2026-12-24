@@ -1,47 +1,48 @@
 package com.asystemofcells.hyle.theme
 
 import androidx.compose.ui.graphics.Color
+import com.asystemofcells.hyle.tokens.HyleTokens
 
-// Aeon token structure, remapped to Fonebrew's dark register (§12 of the spatial
-// redesign brief). One accent: the Fonebrew violet — Aeon blue is retired, and
-// green/amber exist only as fit-check / warning semantics, never as a second
-// accent.
+// The names apps already use, pointed at the one palette in /tokens. A hex written here is a
+// tint derived from a token (noted beside it), never a second opinion about a colour.
+// Error and warning share carnelian and are told apart by shape: see tokens/MEANING.md.
 
 // Surfaces (Swiss-minimal: few steps; edges carried by type, not borders).
-val Ink = Color(0xFF0E0F12)        // base surface
-val Raised = Color(0xFF16181D)     // raised card
-val Inset = Color(0xFF20242B)      // inputs, scroll track
-val Outline = Color(0xFF262A31)    // divider/border
-val Hairline = Color(0x24ECEDEF)   // crisp 1dp edges on OLED (TextHigh @ 14%)
+val Ink = Color(HyleTokens.Color.themeDarkGround)        // base surface
+val Raised = Color(HyleTokens.Color.themeDarkPane)     // raised card
+val Inset = Color(HyleTokens.Color.themeDarkControl)      // inputs, scroll track
+val Outline = Color(HyleTokens.Color.themeDarkLine)    // divider/border
+val Hairline = Color(0x24ECE8E4)   // crisp 1dp edges on OLED (TextHigh @ 14%)
 
 // Text.
-val TextHigh = Color(0xFFECEDEF)
-val TextMid = Color(0xFF9CA3AF)
+val TextHigh = Color(HyleTokens.Color.colorPaletteMatterSilica)
+val TextMid = Color(HyleTokens.Color.colorPaletteMatterSilicon)
 val TextDisabled = Color(0xFF4A4E57)
 
 // The violet ramp, derived from the one Fonebrew violet (#8E7BFF = Primary 700).
-val Violet = Color(0xFF8E7BFF)         // Primary 700 — default
-val VioletHover = Color(0xFF9F8FFF)    // Primary 500 — lightened ~15%
-val VioletPressed = Color(0xFF7262CC)  // Primary 900 — darkened ~20%
+val Violet = Color(HyleTokens.Color.colorPaletteAccentViolet)         // core
+val VioletHover = Color(HyleTokens.Color.colorPaletteAccentVioletBright)    // bright
+val VioletPressed = Color(HyleTokens.Color.colorPaletteAccentVioletDeep)  // deep
 val VioletDim = Color(0xFF2A2541)      // Primary 200 — violet @20% over Ink (selection)
-val OnViolet = Color(0xFF160F2E)
+val OnViolet = Color(HyleTokens.Color.themeDarkOnAccent)
 
 // Semantics (not accents).
-val Success = Color(0xFF3AB700)        // fit: comfortable
-val SuccessDeep = Color(0xFF009828)
-val Warning = Color(0xFFF78819)        // fit: tight · watched markers
-val WarningDim = Color(0xFF2E2310)
-val ErrorRed = Color(0xFFEE322C)
-val Cyan = Color(0xFF08FED5)           // CORE_PHASES.md §1.3 — budget-bar cap-tick accent
+val Success = Color(HyleTokens.Color.colorPaletteSignalSuccess)        // fit: comfortable
+val SuccessDeep = Color(HyleTokens.Color.themeLightOkInk)
+val Warning = Color(HyleTokens.Color.colorPaletteSignalWarning)        // fit: tight · watched markers
+val WarningDim = Color(0xFF331A12)
+val ErrorRed = Color(HyleTokens.Color.colorPaletteSignalDanger)
+val Cyan = Color(HyleTokens.Color.colorPaletteProvenanceCloud)           // alien: from elsewhere
 
 // Light scheme (secondary; the app defaults to dark).
-val LInk = Color(0xFFF9F9F9)
-val LSurface1 = Color(0xFFFFFFFF)
-val LSurface2 = Color(0xFFEEF0F4)
-val LViolet = Color(0xFF5B45D6)
-val LOutline = Color(0xFFD5D7DB)
+val LInk = Color(HyleTokens.Color.themeLightPane)
+val LSurface1 = Color(HyleTokens.Color.themeLightGround)
+val LSurface2 = Color(HyleTokens.Color.themeLightControl)
+val LViolet = Color(HyleTokens.Color.themeLightAccentInk)
+val LOutline = Color(HyleTokens.Color.themeLightLine)
 val LHairline = Color(0x1F2F3238)   // near-black text @ ~12% — crisp 1dp edges on light
-val LTextHigh = Color(0xFF1A1C1F)
-val LTextMid = Color(0xFF5A5E66)
+val LTextHigh = Color(HyleTokens.Color.themeLightInk)
+val LTextMid = Color(HyleTokens.Color.themeLightInk2)
 val LTextDisabled = Color(0xFFA9ADB5)
-val LCyan = Color(0xFF00786A)          // Cyan, darkened for 3:1 legibility on a light ground
+val LCyan = Color(HyleTokens.Color.themeLightCloudInk)          // alien as words on a light ground
+val LSignal = Color(HyleTokens.Color.themeLightSignalInk) // carnelian, readable on a light ground

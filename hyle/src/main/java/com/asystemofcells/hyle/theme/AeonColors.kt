@@ -59,7 +59,7 @@ fun lightHyleColors(accent: Color = DefaultAccent): HyleColors {
         textHigh = LTextHigh, textMid = LTextMid, textDisabled = LTextDisabled,
         violet = ramp.base, violetHover = ramp.hover, violetPressed = ramp.pressed,
         violetDim = ramp.dim, onViolet = ramp.on,
-        success = SuccessDeep, warning = Warning, error = ErrorRed, cyan = LCyan,
+        success = SuccessDeep, warning = LSignal, error = LSignal, cyan = LCyan,
     )
 }
 

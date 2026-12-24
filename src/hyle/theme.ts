@@ -1,0 +1,64 @@
+import { define } from './style.js';
+import { voice } from './voice.js';
+import { accentRamp } from './colour.js';
+
+export type Mode = 'light' | 'dark' | 'auto';
+const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+const KEY = 'hyle-mode';
+const recall = (): Mode => { try { const m = localStorage.getItem(KEY); return m === 'light' || m === 'dark' ? m : 'auto'; } catch { return 'auto'; } };
+let mode: Mode = 'auto';
+
+/** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
+export function setMode(m: Mode, keep = true) {
+  mode = m;
+  if (keep) try { if (m === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch { /* private window */ }
+  const now = m === 'auto' ? sys() : m, root = document.documentElement;
+  if (root.dataset.theme !== now) { root.dataset.theme = now; }
+  document.dispatchEvent(new CustomEvent('hy-theme', { detail: { mode: m, theme: now } }));
+}
+export const getMode = () => mode;
+
+/** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
+export function setAccent(hex: string | null) {
+  const root = document.documentElement, id = 'hy-accent';
+  document.getElementById(id)?.remove();
+  if (hex) {
+    const roles = (th: 'dark' | 'light') => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
+    const s = document.createElement('style');
+    s.id = id;
+    s.textContent = `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`;
+    document.head.append(s);
+  }
+  root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+}
+
+/** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides. */
+export class HyTheme extends HTMLElement {
+  private turns = 0;
+  connectedCallback() {
+    if (this.firstChild) return;
+    this.innerHTML = `<button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
+      <button class="auto hy-round" type="button" aria-label="Follow the system"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
+    const [sky, auto] = Array.from(this.querySelectorAll('button'));
+    sky.onclick = () => { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); voice('toggle-on'); };
+    auto.onclick = () => { setMode(getMode() === 'auto' ? (sys() as Mode) : 'auto'); voice('detent'); };
+    const paint = () => {
+      const dark = document.documentElement.dataset.theme !== 'light';
+      if (this.turns % 2 !== (dark ? 1 : 0)) this.turns++;
+      (this.querySelector('.wheel') as HTMLElement).style.setProperty('--a', `${-this.turns * 180}deg`);
+      this.querySelector('.w')!.textContent = dark ? 'Dark' : 'Light';
+      sky.setAttribute('aria-label', dark ? 'Dark. Press for light.' : 'Light. Press for dark.');
+      auto.setAttribute('aria-pressed', String(getMode() === 'auto'));
+    };
+    document.addEventListener('hy-theme', paint);
+    paint();
+  }
+}
+
+if (typeof document !== 'undefined') {
+  // A page that already carries data-theme (an app's own setting, a host's frame) keeps it.
+  const given = document.documentElement.dataset.theme as Mode | undefined;
+  if (given) mode = given; else setMode(recall(), false);
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (mode === 'auto') setMode('auto', false); });
+  define('hy-theme', HyTheme);
+}

@@ -1,4 +1,6 @@
 import StyleDictionary from 'style-dictionary';
+import { writeFileSync } from 'node:fs';
+import { themeCss } from './lib/tokens.mjs';
 
 /**
  * Hyle Design System — token build pipeline.
@@ -554,4 +556,6 @@ const sd = new StyleDictionary({
 
 await sd.cleanAllPlatforms();
 await sd.buildAllPlatforms();
+// Dark and light roles (--hy-*), from tokens/theme.json.
+writeFileSync('build/web/themes.css', themeCss());
 console.log('\n✔ Tokens built for web, android, ios, swift, qml, kotlin-common');
