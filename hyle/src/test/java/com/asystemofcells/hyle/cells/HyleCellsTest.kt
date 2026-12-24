@@ -1,0 +1,55 @@
+package com.asystemofcells.hyle.cells
+
+import androidx.compose.ui.graphics.Color
+import com.asystemofcells.hyle.theme.HyleColors
+import com.asystemofcells.hyle.theme.contrastRatio
+import com.asystemofcells.hyle.theme.darkHyleColors
+import com.asystemofcells.hyle.theme.darkHyleRoles
+import com.asystemofcells.hyle.theme.lightHyleColors
+import com.asystemofcells.hyle.theme.lightHyleRoles
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HyleCellsTest {
+
+    private val accents = listOf(0xFF8E7BFF, 0xFFCCEC75, 0xFFFF5C20, 0xFF3ED4FF, 0xFF111111, 0xFFFFFFFF, 0xFF7A0000, 0xFF808080, 0xFF0033FF).map { Color(it) }
+    private fun each(check: (String, HyleColors, CellPaint) -> Unit) = accents.forEach { a ->
+        darkHyleColors(a).let { check("dark $a", it, cellPaint(it, darkHyleRoles())) }
+        lightHyleColors(a).let { check("light $a", it, cellPaint(it, lightHyleRoles())) }
+    }
+
+    @Test fun `the name in a chosen cell reads on any accent`() = each { who, _, p ->
+        assertTrue("$who ${contrastRatio(p.ground, p.accentInk)}", contrastRatio(p.ground, p.accentInk) >= 4.5f)
+    }
+
+    @Test fun `the name on a primary button reads from its lit edge to its shaded one`() = each { who, _, p ->
+        for (f in listOf(p.lit, p.accent, p.shade)) assertTrue("$who ${contrastRatio(p.onAccent, f)}", contrastRatio(p.onAccent, f) >= 4.5f)
+    }
+
+    @Test fun `every act leaves room for its own shape`() {
+        for (a in HyleAct.entries) for (light in listOf(true, false)) {
+            val (start, end) = actPadding(a, light)
+            assertTrue("$a", start >= 0.3f && end >= 0.3f)
+        }
+        // The name never runs into the disc, the hollow or the bite.
+        for (a in listOf(HyleAct.JOIN, HyleAct.KEEP, HyleAct.REMOVE)) assertTrue(actPadding(a, false).second > 0.6f)
+    }
+
+    @Test fun `a press on the sky is always by hand and always the other one`() {
+        for (m in HyleThemeMode.entries) for (sys in listOf(true, false)) {
+            val next = m.pressed(sys)
+            assertTrue(next != HyleThemeMode.AUTO)
+            assertEquals(!m.isDark(sys), next.isDark(sys))
+        }
+    }
+
+    @Test fun `letting go of Auto keeps what the phone chose`() {
+        for (sys in listOf(true, false)) {
+            assertEquals(sys, HyleThemeMode.AUTO.autoPressed(sys).isDark(sys))
+            assertEquals(HyleThemeMode.AUTO, HyleThemeMode.LIGHT.autoPressed(sys))
+        }
+        assertFalse(HyleThemeMode.LIGHT.isDark(true))
+    }
+}
