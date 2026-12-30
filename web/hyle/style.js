@@ -1,6 +1,13 @@
-/** How a violet shape is lit: a bright top, the colour itself where the words sit, a deep foot. A chosen tile keeps its light lower. */
-export const LIT = [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']];
-export const ON = [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']];
+/** How a shape is lit, always from above: a violet one has a bright top, its own colour where the words sit and a deep foot. A chosen tile keeps its light lower. */
+const FILLS = {
+    body: [0.25, [[0, 'pressed'], [0.55, 'control'], [1, 'pane']]],
+    lit: [0.22, [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']]],
+    on: [0.22, [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']]],
+};
+/** The gradients, named hy-body, hy-lit and hy-on. A column is drawn turned, so its own are turned back. */
+export const fills = (id = '') => Object.entries(FILLS).flatMap(([k, [lean, stops]]) => ['', '-col'].map((col) => `<linearGradient id="hy-${k}${col}${id}" x1="0" y1="0" ${col ? `x2="1" y2="${lean}"` : `x2="${lean}" y2="1"`}>${stops.map(([at, c]) => `<stop offset="${at}" style="stop-color:var(--hy-${c})"/>`).join('')}</linearGradient>`)).join('');
+/** Points every fill at one theme's gradients. */
+export const filled = (id) => Object.keys(FILLS).flatMap((k) => ['', '-col'].map((col) => [`fill-${k}${col}`, `url(#hy-${k}${col}${id})`]));
 /** One stylesheet for every element here. Colours are roles (--hy-*) from tokens/theme.json, never values. */
 export const css = `
 @property --hy-t { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -26,13 +33,14 @@ hy-cells { position: relative; display: inline-flex; vertical-align: top; max-wi
 hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
+hy-cells[data-col] > svg path.tile { fill: var(--hy-fill-body-col, url(#hy-body-col)); }
 hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; }
 hy-cells > svg path.dormant { fill: none; stroke-opacity: .8; stroke-dasharray: 3 4; }
 hy-cells > svg path.body.open { stroke-opacity: .85; }
 hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
 hy-cells > svg path.loose { fill: none; stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; }
 hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > svg path.rim { fill: none; stroke-opacity: .8; }
-hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); }
+hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); } hy-cells[data-col] > svg path.tile.on { fill: var(--hy-fill-on-col, url(#hy-on-col)); }
 /* Violet whose work runs on this device has a radium edge. The role is clear on light, where nothing can glow. */
 hy-cells > svg path.local:where(.body.primary, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
 hy-cells > svg path.tile.dormant, hy-cells > svg path.tile.dormant.on { fill: none; }
@@ -145,8 +153,7 @@ export function wear() {
     defs.setAttribute('aria-hidden', 'true');
     defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     defs.innerHTML = `<svg width="0" height="0"><defs>
-    <linearGradient id="hy-body" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" style="stop-color:var(--hy-pressed)"/><stop offset=".55" style="stop-color:var(--hy-control)"/><stop offset="1" style="stop-color:var(--hy-pane)"/></linearGradient>
-    ${[['lit', LIT], ['on', ON]].map(([k, v]) => `<linearGradient id="hy-${k}" x1="0" y1="0" x2=".22" y2="1">${v.map(([at, c]) => `<stop offset="${at}" style="stop-color:var(--hy-${c})"/>`).join('')}</linearGradient>`).join('')}
+    ${fills()}
     <radialGradient id="hy-glow-local"><stop offset=".3" style="stop-color:var(--color-provenance-native);stop-opacity:.75"/><stop offset="1" style="stop-color:var(--color-provenance-native);stop-opacity:0"/></radialGradient>
     <radialGradient id="hy-glow-cloud"><stop offset=".3" style="stop-color:var(--color-provenance-cloud);stop-opacity:.65"/><stop offset="1" style="stop-color:var(--color-provenance-cloud);stop-opacity:0"/></radialGradient>
   </defs></svg>`;

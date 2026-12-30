@@ -921,9 +921,16 @@ function voice(id        , opt                                     = {}) {
 return { events, soundOn, setSound, touchOn, setTouch, render, voice };
 })();
 const _style = (() => {
-/** How a violet shape is lit: a bright top, the colour itself where the words sit, a deep foot. A chosen tile keeps its light lower. */
-const LIT                     = [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']];
-const ON                     = [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']];
+/** How a shape is lit, always from above: a violet one has a bright top, its own colour where the words sit and a deep foot. A chosen tile keeps its light lower. */
+const FILLS                                   = {
+  body: [0.25, [[0, 'pressed'], [0.55, 'control'], [1, 'pane']]],
+  lit: [0.22, [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']]],
+  on: [0.22, [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']]],
+};
+/** The gradients, named hy-body, hy-lit and hy-on. A column is drawn turned, so its own are turned back. */
+const fills = (id = '')         => Object.entries(FILLS).flatMap(([k, [lean, stops]]) => ['', '-col'].map((col) => `<linearGradient id="hy-${k}${col}${id}" x1="0" y1="0" ${col ? `x2="1" y2="${lean}"` : `x2="${lean}" y2="1"`}>${stops.map(([at, c]) => `<stop offset="${at}" style="stop-color:var(--hy-${c})"/>`).join('')}</linearGradient>`)).join('');
+/** Points every fill at one theme's gradients. */
+const filled = (id        )                     => Object.keys(FILLS).flatMap((k) => ['', '-col'].map((col)                   => [`fill-${k}${col}`, `url(#hy-${k}${col}${id})`]));
 /** One stylesheet for every element here. Colours are roles (--hy-*) from tokens/theme.json, never values. */
 const css = `
 @property --hy-t { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -947,13 +954,14 @@ hy-cells { position: relative; display: inline-flex; vertical-align: top; max-wi
 hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
+hy-cells[data-col] > svg path.tile { fill: var(--hy-fill-body-col, url(#hy-body-col)); }
 hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; }
 hy-cells > svg path.dormant { fill: none; stroke-opacity: .8; stroke-dasharray: 3 4; }
 hy-cells > svg path.body.open { stroke-opacity: .85; }
 hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
 hy-cells > svg path.loose { fill: none; stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; }
 hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > svg path.rim { fill: none; stroke-opacity: .8; }
-hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); }
+hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); } hy-cells[data-col] > svg path.tile.on { fill: var(--hy-fill-on-col, url(#hy-on-col)); }
 /* Violet whose work runs on this device has a radium edge. The role is clear on light, where nothing can glow. */
 hy-cells > svg path.local:where(.body.primary, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
 hy-cells > svg path.tile.dormant, hy-cells > svg path.tile.dormant.on { fill: none; }
@@ -1058,8 +1066,7 @@ function wear()       {
   defs.setAttribute('aria-hidden', 'true');
   defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
   defs.innerHTML = `<svg width="0" height="0"><defs>
-    <linearGradient id="hy-body" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" style="stop-color:var(--hy-pressed)"/><stop offset=".55" style="stop-color:var(--hy-control)"/><stop offset="1" style="stop-color:var(--hy-pane)"/></linearGradient>
-    ${[['lit', LIT], ['on', ON]].map(([k, v]) => `<linearGradient id="hy-${k}" x1="0" y1="0" x2=".22" y2="1">${(v                      ).map(([at, c]) => `<stop offset="${at}" style="stop-color:var(--hy-${c})"/>`).join('')}</linearGradient>`).join('')}
+    ${fills()}
     <radialGradient id="hy-glow-local"><stop offset=".3" style="stop-color:var(--color-provenance-native);stop-opacity:.75"/><stop offset="1" style="stop-color:var(--color-provenance-native);stop-opacity:0"/></radialGradient>
     <radialGradient id="hy-glow-cloud"><stop offset=".3" style="stop-color:var(--color-provenance-cloud);stop-opacity:.65"/><stop offset="1" style="stop-color:var(--color-provenance-cloud);stop-opacity:0"/></radialGradient>
   </defs></svg>`;
@@ -1075,7 +1082,7 @@ function define(name        , c                          )       {
   wear();
   if (!customElements.get(name)) customElements.define(name, c);
 }
-return { LIT, ON, css, wear, still, define };
+return { fills, filled, css, wear, still, define };
 })();
 const _light = (() => {
 const { define } = _style;
@@ -1755,7 +1762,7 @@ const { voice } = _voice;
 const { accentRamp } = _colour;
 const { grow,                                      } = _theming;
 const { neck } = _membrane;
-const { LIT, ON, define, still } = _style;
+const { define, filled, fills, still } = _style;
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 const KEY = 'hyle-mode';
 const recall = ()       => { try { const m = localStorage.getItem(KEY); return m === 'light' || m === 'dark' ? m : 'auto'; } catch { return 'auto'; } };
@@ -1786,7 +1793,7 @@ function setAccent(hex               ) {
 function themeRoles(g       , th                  , id = '')         {
   const own                              = [['size', `${g.theme.size}px`], ['lean', g.lean], ['moves', g.moves], ['loops', g.moves > 1 ? 'running' : 'paused'], ['organism', g.theme.organism], ['wash-focus', `${g[th].accent}60`]];
   if (g.theme.face) own.push(['face', g.theme.face]);
-  if (id) own.push(['fill-body', `url(#hy-body-${id})`], ['fill-lit', `url(#hy-lit-${id})`], ['fill-on', `url(#hy-on-${id})`]);
+  if (id) own.push(...filled(`-${id}`));
   return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
 }
 /**
@@ -1805,11 +1812,10 @@ function wearTheme(theme                       , on              = document.docu
     const at = (th        ) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
     s.textContent = `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`;
     document.head.append(s);
-    // A gradient takes its colours where it stands, so each theme brings its own three.
+    // A gradient takes its colours where it stands, so each theme brings its own.
     const f = document.createElement('div');
     f.id = `hy-fills-${id}`; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    const stop = (at        , k        ) => `<stop offset="${at}" style="stop-color:var(--hy-${k})"/>`;
-    f.innerHTML = `<svg width="0" height="0"><defs><linearGradient id="hy-body-${id}" x1="0" y1="0" x2=".25" y2="1">${stop(0, 'pressed')}${stop(0.55, 'control')}${stop(1, 'pane')}</linearGradient><linearGradient id="hy-lit-${id}" x1="0" y1="0" x2=".22" y2="1">${LIT.map(([at, k]) => stop(at, k)).join('')}</linearGradient><linearGradient id="hy-on-${id}" x1="0" y1="0" x2=".22" y2="1">${ON.map(([at, k]) => stop(at, k)).join('')}</linearGradient></defs></svg>`;
+    f.innerHTML = `<svg width="0" height="0"><defs>${fills(`-${id}`)}</defs></svg>`;
     (on === document.documentElement ? document.body : on).prepend(f);
   } else delete on.dataset.wears;
   document.dispatchEvent(new CustomEvent('hy-worn'));
@@ -2092,7 +2098,7 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, LIT: _style.LIT, ON: _style.ON, css: _style.css, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, fills: _style.fills, filled: _style.filled, css: _style.css, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {

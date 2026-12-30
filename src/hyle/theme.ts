@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow, type Grown, type Theme, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
-import { LIT, ON, define, still } from './style.js';
+import { define, filled, fills, still } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -38,7 +38,7 @@ export function setAccent(hex: string | null) {
 export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
   const own: [string, string | number][] = [['size', `${g.theme.size}px`], ['lean', g.lean], ['moves', g.moves], ['loops', g.moves > 1 ? 'running' : 'paused'], ['organism', g.theme.organism], ['wash-focus', `${g[th].accent}60`]];
   if (g.theme.face) own.push(['face', g.theme.face]);
-  if (id) own.push(['fill-body', `url(#hy-body-${id})`], ['fill-lit', `url(#hy-lit-${id})`], ['fill-on', `url(#hy-on-${id})`]);
+  if (id) own.push(...filled(`-${id}`));
   return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
 }
 
@@ -58,11 +58,10 @@ export function wearTheme(theme: Partial<Theme> | null, on: HTMLElement = docume
     const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
     s.textContent = `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`;
     document.head.append(s);
-    // A gradient takes its colours where it stands, so each theme brings its own three.
+    // A gradient takes its colours where it stands, so each theme brings its own.
     const f = document.createElement('div');
     f.id = `hy-fills-${id}`; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    const stop = (at: number, k: string) => `<stop offset="${at}" style="stop-color:var(--hy-${k})"/>`;
-    f.innerHTML = `<svg width="0" height="0"><defs><linearGradient id="hy-body-${id}" x1="0" y1="0" x2=".25" y2="1">${stop(0, 'pressed')}${stop(0.55, 'control')}${stop(1, 'pane')}</linearGradient><linearGradient id="hy-lit-${id}" x1="0" y1="0" x2=".22" y2="1">${LIT.map(([at, k]) => stop(at, k)).join('')}</linearGradient><linearGradient id="hy-on-${id}" x1="0" y1="0" x2=".22" y2="1">${ON.map(([at, k]) => stop(at, k)).join('')}</linearGradient></defs></svg>`;
+    f.innerHTML = `<svg width="0" height="0"><defs>${fills(`-${id}`)}</defs></svg>`;
     (on === document.documentElement ? document.body : on).prepend(f);
   } else delete on.dataset.wears;
   document.dispatchEvent(new CustomEvent('hy-worn'));

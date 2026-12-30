@@ -532,21 +532,21 @@ private fun CellLight(cell: HyleCell, p: CellPaint, dark: Boolean) {
     )
 }
 
-/** A gradient that runs the way the web's does, whatever the size of the body it fills. */
-private fun sweep(path: Path, lean: Float, vararg stops: Pair<Float, Color>): Brush {
+/** A gradient that runs the way the web's does, whatever the size of the body it fills. A column is drawn turned, so its light is turned back. */
+private fun sweep(path: Path, lean: Float, col: Boolean, vararg stops: Pair<Float, Color>): Brush {
     val b = path.getBounds()
     val w = max(1f, b.width)
     val h = max(1f, b.height)
     val m = lean * lean + 1f
-    val gx = lean / w / m
-    val gy = 1f / h / m
+    val gx = (if (col) 1f else lean) / w / m
+    val gy = (if (col) lean else 1f) / h / m
     val k = gx * gx + gy * gy
     return Brush.linearGradient(*stops, start = Offset(b.left, b.top), end = Offset(b.left + gx / k, b.top + gy / k))
 }
 
-private fun CellPaint.body(path: Path) = sweep(path, 0.25f, 0f to pressed, 0.55f to control, 1f to pane)
-private fun CellPaint.glad(path: Path) = sweep(path, 0.22f, 0f to top, 0.2f to lit, 0.62f to accent, 0.84f to shade, 1f to foot)
-private fun CellPaint.chosen(path: Path) = sweep(path, 0.22f, 0f to top, 0.45f to accentInk, 0.84f to held, 1f to foot)
+private fun CellPaint.body(path: Path, col: Boolean = false) = sweep(path, 0.25f, col, 0f to pressed, 0.55f to control, 1f to pane)
+private fun CellPaint.glad(path: Path, col: Boolean = false) = sweep(path, 0.22f, col, 0f to top, 0.2f to lit, 0.62f to accent, 0.84f to shade, 1f to foot)
+private fun CellPaint.chosen(path: Path, col: Boolean = false) = sweep(path, 0.22f, col, 0f to top, 0.45f to accentInk, 0.84f to held, 1f to foot)
 
 /** Radium round a violet shape whose work runs here: a lit edge and the light it throws, in three rings. */
 private fun DrawScope.localRim(path: Path, p: CellPaint, cell: HyleCell) {
@@ -623,10 +623,10 @@ private fun DrawScope.drawCells(
             val one = lone || b.from == b.to
             val path = b.line.toPath()
             when {
-                one && on(i) -> { drawPath(path, p.chosen(path)); here = i to path }
+                one && on(i) -> { drawPath(path, p.chosen(path, at.col)); here = i to path }
                 one && !cells[i].enabled -> Unit
-                primary -> drawPath(path, p.glad(path))
-                else -> drawPath(path, p.body(path))
+                primary -> drawPath(path, p.glad(path, at.col))
+                else -> drawPath(path, p.body(path, at.col))
             }
             if (one && ring.getOrElse(i) { false }) { lit = path; chosen = on(i) }
         }

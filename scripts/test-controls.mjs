@@ -83,6 +83,12 @@ await test('a menu opens on its first entry, moves with arrows and says which on
   key(document.activeElement, 'ArrowDown'); document.activeElement.click(); is([heard.at(-1), document.activeElement, b.getAttribute('aria-expanded')], [['hy-pick', 'rm', 'Remove'], b, 'false'], 'taken');
   b.click(); await wait(); key(document.activeElement, 'Escape'); is([$('.hy-menu'), document.activeElement], [null, b], 'closed');
 });
+await test('a choice that does not fit stands up, lit from above, with every tile drawn', async () => {
+  const box = document.createElement('div'); box.style.width = '150px'; box.innerHTML = '<hy-cells choice="one" shape="square" foldable label="State"><button>At rest</button><button aria-checked="true" data-where="local">Working here</button><button disabled>Working elsewhere</button></hy-cells>'; document.body.append(box); await wait(80);
+  const fill = (q) => { const p = box.querySelector(q); return p && getComputedStyle(p).fill.replace(/"/g, ''); };
+  is([box.firstChild.hasAttribute('data-col'), box.querySelectorAll('path.tile').length, fill('path.tile:not(.on):not(.dormant)'), fill('path.tile.on'), fill('path.tile.dormant'), fill('path.rim')], [true, 3, 'url(#hy-body-col)', 'url(#hy-on-col)', 'none', 'none'], 'column');
+  const g = document.querySelector('#hy-on-col'); is([g.getAttribute('x2'), Number(g.getAttribute('y2')) < 0.5], ['1', true], 'turned back'); box.remove();
+});
 await test('a change from outside settles: nothing keeps redrawing', async () => { await wait(900); let n = 0; const o = new MutationObserver((r) => (n += r.length)); o.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); await wait(400); is(n, 0, 'mutations while idle'); });
 await fetch('/said', { method: 'POST', body: JSON.stringify(out) });
 </script>`;
