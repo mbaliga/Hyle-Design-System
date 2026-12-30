@@ -118,7 +118,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
       <hy-select id="f-order" required label="Order" options="Beetles,Flies,Wasps and bees,Moths,True bugs,Dragonflies,Mantises,Crickets,Harvestmen,Spiders,Springtails"></hy-select>
       <label for="f-id">Number</label>
       <hy-capsule><input id="f-id" disabled placeholder="Given when it is filed"></hy-capsule>
-      <div class="sw"><hy-switch on id="s-glow">Keep on this device</hy-switch><hy-switch>Tick when I scroll</hy-switch><hy-switch loss id="s-keep">Back up tonight</hy-switch></div>
+      <div class="sw"><hy-switch on id="s-glow">Keep on this device</hy-switch><hy-switch id="s-tick">Tick when I scroll</hy-switch><hy-switch loss id="s-keep">Back up tonight</hy-switch></div>
       <div class="end"><hy-cells mute><button data-act="send" data-form="primary" id="go">File it</button></hy-cells><hy-cells mute><button data-act="remove" data-form="open" id="clear">Clear</button></hy-cells></div>
       <p id="said" role="status"></p>
     </form>

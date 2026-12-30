@@ -85,12 +85,12 @@ hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
 hy-cells[data-col] > svg path.tile { fill: var(--hy-fill-body-col, url(#hy-body-col)); }
-hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; }
+hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; } hy-cells[data-col] > svg path.tile.primary { fill: var(--hy-fill-lit-col, url(#hy-lit-col)); }
 hy-cells > svg path.dormant { fill: none; stroke-opacity: .8; stroke-dasharray: 3 4; }
 hy-cells > svg path.body.open { stroke-opacity: .85; }
 hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
-hy-cells > svg path.body.died { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; stroke-dasharray: 7 5; }
-hy-cells > svg .bead { fill: var(--color-provenance-native); } hy-cells > svg .bead.onto { fill: var(--hy-on-accent); } hy-cells > svg .bead.away { fill: none; stroke: var(--color-provenance-cloud); stroke-width: 2; }
+hy-cells > svg path:is(.body, .tile).died { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; stroke-dasharray: 7 5; }
+hy-cells > svg .bead { fill: var(--hy-local-ink); } hy-cells > svg .bead.onto { fill: var(--hy-on-accent); } hy-cells > svg .bead.away { fill: none; stroke: var(--hy-cloud-ink); stroke-width: 2; }
 hy-cells > svg path.loose { fill: none; stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; }
 hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > svg path.rim { fill: none; stroke-opacity: .8; }
 hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); } hy-cells[data-col] > svg path.tile.on { fill: var(--hy-fill-on-col, url(#hy-on-col)); }
@@ -186,8 +186,8 @@ hy-theme .wheel { position: absolute; left: 22px; top: 52px; width: 0; height: 0
 hy-theme .wheel i { position: absolute; left: -6px; top: -36px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transform-origin: 6px 36px; }
 hy-theme .sun { background: var(--color-provenance-native) !important; box-shadow: 0 0 20px 8px var(--color-provenance-native); } hy-theme .moon { transform: rotate(180deg); box-shadow: 0 0 14px 4px rgba(255,255,255,.55); }
 hy-theme .auto { width: 44px; color: var(--hy-ink-2); } hy-theme .auto svg { width: 28px; height: 28px; display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; overflow: visible; }
-hy-theme .auto g { transform-origin: 20px 6px; } hy-theme .auto[aria-pressed="true"] { color: var(--hy-ink); } hy-theme .auto[aria-pressed="true"] g { animation: hy-swing .9s ease-in-out infinite alternate; animation-play-state: var(--hy-loops, running); }
-@keyframes hy-swing { from { transform: rotate(-27deg); } to { transform: rotate(27deg); } }
+hy-theme .auto g { transform-origin: 20px 6px; } hy-theme .auto[aria-pressed="true"] { color: var(--hy-ink); } hy-theme .auto[aria-pressed="true"] g { animation: hy-swing 4.8s ease-in-out; animation-play-state: var(--hy-loops, running); }
+@keyframes hy-swing { 10% { transform: rotate(27deg); } 28% { transform: rotate(-24deg); } 46% { transform: rotate(18deg); } 64% { transform: rotate(-11deg); } 82% { transform: rotate(5deg); } }
 
 /* Confirm: one large question, one filled answer, one plain way back. */
 dialog.hy-sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0 24px max(28px, env(safe-area-inset-bottom)); border: 0; background: var(--hy-ground); color: var(--hy-ink); font-family: var(--hy-face, system-ui, sans-serif); }

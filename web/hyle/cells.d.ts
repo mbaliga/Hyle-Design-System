@@ -51,10 +51,12 @@ export declare class HyCells extends HyControl {
     private grown;
     private grownAt;
     private anchor;
-    private dividing;
-    private working;
+    /** Work that runs, for each button, and how far each has split for it. */
     private jobs;
-    private died;
+    private halves;
+    private died?;
+    private hit?;
+    private cue?;
     private last;
     private ro?;
     private ready;
@@ -63,6 +65,7 @@ export declare class HyCells extends HyControl {
     private from?;
     private held?;
     get opened(): boolean;
+    private scrolls;
     /** Too wide for its place, as last measured. */
     over: boolean;
     get cells(): HTMLButtonElement[];
@@ -84,6 +87,8 @@ export declare class HyCells extends HyControl {
     protected refresh(): void;
     protected focal(): HTMLButtonElement | undefined;
     protected refuse(): void;
+    /** ARIA has no word for a group that needs an answer, so it is said beside its name, until it is said as a fault. */
+    private ask;
     /** Said to a screen reader, and shown to nobody. */
     private say;
     private forgive;
@@ -113,6 +118,9 @@ export declare class HyCells extends HyControl {
     /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
     private perform;
     private asleep;
+    /** Work runs from this button. One that stands alone may have been replaced since the work began. */
+    private works;
+    private fell;
     private dead;
     private choose;
     private tell;
@@ -123,8 +131,8 @@ export declare class HyCells extends HyControl {
     private menu;
     /** Arrive as one cell and divide into the group: 280ms, once. */
     grow(anchor?: number): void;
-    /** A lone cell divides while a promise runs, then closes. Nothing else can be pressed until it does. If the promise fails, the button says so until the next press. */
-    work<T>(job: Promise<T>): Promise<T>;
+    /** The button that was pressed divides while a promise runs, then closes, and cannot be pressed again until it does. If the promise fails, it says so until the next press. In a group, `on` names another button. */
+    work<T>(job: Promise<T>, on?: HTMLButtonElement | null): Promise<T>;
     private kick;
     /** One frame of whatever is moving. Returns true while there is more to come. */
     step(now: number): boolean;

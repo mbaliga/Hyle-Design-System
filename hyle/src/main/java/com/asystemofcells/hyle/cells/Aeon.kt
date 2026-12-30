@@ -23,7 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -269,6 +274,8 @@ fun HyleField(
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val caret = remember { FocusRequester() }
+    val keys = LocalSoftwareKeyboardController.current
     val hasError = error != null || isError
     val ring = keyboardFocusRing(focused && enabled, c.violet)
     val paint = rememberCapsuleAnim(capsulePaint(
@@ -322,6 +329,8 @@ fun HyleField(
                 .fillMaxWidth()
                 .heightIn(min = tall)
                 .hyleContainer(paint, if (singleLine) Dp.Unspecified else tall + 4.dp)
+                // The badge is part of the field: a tap there starts typing too.
+                .pointerInput(enabled) { if (enabled) detectTapGestures { caret.requestFocus(); keys?.show() } }
                 // Text clears the status slot (1.08 pill heights from the left edge).
                 // A second line needs room above and below it, or it runs into the capsule's ends.
                 .padding(vertical = if (singleLine) 0.dp else FIELD_LINE_PADDING)
@@ -345,7 +354,7 @@ fun HyleField(
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
                 interactionSource = interaction,
-                modifier = Modifier.fillMaxWidth().then(told).then(fieldModifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(caret).then(told).then(fieldModifier),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {

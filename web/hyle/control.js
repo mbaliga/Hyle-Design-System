@@ -96,8 +96,8 @@ export class HyControl extends Base {
         super.focus(o);
     else
         at?.focus(o); }
-    /** What is said when it is needed and empty: `hint`, or the word for it. */
-    get lack() { return this.getAttribute('hint') ?? words.needed; }
+    /** What is said when it is needed and empty: `hint`, or the word for it. An empty hint is no hint: a page often starts with one. */
+    get lack() { return this.getAttribute('hint') || words.needed || 'Needed'; }
     /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
     said() {
         const all = Array.from(this.inside.labels);

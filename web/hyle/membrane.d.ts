@@ -51,6 +51,8 @@ export interface TissueShape {
     anchor?: number;
     /** 0..1, a lone cell split down the middle while it works. */
     dividing?: number;
+    /** The same for each cell of a group: how far it is split, 0..1. */
+    split?: number[];
     /** What corners and leans are measured against: the height, or one cell in a tall column. */
     unit?: number;
 }

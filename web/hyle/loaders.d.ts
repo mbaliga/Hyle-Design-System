@@ -59,6 +59,9 @@ export declare class HyMitosis extends Base {
     private get busy();
     private pale;
     private paint;
+    private due?;
+    private sized;
+    /** It can be called before the element is in the page. The work then begins when it is. */
     start(regions: Record<string, Region>, opt?: {
         quiet?: boolean;
     }): void;

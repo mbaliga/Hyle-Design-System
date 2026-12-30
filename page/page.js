@@ -35,7 +35,11 @@ function mark() {
   if (now) { now.setAttribute('aria-current', 'true'); const n = $('#nav'); n.scrollTo({ left: now.offsetLeft - n.clientWidth / 2 + now.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }
 }
 let queued = false;
-addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; mark(); }); } }, { passive: true });
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; mark(); tick(); }); } }, { passive: true });
+/* One tick for every hand's width, once its switch is on. */
+let ticked = 0;
+function tick() { const n = Math.round(scrollY / 90); if (n === ticked) return; ticked = n; if ($('#s-tick').on) voice('detent', { step: ((n % 8) + 8) % 8 }); }
+$('#s-tick').addEventListener('hy-change', (e) => { if (e.detail.on && !soundOn()) { setSound(true); paintSound(); } });
 
 /* ---- the plate: a wall of cells under one moving light. Press one and it divides. */
 const FRAG = `precision highp float;

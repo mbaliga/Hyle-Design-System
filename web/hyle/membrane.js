@@ -31,7 +31,7 @@ export function stand(w, h, grown = 1, anchor = 0.5) {
  * seam belongs to the two names beside it, so a group looks the same wherever it appears.
  */
 export function tissue(s) {
-    const { names, edges, w, h, shape = 'square', organism = 'hyle', variance = 0.55, gap = 2, shift = [], grown = 1, anchor = 0.5, dividing = 0, unit = h } = s;
+    const { names, edges, w, h, shape = 'square', organism = 'hyle', variance = 0.55, gap = 2, shift = [], grown = 1, anchor = 0.5, dividing = 0, split = [], unit = h } = s;
     const count = names.length, { now, left } = stand(w, h, grown, anchor), k = now / w;
     const rank = [];
     let r = 0;
@@ -48,6 +48,14 @@ export function tissue(s) {
     const seams = edges.map((edge, i) => seam(left + (edge + (shift[i] || 0)) * k, gene(`${names[i]}|${names[i + 1]}`, organism), grown >= 1 ? 1 : ease((grown - 0.16 - (0.45 * rank[i]) / Math.max(1, count - 1)) / 0.3)));
     if (dividing > 0 && count === 1)
         seams.push(seam(w / 2, gene(names[0], organism), dividing));
+    // The cells that work are split too, so there can be more bodies than names. `of` says whose each one is.
+    const of = names.map((_, i) => i);
+    if (count > 1)
+        for (let i = count - 1; i >= 0; i--)
+            if (split[i] > 0) {
+                seams.splice(i, 0, seam(left + (((edges[i - 1] ?? 0) + (edges[i] ?? w)) / 2) * k, gene(names[i], organism), split[i]));
+                of.splice(i, 0, i);
+            }
     const groups = [];
     let from = 0;
     seams.forEach((sm, i) => { if (sm.open > 0.01) {
@@ -59,7 +67,7 @@ export function tissue(s) {
     return groups.map(([a, b]) => {
         const L = a > 0 ? side(seams[a - 1], 1) : [corner(left, 0, shape, unit), corner(left, h, shape, unit)];
         const R = b < seams.length ? side(seams[b], -1) : [corner(left + now, 0, shape, unit), corner(left + now, h, shape, unit)];
-        return { ...soften([L[0], ...R, ...L.slice(1).reverse()]), from: a, to: Math.min(b, count - 1) };
+        return { ...soften([L[0], ...R, ...L.slice(1).reverse()]), from: of[a] ?? a, to: of[Math.min(b, of.length - 1)] };
     });
 }
 /**

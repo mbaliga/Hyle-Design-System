@@ -4,11 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.EaseOutCubic
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,10 +96,12 @@ fun HyleThemeSwitch(
         val to = if ((now % 2 == 1) == dark) now else now + 1
         if (still) turn.snapTo(to.toFloat()) else turn.animateTo(to.toFloat(), tween(900, easing = CubicBezierEasing(0.45f, 0.05f, 0.3f, 1f)))
     }
-    // The clock runs only while the phone decides. It is read where it is drawn, so nothing is composed again for it.
-    val swing = if (auto && !still && LocalHyleBody.current.moves > 1) {
-        rememberInfiniteTransition(label = "clock").animateFloat(-27f, 27f, infiniteRepeatable(tween(900, easing = EaseInOut), RepeatMode.Reverse), label = "swing")
-    } else null
+    // The clock is set going when the phone takes over, and comes to rest. It is read where it is drawn, so nothing is composed again for it.
+    val swing = remember { Animatable(0f) }
+    val runs = auto && !still && LocalHyleBody.current.moves > 1
+    LaunchedEffect(runs) {
+        if (runs) for (to in listOf(27f, -24f, 18f, -11f, 5f, 0f)) swing.animateTo(to, tween(800, easing = EaseInOut)) else swing.snapTo(0f)
+    }
 
     val says = stringResource(if (dark) R.string.hyle_dark_theme else R.string.hyle_light_theme)
     val turns = stringResource(if (dark) R.string.hyle_use_light else R.string.hyle_use_dark)
@@ -175,7 +174,7 @@ fun HyleThemeSwitch(
                 .drawBehind {
                     // A pendulum, 28 of the web's 44 units wide, drawn in a 40-unit box.
                     val u = 28f / 40f * U * density
-                    withTransform({ translate(size.width / 2 - 20f * u, size.height / 2 - 20f * u); scale(u, u, Offset.Zero); rotate(swing?.value ?: 0f, Offset(20f, 6f)) }) {
+                    withTransform({ translate(size.width / 2 - 20f * u, size.height / 2 - 20f * u); scale(u, u, Offset.Zero); rotate(swing.value, Offset(20f, 6f)) }) {
                         val ink = if (auto) p.ink else p.ink2
                         drawLine(ink, Offset(20f, 6f), Offset(20f, 23.4f), 2f, StrokeCap.Round)
                         drawCircle(ink, 4.7f, Offset(20f, 28.2f), style = Stroke(2f))

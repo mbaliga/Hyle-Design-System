@@ -515,7 +515,8 @@ private fun Tissue(
             else -> wide.sum().coerceIn(min(box.minWidth, room), room)
         }
         if (!col) {
-            wide = if (fill) List(n) { i -> (w * (i + 1)) / n - (w * i) / n } else {
+            // Filling a width, all are as wide as each other, unless a name would be cut for it: then only what is left over is shared.
+            wide = if (fill && wide.max() <= w / n) List(n) { i -> (w * (i + 1)) / n - (w * i) / n } else {
                 val extra = w - wide.sum()
                 if (extra >= 0) wide.mapIndexed { i, v -> v + (extra * (i + 1)) / n - (extra * i) / n } else listOf(w)
             }

@@ -160,8 +160,8 @@ export class HyCapsule extends Base {
         if (i.validity.valid)
             return null;
         if (!v && !i.validity.badInput && i.validity.valueMissing)
-            return this.judged ? this.getAttribute('needed') ?? words.needed : null;
-        return this.getAttribute('hint') ?? (i.validationMessage || words.dead);
+            return this.judged ? this.getAttribute('needed') || words.needed : null;
+        return this.getAttribute('hint') || i.validationMessage || words.dead;
     }
     /** Marks an empty required field too. Returns true when the field can go. */
     report() { if (!this.input)
@@ -372,13 +372,16 @@ export class HySelect extends HyControl {
         this.refresh(); }
     focal() { return this.btn; }
     refuse() { this.report(); }
-    formResetCallback() { this.value = this.getAttribute('value') ?? this.chosen() ?? ''; }
+    formResetCallback() { this.wrong = false; this.value = this.getAttribute('value') ?? this.chosen() ?? ''; }
     formStateRestoreCallback(was) { this.value = this.kept(was); }
     /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */
     get sent() { return this.shut[this.at] ? '' : this.value; }
     /** Marks an empty required choice. Returns true when it can go. */
     report() { if (!this.cap || this.sent || !this.required || this.disabled)
-        return true; show(this.cap, 'alert', 'signal'); speak(this.note, this.lack, true); fit(this.cap, this.note); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.note.id, true); return false; }
+        return true; this.wrong = true; this.accuse(true); return false; }
+    /** It was refused, and says so until something is chosen or the form is reset. */
+    wrong = false;
+    accuse(again) { show(this.cap, 'alert', 'signal'); speak(this.note, this.lack, again); fit(this.cap, this.note); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.note.id, true); }
     /** Reads the options again, keeping what was chosen if it is still there. */
     refresh() {
         if (!this.cap)
@@ -393,7 +396,7 @@ export class HySelect extends HyControl {
         this.built = true;
         const over = this.open ? this.worth[this.mod(Math.round(this.to))] : undefined;
         const before = this.value ? come ?? this.value : this.wanted || come;
-        this.list = [...(blank ? [] : [this.getAttribute('placeholder') ?? words.select]), ...said, ...own.map((o) => o.getAttribute('label') || o.textContent.trim())];
+        this.list = [...(blank ? [] : [this.getAttribute('placeholder') || words.select]), ...said, ...own.map((o) => o.getAttribute('label') || o.textContent.trim())];
         this.worth = [...(blank ? [] : ['']), ...said, ...own.map(worth)];
         this.shut = [...(blank ? [] : [false]), ...said.map(() => false), ...own.map((o, i) => (o.hasAttribute('disabled') || !!o.closest('optgroup[disabled]')) && !(blank && !i))];
         this.of = [...(blank ? [] : ['']), ...said.map(() => ''), ...own.map((o) => (o.closest('optgroup')?.getAttribute('label')) ?? '')];
@@ -403,7 +406,7 @@ export class HySelect extends HyControl {
         this.hear.replaceChildren(...this.list.map((t, i) => { const d = document.createElement('div'); d.id = `${this.id_}-${i}`; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', 'false'); if (this.shut[i])
             d.setAttribute('aria-disabled', 'true'); d.textContent = this.of[i] ? `${t}, ${this.of[i]}` : t; return d; }));
         this.marked = '';
-        const by = this.getAttribute('aria-labelledby'), label = this.getAttribute('label') ?? this.getAttribute('aria-label') ?? (this.said() || words.choose);
+        const by = this.getAttribute('aria-labelledby'), label = this.getAttribute('label') || this.getAttribute('aria-label') || this.said() || words.choose;
         for (const x of [this.btn, this.hear]) {
             x.setAttribute('aria-label', label);
             if (by)
@@ -455,6 +458,10 @@ export class HySelect extends HyControl {
         this.cap.removeAttribute('data-below');
         speak(this.note, null);
         this.carry(this.sent || null, this.required && !this.sent, this.value);
+        if (this.sent || !this.required)
+            this.wrong = false;
+        else if (this.wrong && !this.disabled && !this.open)
+            this.accuse(false);
     }
     show() {
         this.open = true;
@@ -499,6 +506,8 @@ export class HySelect extends HyControl {
             this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' });
             voice('commit');
         }
+        else if (this.wrong)
+            this.settle();
         this.kick();
     }
     kick() { if (this.open)
@@ -648,8 +657,11 @@ export class HySwitch extends HyControl {
             this.append(p); }
     attributeChangedCallback() { this.refresh(); }
     focal() { return this; }
+    /** It was refused, and says so until it is on or the form is reset. */
+    wrong = false;
     refuse() {
         const hint = this.own[1];
+        this.wrong = true;
         show(this, 'alert', 'signal');
         hint.textContent = this.lack;
         fit(this, hint);
@@ -667,7 +679,7 @@ export class HySwitch extends HyControl {
     }
     /** The page's own words in it. */
     get says() { return Array.from(this.childNodes).filter((n) => !this.own.includes(n)).map((n) => n.textContent).join('').trim(); }
-    formResetCallback() { this.on = this.first; }
+    formResetCallback() { this.wrong = false; this.on = this.first; this.refresh(); }
     formStateRestoreCallback(was) { const t = this.kept(was); this.on = !!t && t !== 'off'; }
     get on() { return this.hasAttribute('on'); }
     set on(v) { this.toggleAttribute('on', !!v); }
@@ -683,7 +695,7 @@ export class HySwitch extends HyControl {
     refresh() {
         if (!this.own)
             return;
-        const name = this.getAttribute('label') ?? (this.says ? '' : this.said());
+        const name = this.getAttribute('label') || (this.says ? '' : this.said());
         christen(this, name);
         this.setAttribute('aria-checked', String(this.on));
         this.setAttribute('aria-disabled', String(this.disabled));
@@ -699,6 +711,10 @@ export class HySwitch extends HyControl {
         this.removeAttribute('aria-invalid');
         this.removeAttribute('data-below');
         describe(this, this.own[1].id, false);
+        if (this.on || !this.required)
+            this.wrong = false;
+        else if (this.wrong && !this.disabled)
+            this.refuse();
     }
     /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
     reach() { if (!this.on)

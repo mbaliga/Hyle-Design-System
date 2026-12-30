@@ -120,6 +120,9 @@ export declare class HySelect extends HyControl {
     private get sent();
     /** Marks an empty required choice. Returns true when it can go. */
     report(): boolean;
+    /** It was refused, and says so until something is chosen or the form is reset. */
+    private wrong;
+    private accuse;
     /** Reads the options again, keeping what was chosen if it is still there. */
     protected refresh(): void;
     /** Tell a screen reader which option the list is on. */
@@ -162,6 +165,8 @@ export declare class HySwitch extends HyControl {
     private whole;
     attributeChangedCallback(): void;
     protected focal(): this;
+    /** It was refused, and says so until it is on or the form is reset. */
+    private wrong;
     protected refuse(): void;
     /** The page's own words in it. */
     private get says();

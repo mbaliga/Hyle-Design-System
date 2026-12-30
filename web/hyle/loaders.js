@@ -98,8 +98,18 @@ export class HyMitosis extends Base {
         this.setAttribute('role', 'group');
         this.c.setAttribute('role', 'progressbar');
         this.christen();
+        // Started in a tab that is not shown, it has no size yet. It is drawn once it has one.
+        new ResizeObserver(() => { if (this.root && this.busy && !(this.W && this.H) && this.offsetWidth && this.offsetHeight) {
+            this.sized();
+            this.kick();
+        } }).observe(this);
+        if (this.due) {
+            const [r, o] = this.due;
+            this.due = undefined;
+            this.start(r, o);
+        }
     }
-    christen() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
+    christen() { const l = this.getAttribute('label') || words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
     /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
     tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on)
         this.c.removeAttribute('aria-hidden');
@@ -147,7 +157,14 @@ export class HyMitosis extends Base {
     get busy() { return Object.values(this.st).some((s) => s.s !== 'done'); }
     pale = false;
     paint() { this.pale = ground(this) === 'light'; this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
+    due;
+    sized() { this.W = this.offsetWidth; this.H = this.offsetHeight; const d = Math.min(devicePixelRatio || 1, 2); this.c.width = Math.round(this.W * d); this.c.height = Math.round(this.H * d); this.g.setTransform(d, 0, 0, d, 0, 0); }
+    /** It can be called before the element is in the page. The work then begins when it is. */
     start(regions, opt = {}) {
+        if (!this.c) {
+            this.due = [regions, opt];
+            return;
+        }
         if (!Object.keys(regions).length) {
             if (this.root)
                 this.clear();
@@ -155,14 +172,9 @@ export class HyMitosis extends Base {
         }
         this.map = regions;
         this.quiet = !!opt.quiet;
-        this.W = this.offsetWidth;
-        this.H = this.offsetHeight;
         this.paint();
         this.frames = 0;
-        const d = Math.min(devicePixelRatio || 1, 2);
-        this.c.width = Math.round(this.W * d);
-        this.c.height = Math.round(this.H * d);
-        this.g.setTransform(d, 0, 0, d, 0, 0);
+        this.sized();
         let n = 0;
         const build = (t) => {
             const kids = typeof t === 'string' ? [] : [build(t[0]), build(t[1])];
@@ -198,11 +210,12 @@ export class HyMitosis extends Base {
         this.unask();
         this.christen();
         this.tell();
-        this.say(this.quiet ? '' : this.getAttribute('label') ?? words.loading);
+        this.say(this.quiet ? '' : this.getAttribute('label') || words.loading);
         this.kick();
     }
     /** Drop everything at once: the work was called off. */
-    clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.unask(); this.tell(); this.say(''); }
+    clear() { this.due = undefined; if (!this.c)
+        return; this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.unask(); this.tell(); this.say(''); }
     /** In two halves: Chromium 158's software canvas drops a lone clear that covers all of it. */
     wipe() { const m = Math.ceil(this.W / 2); this.g.clearRect(0, 0, m, this.H); this.g.clearRect(m, 0, this.W, this.H); }
     stage() { this.wanted = Math.min(this.order.length, this.wanted + 1); this.kick(); }
@@ -283,6 +296,8 @@ export class HyMitosis extends Base {
     }
     draw(now) {
         const { g, W, H, cells, col } = this, gap = clamp(W * 0.027, 4, 10);
+        if (!W || !H)
+            return;
         this.frames++;
         g.clearRect(0, 0, W, H);
         const on = clamp((now - this.t0 - 80) / 120, 0, 1);
@@ -464,7 +479,7 @@ export class HySubsurface extends Base {
             this.last = t;
             this.env += (to - this.env) * (1 - Math.exp(-dt / (to > this.env ? 0.045 : 0.11)));
             this.stir *= Math.exp(-dt / 0.14);
-            this.ox += (20 + 110 * Number(this.getAttribute('amount') ?? 0.6)) * this.env * (1 + 4 * this.stir) * 0.0078 * dt;
+            this.ox += (20 + 110 * Number(this.getAttribute('amount') || 0.6)) * this.env * (1 + 4 * this.stir) * 0.0078 * dt;
             if (!to && this.env < 0.03) {
                 this.env = 0;
                 this.paint();
@@ -484,7 +499,7 @@ export class HySubsurface extends Base {
         this.frames++;
         const kind = this.getAttribute('kind') === 'cloud', light = ground(this) === 'light';
         const col = ink(this, light ? (kind ? '--hy-cloud-ink' : '--hy-local-ink') : kind ? '--color-provenance-cloud' : '--color-provenance-native');
-        const d = this.img.data, amt = Number(this.getAttribute('amount') ?? 0.6), peak = this.env * (0.1 + 0.16 * amt), fe = Math.max(4, Math.min(w, h) * 0.22), { ox } = this;
+        const d = this.img.data, amt = Number(this.getAttribute('amount') || 0.6), peak = this.env * (0.1 + 0.16 * amt), fe = Math.max(4, Math.min(w, h) * 0.22), { ox } = this;
         // The movement keeps its shape on a big surface: the noise is measured against the surface, not the pixel.
         const z = Math.min(1, 46 / Math.max(w, h));
         for (let row = 0, i = 0; row < h; row++)

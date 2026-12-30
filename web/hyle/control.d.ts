@@ -45,7 +45,7 @@ export declare abstract class HyControl extends Base {
     checkValidity(): boolean;
     reportValidity(): boolean;
     focus(o?: FocusOptions): void;
-    /** What is said when it is needed and empty: `hint`, or the word for it. */
+    /** What is said when it is needed and empty: `hint`, or the word for it. An empty hint is no hint: a page often starts with one. */
     protected get lack(): string;
     /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
     protected said(): string;
