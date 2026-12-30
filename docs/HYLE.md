@@ -138,7 +138,7 @@ each works alone. The join is a neck, never a shared outline, and each part keep
 
 `<hy-mitosis>` is for a thing that is not here yet. Nothing is drawn before 80ms and nothing divides before
 300ms, so a quick load shows no loader. Content never waits for the animation. A stalled region goes still, a
-failed one dies, and a press grows it back. `<hy-subsurface>` is for a thing that is here while work goes on
+failed one dies, and a press grows it back. `<hy-subsurface>` (light alone, so the page says "busy" itself) is for a thing that is here while work goes on
 in it: an eighth of the size, at most 20 draws a second. At rest both draw nothing. With reduced motion both
 hold one still frame.
 

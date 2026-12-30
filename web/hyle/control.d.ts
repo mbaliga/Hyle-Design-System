@@ -6,7 +6,14 @@ export declare const ours: <T extends Element>(e: T) => T;
 /** Markup that was copied, or saved and put back, brings Hyle's old nodes with it. They are taken out before new ones are made. */
 export declare const tidy: (at: Element, ...told: (Element | null | undefined)[]) => void;
 /** The words of a <label>, without those of a control that stands in it. */
-export declare const wordsOf: (label: Node, but: Node) => string;
+export declare const wordsOf: (label: Node) => string;
+/** True while a form or a field is only being asked, with checkValidity(). Nothing is shown then and nothing takes focus, as with the browser's own. */
+export declare const asked: () => boolean;
+export declare const quiet: <T>(ask: () => T) => T;
+/** The browser sends the same event for a quiet check as for a loud one, so a quiet one is marked as it starts. */
+export declare const hush: (on: {
+    checkValidity(): boolean;
+} | null | undefined) => void;
 /** Names something for a screen reader, unless the page has named it itself. The name given is kept beside it, so that it is known again in a copy. */
 export declare const christen: (el: Element, name: string) => void;
 /**
@@ -40,13 +47,14 @@ export declare abstract class HyControl extends Base {
     focus(o?: FocusOptions): void;
     /** What is said when it is needed and empty: `hint`, or the word for it. */
     protected get lack(): string;
-    /** What a <label> says of it. A label can be round the control, so what changes inside the control itself is not news. */
+    /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
     protected said(): string;
     private ear?;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
     protected shout(detail: Record<string, unknown>): void;
     /** What was kept, or what a browser fills in by itself. */
     protected kept(was: unknown): string;
+    formAssociatedCallback(form: HTMLFormElement | null): void;
     formDisabledCallback(off: boolean): void;
     /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
     protected carry(value: string | FormData | null, missing: boolean, state: string): void;

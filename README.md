@@ -83,8 +83,8 @@ own `input` and `change`.
 | Element | Attributes | Properties and methods | Events |
 | --- | --- | --- | --- |
 | `hy-cells` | `choice="one\|any"`, `name`, `value`, `required`, `disabled`, `label`, `hint`, `shape="square\|capsule"`, `size="large"`, `fill`, `mute`, `organism` | `value`, `values`, `checkValidity()`, `work(promise)` | `hy-change` `{ value, label, on }` · `hy-pick` `{ value, label }` from a menu |
-| a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"`, `value`, `aria-checked="true"` if it starts chosen (or `aria-pressed` in a choice of `any`), `disabled` | | `click` |
-| `hy-capsule` | `hint`, `needed`; everything else goes on your `<input>` | `value`, `check`, `report()`, `settle()` | your input's own |
+| a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"` (no commas in a label), `value`, `aria-checked="true"` if it starts chosen (or `aria-pressed` in a choice of `any`), `disabled` | | `click` |
+| `hy-capsule` | `hint`, `needed`; everything else goes on your `<input>`, which can be any kind that takes typed text | `value`, `check`, `report()`, `settle()` | your input's own |
 | `hy-select` | `options="A,B"` or `<option>`s, `name`, `value`, `required`, `disabled`, `label`, `placeholder`, `hint` | `value`, `checkValidity()`, `report()` | `hy-change` `{ value, label }` |
 | `hy-switch` | `on`, `loss`, `name`, `value`, `required`, `disabled`, `label`, `hint` | `on`, `checked`, `checkValidity()` | `hy-change` `{ on, value, label }` |
 | `hy-light` | `kind="local\|cloud\|open\|dead"`, `label`, `live` | | |
@@ -102,6 +102,10 @@ more.addEventListener('hy-pick', (e) => console.log(e.detail.value));   // mv or
 
 If a server renders your markup and React or Vue takes it over in the browser, import Hyle after that has happened: the
 controls add their drawing as soon as they load.
+
+`hy-mitosis` covers the part of the page it stands in, so give that part `position: relative`. Its regions are boxes in that part's own
+pixels, by name: `loader.start({ map: { x: 0, y: 0, w: 320, h: 180, label: 'Map' }, notes: { x: 0, y: 192, w: 320, h: 90, cloud: true } })`, and
+then `loader.land('map')` when the map is there. `hy-subsurface` is light alone: say in words, or with `aria-busy`, that work goes on.
 
 Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
 `hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.

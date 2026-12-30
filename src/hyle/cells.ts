@@ -7,7 +7,7 @@ import { voice } from './voice.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'data-form', 'data-where', 'data-act', 'data-menu', 'value', 'type'];
 const keep = (e: Element, k: string, v: string) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
-const named = (b: HTMLButtonElement) => b.textContent!.trim().replace(/\s+/g, ' ');
+const named = (b: HTMLButtonElement) => b.textContent!.trim().replace(/\s+/g, ' ') || (b.getAttribute('aria-label') ?? '');
 const worth = (b: HTMLButtonElement) => b.getAttribute('value') ?? named(b);
 /** Round a violet button the ring stands off, because violet on violet cannot be seen. */
 const halo = (d: string) => `<path class="gap out" d="${d}"/><path class="gap" d="${d}"/>`;
@@ -40,7 +40,9 @@ function run(now: number) {
 }
 let listening = false;
 /** Words change width when their typeface arrives. */
-function faces() { if (listening) return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn'))); }
+function faces() { if (listening) return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn')));
+  // The reading direction can change while the page is open, on any part of it.
+  new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-worn'))).observe(document, { subtree: true, attributes: true, attributeFilter: ['dir'] }); }
 
 /**
  * <hy-cells>: buttons as one tissue. Put real <button>s inside.
@@ -91,8 +93,9 @@ export class HyCells extends HyControl {
   private ro?: ResizeObserver;
   private ready = false;
   private shutMenu?: () => void;
-  /** The button a menu came out of. */
+  /** The button a menu came out of, and what it held then. */
   private from?: HTMLButtonElement;
+  private held?: string;
   get opened(): boolean { return !!this.shutMenu; }
   /** Too wide for its place, as last measured. */
   over = false;
@@ -241,7 +244,7 @@ export class HyCells extends HyControl {
       else if (!this.disabled && b.hasAttribute('data-hy-out')) { const t = b.getAttribute('data-hy-out')!; b.removeAttribute('data-hy-out'); if (t) b.setAttribute('tabindex', t); else b.removeAttribute('tabindex'); }
     }
     this.tally();
-    if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from))) this.shutMenu();
+    if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from) || this.from.dataset.menu !== this.held)) { const b = this.from, back = this.contains(document.activeElement); this.shutMenu(); if (back && b?.isConnected) b.focus(); }
   }
   /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
   private rove() {
@@ -274,16 +277,17 @@ export class HyCells extends HyControl {
 
   /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
   get value(): string { return this.values[0] ?? ''; }
-  set value(v: string | number | readonly (string | number)[] | null) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined || v === '' ? [] : this.getAttribute('choice') === 'any' ? String(v).split(',') : [String(v)]; }
+  set value(v: string | number | readonly (string | number)[] | null) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : this.getAttribute('choice') === 'any' ? (v === '' ? [] : String(v).split(',')) : [String(v)]; }
   get values(): string[] { return this.picked.map(worth); }
   set values(v: string[]) { this.wanted = v.map(String); if (this.ready) { this.dress(); this.kick(); } }
   /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
   private take() {
-    const v = this.wanted, cells = this.cells, is = (b: HTMLButtonElement, x: string) => worth(b) === x || named(b) === x;
+    const v = this.wanted, cells = this.cells, is = (b: HTMLButtonElement, x: string) => worth(b) === x || (!!x && named(b) === x);
     if (!v || !this.hasAttribute('choice')) return;
     if (this.getAttribute('choice') === 'any') for (const b of cells) keep(b, 'aria-pressed', String(v.some((x) => is(b, x))));
     else { const i = cells.findIndex((b) => v.some((x) => is(b, x))); cells.forEach((b, j) => keep(b, 'aria-checked', String(i === j))); if (i >= 0) this.wanted = undefined; }
-    if (v.every((x) => cells.some((b) => is(b, x)))) this.wanted = undefined;
+    // An empty value is a tile's when one has it ("All"), and otherwise means none.
+    if (v.every((x) => cells.some((b) => is(b, x))) || (cells.length && v.length === 1 && !v[0])) this.wanted = undefined;
   }
 
   private deed(b: HTMLButtonElement): Act | undefined { return (b.dataset.act as Act | undefined) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
@@ -342,7 +346,7 @@ export class HyCells extends HyControl {
     const again = this.from === b;
     if (this.shutMenu) { this.shutMenu(); if (again) { voice('press'); return; } }
     const m = ours(document.createElement('hy-cells')) as HyCells;
-    this.from = m.from = b;
+    this.from = m.from = b; this.held = b.dataset.menu;
     m.className = 'hy-menu';
     m.setAttribute('role', 'menu');
     m.setAttribute('aria-label', b.dataset.name ?? '');

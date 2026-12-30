@@ -7,7 +7,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'data-form', 'data-where', 'data-act', 'data-menu', 'value', 'type'];
 const keep = (e, k, v) => { if (e.getAttribute(k) !== v)
     e.setAttribute(k, v); };
-const named = (b) => b.textContent.trim().replace(/\s+/g, ' ');
+const named = (b) => b.textContent.trim().replace(/\s+/g, ' ') || (b.getAttribute('aria-label') ?? '');
 const worth = (b) => b.getAttribute('value') ?? named(b);
 /** Round a violet button the ring stands off, because violet on violet cannot be seen. */
 const halo = (d) => `<path class="gap out" d="${d}"/><path class="gap" d="${d}"/>`;
@@ -41,8 +41,14 @@ function run(now) {
 }
 let listening = false;
 /** Words change width when their typeface arrives. */
-function faces() { if (listening)
-    return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn'))); }
+function faces() {
+    if (listening)
+        return;
+    listening = true;
+    document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn')));
+    // The reading direction can change while the page is open, on any part of it.
+    new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-worn'))).observe(document, { subtree: true, attributes: true, attributeFilter: ['dir'] });
+}
 export class HyCells extends HyControl {
     static observedAttributes = ['choice', 'label', 'shape', 'size', 'organism', 'variance', 'required', 'name', 'disabled', 'value', 'hint'];
     svg;
@@ -68,8 +74,9 @@ export class HyCells extends HyControl {
     ro;
     ready = false;
     shutMenu;
-    /** The button a menu came out of. */
+    /** The button a menu came out of, and what it held then. */
     from;
+    held;
     get opened() { return !!this.shutMenu; }
     /** Too wide for its place, as last measured. */
     over = false;
@@ -336,8 +343,12 @@ export class HyCells extends HyControl {
                 }
             }
         this.tally();
-        if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from)))
+        if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from) || this.from.dataset.menu !== this.held)) {
+            const b = this.from, back = this.contains(document.activeElement);
             this.shutMenu();
+            if (back && b?.isConnected)
+                b.focus();
+        }
     }
     /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
     rove() {
@@ -398,7 +409,7 @@ export class HyCells extends HyControl {
     }
     /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
     get value() { return this.values[0] ?? ''; }
-    set value(v) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined || v === '' ? [] : this.getAttribute('choice') === 'any' ? String(v).split(',') : [String(v)]; }
+    set value(v) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : this.getAttribute('choice') === 'any' ? (v === '' ? [] : String(v).split(',')) : [String(v)]; }
     get values() { return this.picked.map(worth); }
     set values(v) { this.wanted = v.map(String); if (this.ready) {
         this.dress();
@@ -406,7 +417,7 @@ export class HyCells extends HyControl {
     } }
     /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
     take() {
-        const v = this.wanted, cells = this.cells, is = (b, x) => worth(b) === x || named(b) === x;
+        const v = this.wanted, cells = this.cells, is = (b, x) => worth(b) === x || (!!x && named(b) === x);
         if (!v || !this.hasAttribute('choice'))
             return;
         if (this.getAttribute('choice') === 'any')
@@ -418,7 +429,8 @@ export class HyCells extends HyControl {
             if (i >= 0)
                 this.wanted = undefined;
         }
-        if (v.every((x) => cells.some((b) => is(b, x))))
+        // An empty value is a tile's when one has it ("All"), and otherwise means none.
+        if (v.every((x) => cells.some((b) => is(b, x))) || (cells.length && v.length === 1 && !v[0]))
             this.wanted = undefined;
     }
     deed(b) { return b.dataset.act ?? (b.dataset.form === 'more' ? 'share' : undefined); }
@@ -520,6 +532,7 @@ export class HyCells extends HyControl {
         }
         const m = ours(document.createElement('hy-cells'));
         this.from = m.from = b;
+        this.held = b.dataset.menu;
         m.className = 'hy-menu';
         m.setAttribute('role', 'menu');
         m.setAttribute('aria-label', b.dataset.name ?? '');

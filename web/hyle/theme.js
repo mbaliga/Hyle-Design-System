@@ -103,6 +103,10 @@ export class HyTheme extends Base {
         }
         this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
+        // Where someone can choose, their choice is kept, also when the page came with a data-theme of its own.
+        const kept = recall();
+        if (kept !== 'auto' && (mode !== kept || document.documentElement.dataset.theme !== kept))
+            setMode(kept, false);
         const [sky, auto] = Array.from(this.querySelectorAll('button'));
         sky.onclick = () => { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); voice('toggle-on'); };
         auto.onclick = () => { setMode(getMode() === 'auto' ? sys() : 'auto'); voice('detent'); };

@@ -1,4 +1,4 @@
-import { HyControl, christen, describe, ours, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -84,7 +84,7 @@ export class HyCapsule extends Base {
       for (const e of ['input', 'focusin', 'focusout']) this.addEventListener(e, () => this.settle());
       this.addEventListener('animationstart', (e) => { if (e.target === this.input && /^hy-(right|wrong|shut)$/.test(e.animationName)) this.settle(); });
       this.addEventListener('invalid', (e) => {
-        const i = this.input; if (e.target !== i || !i) return;
+        const i = this.input; if (e.target !== i || !i || asked()) return;
         e.preventDefault(); this.settle(true);
         if (Array.from(i.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid')) === i) i.focus();
       }, true);
@@ -126,6 +126,7 @@ export class HyCapsule extends Base {
   settle(strict = false) {
     const i = this.input, hint = this.note;
     if (!i || !hint) return;
+    hush(i.form); hush(i);
     const v = i.value, focus = i.matches(':focus');
     this.toggleAttribute('data-held', focus);
     if (strict) this.judged = true;
@@ -143,7 +144,7 @@ export class HyCapsule extends Base {
     i.setAttribute('aria-invalid', String(!!wrong));
     describe(i, hint.id, !!wrong);
     // In a <label> what is said of a fault would become part of the name.
-    const label = this.closest('label'); if (label && !i.hasAttribute('aria-labelledby')) christen(i, wordsOf(label, this));
+    const label = this.closest('label'); if (label && !i.hasAttribute('aria-labelledby')) christen(i, wordsOf(label));
     const g = this.dataset.glyph as Glyph;
     if (g !== this.was) { if (g === 'alert') voice('limit'); else if (g === 'check') voice('detent', { step: 5 }); }
     this.was = g;
@@ -169,7 +170,7 @@ export class HySelect extends HyControl {
   private at = 0; private pos = 0; private to = 0; private e = 0; private eTo = 0; private raf = 0; private last = 0; private open = false; private ticked = 0;
   private drag: { y: number; p: number; moved: boolean; t: number; v: number } | null = null;
   private typed = ''; private typedAt = 0; private wheel = 0; private id_ = `hy-list-${++uid}`;
-  private seen?: MutationObserver; private ro?: ResizeObserver; private wide = 0; private of: string[] = []; private roomUp = 1e9; private roomDown = 1e9;
+  private seen?: MutationObserver; private ro?: ResizeObserver; private wide = 0; private of: string[] = []; private roomUp = 1e9; private roomDown = 1e9; private lift = 0;
 
   get loops() { return this.list.length > 9; }
   get value(): string { return this.worth[this.at] ?? ''; }
@@ -211,7 +212,7 @@ export class HySelect extends HyControl {
     });
     const up = (ev: PointerEvent) => {
       const d = this.drag; this.drag = null; if (!d) return;
-      if (!d.moved) { const r = this.cap.getBoundingClientRect(); this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2) / this.row)), true); return; }
+      if (!d.moved) { const r = this.cap.getBoundingClientRect(); this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2 + this.lift) / this.row)), true); return; }
       this.to = this.clamp(Math.round(this.pos + d.v * 160)); this.kick();
     };
     this.pop.addEventListener('pointerup', up); this.pop.addEventListener('pointercancel', up);
@@ -312,9 +313,14 @@ export class HySelect extends HyControl {
   }
   private paint() {
     const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
-    const up = Math.max(H / 2, Math.min(this.roomUp, ((this.loops ? 4 : Math.min(4, this.pos)) + 0.5) * R + 0.05 * H)), dn = Math.max(H / 2, Math.min(this.roomDown, ((this.loops ? 4 : Math.min(4, n - 1 - this.pos)) + 0.5) * R + 0.05 * H));
+    const reach = (rows: number) => ((this.loops ? 4 : Math.min(4, rows)) + 0.5) * R + 0.05 * H, above = reach(this.pos), below = reach(n - 1 - this.pos);
+    // Near an edge of the screen the whole list moves away from it, badge and arrows with it.
+    const s = below > this.roomDown ? Math.min(below - this.roomDown, Math.max(0, this.roomUp - above)) : above > this.roomUp ? -Math.min(above - this.roomUp, Math.max(0, this.roomDown - below)) : 0;
+    const up = Math.max(H / 2, Math.min(this.roomUp - s, above)), dn = Math.max(H / 2, Math.min(this.roomDown + s, below));
+    this.lift = s * k;
+    for (const e of [this.cap.querySelector('.badge'), this.cap.querySelector('.chev')] as SVGElement[]) e.style.transform = this.lift ? `translateY(${-this.lift}px)` : '';
     const u = H / 2 + (up - H / 2) * k, d = H / 2 + (dn - H / 2) * k, sel = Math.round(this.pos), base = Math.floor(this.pos) - 5;
-    this.pop.style.top = `${H / 2 - u}px`; this.pop.style.height = `${u + d}px`;
+    this.pop.style.top = `${H / 2 - u - this.lift}px`; this.pop.style.height = `${u + d}px`;
     this.rows.forEach((r, j) => {
       const v = base + j;
       if (!this.loops && (v < 0 || v > n - 1)) { r.style.display = 'none'; return; }

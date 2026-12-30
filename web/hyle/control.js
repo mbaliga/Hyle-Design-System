@@ -21,11 +21,25 @@ export const tidy = (at, ...told) => {
                     describe(t, x.id, false);
     }
 };
+const CONTROLS = 'hy-cells, hy-select, hy-switch, hy-capsule';
 /** The words of a <label>, without those of a control that stands in it. */
-export const wordsOf = (label, but) => {
-    const read = (n) => (n === but || (n instanceof Element && (n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true')) ? '' : n.nodeType === 3 ? n.data : Array.from(n.childNodes).map(read).join(''));
+export const wordsOf = (label) => {
+    const read = (n) => ((n instanceof Element && (n.matches(CONTROLS) || n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true')) ? '' : n.nodeType === 3 ? n.data : Array.from(n.childNodes).map(read).join(''));
     return read(label).replace(/\s+/g, ' ').trim();
 };
+let quietly = 0;
+/** True while a form or a field is only being asked, with checkValidity(). Nothing is shown then and nothing takes focus, as with the browser's own. */
+export const asked = () => quietly > 0;
+export const quiet = (ask) => { quietly++; try {
+    return ask();
+}
+finally {
+    quietly--;
+} };
+const hushed = new WeakSet();
+/** The browser sends the same event for a quiet check as for a loud one, so a quiet one is marked as it starts. */
+export const hush = (on) => { if (!on || hushed.has(on))
+    return; hushed.add(on); const ask = on.checkValidity; on.checkValidity = () => quiet(() => ask.call(on)); };
 /** Names something for a screen reader, unless the page has named it itself. The name given is kept beside it, so that it is known again in a copy. */
 export const christen = (el, name) => {
     const now = el.getAttribute('aria-label') ?? '';
@@ -55,6 +69,8 @@ export class HyControl extends Base {
         // The control says it itself, where it is, so the browser's own bubble stays away. The first one in the form takes focus.
         this.addEventListener('invalid', (e) => {
             e.preventDefault();
+            if (asked())
+                return;
             this.refuse();
             const first = Array.from(this.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid'));
             if (!first || first === this)
@@ -74,7 +90,7 @@ export class HyControl extends Base {
     get validity() { return this.inside.validity; }
     get validationMessage() { return this.inside.validationMessage; }
     get willValidate() { return this.inside.willValidate; }
-    checkValidity() { return this.inside.checkValidity(); }
+    checkValidity() { return quiet(() => this.inside.checkValidity()); }
     reportValidity() { return this.inside.reportValidity(); }
     focus(o) { const at = this.focal(); if (at === this)
         super.focus(o);
@@ -82,13 +98,13 @@ export class HyControl extends Base {
         at?.focus(o); }
     /** What is said when it is needed and empty: `hint`, or the word for it. */
     get lack() { return this.getAttribute('hint') ?? words.needed; }
-    /** What a <label> says of it. A label can be round the control, so what changes inside the control itself is not news. */
+    /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
     said() {
         const all = Array.from(this.inside.labels);
-        this.ear ??= new MutationObserver((r) => { if (r.some((x) => !this.contains(x.target)))
+        this.ear ??= new MutationObserver((r) => { if (r.some((x) => !(x.target instanceof Element ? x.target : x.target.parentElement)?.closest(CONTROLS)))
             this.refresh(); });
         all.forEach((l) => this.ear.observe(l, { childList: true, characterData: true, subtree: true }));
-        return all.map((l) => wordsOf(l, this)).filter(Boolean).join(' ');
+        return all.map(wordsOf).filter(Boolean).join(' ');
     }
     ear;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
@@ -99,6 +115,7 @@ export class HyControl extends Base {
     }
     /** What was kept, or what a browser fills in by itself. */
     kept(was) { const t = typeof was === 'string' ? was : ''; return t.startsWith('hy:') ? t.slice(3) : t; }
+    formAssociatedCallback(form) { hush(form); }
     formDisabledCallback(off) { this.off = off; this.refresh(); }
     /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
     carry(value, missing, state) {

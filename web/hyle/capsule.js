@@ -1,4 +1,4 @@
-import { HyControl, christen, describe, ours, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -96,7 +96,7 @@ export class HyCapsule extends Base {
                 this.settle(); });
             this.addEventListener('invalid', (e) => {
                 const i = this.input;
-                if (e.target !== i || !i)
+                if (e.target !== i || !i || asked())
                     return;
                 e.preventDefault();
                 this.settle(true);
@@ -170,6 +170,8 @@ export class HyCapsule extends Base {
         const i = this.input, hint = this.note;
         if (!i || !hint)
             return;
+        hush(i.form);
+        hush(i);
         const v = i.value, focus = i.matches(':focus');
         this.toggleAttribute('data-held', focus);
         if (strict)
@@ -202,7 +204,7 @@ export class HyCapsule extends Base {
         // In a <label> what is said of a fault would become part of the name.
         const label = this.closest('label');
         if (label && !i.hasAttribute('aria-labelledby'))
-            christen(i, wordsOf(label, this));
+            christen(i, wordsOf(label));
         const g = this.dataset.glyph;
         if (g !== this.was) {
             if (g === 'alert')
@@ -246,6 +248,7 @@ export class HySelect extends HyControl {
     of = [];
     roomUp = 1e9;
     roomDown = 1e9;
+    lift = 0;
     get loops() { return this.list.length > 9; }
     get value() { return this.worth[this.at] ?? ''; }
     set value(x) { const v = String(x ?? ''); this.wanted = v; if (!this.cap)
@@ -324,7 +327,7 @@ export class HySelect extends HyControl {
                 return;
             if (!d.moved) {
                 const r = this.cap.getBoundingClientRect();
-                this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2) / this.row)), true);
+                this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2 + this.lift) / this.row)), true);
                 return;
             }
             this.to = this.clamp(Math.round(this.pos + d.v * 160));
@@ -511,9 +514,15 @@ export class HySelect extends HyControl {
     }
     paint() {
         const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
-        const up = Math.max(H / 2, Math.min(this.roomUp, ((this.loops ? 4 : Math.min(4, this.pos)) + 0.5) * R + 0.05 * H)), dn = Math.max(H / 2, Math.min(this.roomDown, ((this.loops ? 4 : Math.min(4, n - 1 - this.pos)) + 0.5) * R + 0.05 * H));
+        const reach = (rows) => ((this.loops ? 4 : Math.min(4, rows)) + 0.5) * R + 0.05 * H, above = reach(this.pos), below = reach(n - 1 - this.pos);
+        // Near an edge of the screen the whole list moves away from it, badge and arrows with it.
+        const s = below > this.roomDown ? Math.min(below - this.roomDown, Math.max(0, this.roomUp - above)) : above > this.roomUp ? -Math.min(above - this.roomUp, Math.max(0, this.roomDown - below)) : 0;
+        const up = Math.max(H / 2, Math.min(this.roomUp - s, above)), dn = Math.max(H / 2, Math.min(this.roomDown + s, below));
+        this.lift = s * k;
+        for (const e of [this.cap.querySelector('.badge'), this.cap.querySelector('.chev')])
+            e.style.transform = this.lift ? `translateY(${-this.lift}px)` : '';
         const u = H / 2 + (up - H / 2) * k, d = H / 2 + (dn - H / 2) * k, sel = Math.round(this.pos), base = Math.floor(this.pos) - 5;
-        this.pop.style.top = `${H / 2 - u}px`;
+        this.pop.style.top = `${H / 2 - u - this.lift}px`;
         this.pop.style.height = `${u + d}px`;
         this.rows.forEach((r, j) => {
             const v = base + j;

@@ -1028,12 +1028,12 @@ hy-cells > svg path.join { fill: var(--hy-control); stroke: none; }
 hy-cells > svg path.gap { fill: none; stroke: var(--hy-ground); stroke-opacity: 1; stroke-width: 4; } hy-cells > svg path.gap.out { stroke: var(--hy-ink); stroke-width: 8; }
 hy-cells > svg path.body.focus:not(.primary), hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile:is(.on, .primary) ~ path.ring { stroke: var(--hy-ink); }
 hy-cells { --cell: var(--hy-size, 48px); } hy-cells[size="large"] { --cell: calc(var(--hy-size, 48px) * 4 / 3); }
-hy-cells > button { position: relative; display: block; flex: 0 1 auto; height: var(--cell); line-height: var(--cell); min-width: 52px; max-width: 100%; margin: 0; padding: 0 calc(var(--cell) * .42); overflow: hidden; text-overflow: ellipsis; text-align: center; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
+hy-cells > button { position: relative; display: block; flex: 1 1 auto; height: var(--cell); line-height: var(--cell); min-width: 52px; max-width: 100%; margin: 0; padding: 0 calc(var(--cell) * .42); overflow: hidden; text-overflow: ellipsis; text-align: center; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
 hy-cells > button > hy-light { margin-inline-end: 9px; } hy-cells[data-loose] > button { flex: 0 0 auto; }
 hy-cells > button[data-act="send"] { padding-inline-end: calc(var(--cell) * .5); } hy-cells > button[data-act="back"] { padding-inline-start: calc(var(--cell) * .5); }
 hy-cells > button[data-act="reduce"] { padding-inline-end: calc(var(--cell) * .58); } hy-cells > button[data-act="join"], hy-cells > button[data-act="keep"], hy-cells > button[data-act="remove"] { padding-inline-end: calc(var(--cell) * .84); } hy-cells > button[data-form="more"] { padding-inline-end: calc(var(--cell) * .54); }
 hy-cells > button[data-act="find"] { padding-inline: calc(var(--cell) * .5 - 7px) calc(var(--cell) * .3); } hy-cells > button[data-act="find"] > hy-light { margin-inline-end: calc(var(--cell) * .64 - 7px); } hy-cells > button[data-act="find"]:not([data-where]) { padding-inline-start: calc(var(--cell) * 1.14); }
-hy-cells[fill] { display: flex; } hy-cells[fill] > button { flex: 1 1 0; min-width: 0; padding-inline: 8px; }
+hy-cells[fill] { display: flex; } hy-cells[fill]:not([data-loose], [data-col]) > button { flex: 1 1 0; min-width: min-content; padding-inline: 8px; }
 hy-cells[data-col] > button { flex: none; text-align: start; } hy-cells[data-tight] > button { padding-inline: 13px; }
 hy-cells > button:hover { color: var(--hy-ink); }
 hy-cells > button[data-form="primary"] { color: var(--hy-on-accent); }
@@ -1265,11 +1265,19 @@ const ours =                    (e   )    => { e.setAttribute('data-hy', ''); re
 const tidy = (at         , ...told                                )       => {
   for (const x of Array.from(at.children).filter((c) => c.hasAttribute('data-hy'))) { x.remove(); if (x.id) for (const t of [at, ...told]) if (t) describe(t, x.id, false); }
 };
+const CONTROLS = 'hy-cells, hy-select, hy-switch, hy-capsule';
 /** The words of a <label>, without those of a control that stands in it. */
-const wordsOf = (label      , but      )         => {
-  const read = (n      )         => (n === but || (n instanceof Element && (n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true')) ? '' : n.nodeType === 3 ? (n        ).data : Array.from(n.childNodes).map(read).join(''));
+const wordsOf = (label      )         => {
+  const read = (n      )         => ((n instanceof Element && (n.matches(CONTROLS) || n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true')) ? '' : n.nodeType === 3 ? (n        ).data : Array.from(n.childNodes).map(read).join(''));
   return read(label).replace(/\s+/g, ' ').trim();
 };
+let quietly = 0;
+/** True while a form or a field is only being asked, with checkValidity(). Nothing is shown then and nothing takes focus, as with the browser's own. */
+const asked = ()          => quietly > 0;
+const quiet =    (ask         )    => { quietly++; try { return ask(); } finally { quietly--; } };
+const hushed = new WeakSet        ();
+/** The browser sends the same event for a quiet check as for a loud one, so a quiet one is marked as it starts. */
+const hush = (on                                                 )       => { if (!on || hushed.has(on)) return; hushed.add(on); const ask = on.checkValidity; on.checkValidity = () => quiet(() => ask.call(on)); };
 /** Names something for a screen reader, unless the page has named it itself. The name given is kept beside it, so that it is known again in a copy. */
 const christen = (el         , name        )       => {
   const now = el.getAttribute('aria-label') ?? '';
@@ -1289,6 +1297,7 @@ class HyControl extends Base {
     // The control says it itself, where it is, so the browser's own bubble stays away. The first one in the form takes focus.
     this.addEventListener('invalid', (e) => {
       e.preventDefault();
+      if (asked()) return;
       this.refuse();
       const first = Array.from(this.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid'));
       if (!first || first === this) this.focus();
@@ -1307,17 +1316,17 @@ class HyControl extends Base {
   get validity()                { return this.inside.validity; }
   get validationMessage()         { return this.inside.validationMessage; }
   get willValidate()          { return this.inside.willValidate; }
-  checkValidity()          { return this.inside.checkValidity(); }
+  checkValidity()          { return quiet(() => this.inside.checkValidity()); }
   reportValidity()          { return this.inside.reportValidity(); }
            focus(o               )       { const at = this.focal(); if (at === this) super.focus(o); else at?.focus(o); }
   /** What is said when it is needed and empty: `hint`, or the word for it. */
             get lack()         { return this.getAttribute('hint') ?? words.needed; }
-  /** What a <label> says of it. A label can be round the control, so what changes inside the control itself is not news. */
+  /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
             said()         {
     const all = Array.from(this.inside.labels)                 ;
-    this.ear ??= new MutationObserver((r) => { if (r.some((x) => !this.contains(x.target))) this.refresh(); });
+    this.ear ??= new MutationObserver((r) => { if (r.some((x) => !(x.target instanceof Element ? x.target : x.target.parentElement)?.closest(CONTROLS))) this.refresh(); });
     all.forEach((l) => this.ear .observe(l, { childList: true, characterData: true, subtree: true }));
-    return all.map((l) => wordsOf(l, this)).filter(Boolean).join(' ');
+    return all.map(wordsOf).filter(Boolean).join(' ');
   }
           ear                   ;
   /** Tells the page in its own words too, so that a listener on the form hears every control. */
@@ -1327,6 +1336,7 @@ class HyControl extends Base {
   }
   /** What was kept, or what a browser fills in by itself. */
             kept(was         )         { const t = typeof was === 'string' ? was : ''; return t.startsWith('hy:') ? t.slice(3) : t; }
+  formAssociatedCallback(form                        )       { hush(form); }
   formDisabledCallback(off         )       { this.off = off; this.refresh(); }
   /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
             carry(value                          , missing         , state        )       {
@@ -1336,7 +1346,7 @@ class HyControl extends Base {
     else if (at && at !== this) this.inside.setValidity({ valueMissing: true }, this.lack, at); else this.inside.setValidity({ valueMissing: true }, this.lack);
   }
 }
-return { describe, ours, tidy, wordsOf, christen, HyControl };
+return { describe, ours, tidy, wordsOf, asked, quiet, hush, christen, HyControl };
 })();
 const _cells = (() => {
 const { act,          } = _acts;
@@ -1347,7 +1357,7 @@ const { voice } = _voice;
 const NS = 'http://www.w3.org/2000/svg';
 const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'data-form', 'data-where', 'data-act', 'data-menu', 'value', 'type'];
 const keep = (e         , k        , v        ) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
-const named = (b                   ) => b.textContent .trim().replace(/\s+/g, ' ');
+const named = (b                   ) => b.textContent .trim().replace(/\s+/g, ' ') || (b.getAttribute('aria-label') ?? '');
 const worth = (b                   ) => b.getAttribute('value') ?? named(b);
 /** Round a violet button the ring stands off, because violet on violet cannot be seen. */
 const halo = (d        ) => `<path class="gap out" d="${d}"/><path class="gap" d="${d}"/>`;
@@ -1378,7 +1388,9 @@ function run(now        ) {
 }
 let listening = false;
 /** Words change width when their typeface arrives. */
-function faces() { if (listening) return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn'))); }
+function faces() { if (listening) return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn')));
+  // The reading direction can change while the page is open, on any part of it.
+  new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-worn'))).observe(document, { subtree: true, attributes: true, attributeFilter: ['dir'] }); }
 /**
  * <hy-cells>: buttons as one tissue. Put real <button>s inside.
  *
@@ -1427,8 +1439,9 @@ class HyCells extends HyControl {
           ro                 ;
           ready = false;
           shutMenu             ;
-  /** The button a menu came out of. */
+  /** The button a menu came out of, and what it held then. */
           from                    ;
+          held         ;
   get opened()          { return !!this.shutMenu; }
   /** Too wide for its place, as last measured. */
   over = false;
@@ -1570,7 +1583,7 @@ class HyCells extends HyControl {
       else if (!this.disabled && b.hasAttribute('data-hy-out')) { const t = b.getAttribute('data-hy-out') ; b.removeAttribute('data-hy-out'); if (t) b.setAttribute('tabindex', t); else b.removeAttribute('tabindex'); }
     }
     this.tally();
-    if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from))) this.shutMenu();
+    if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from) || this.from.dataset.menu !== this.held)) { const b = this.from, back = this.contains(document.activeElement); this.shutMenu(); if (back && b?.isConnected) b.focus(); }
   }
   /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
           rove() {
@@ -1600,16 +1613,17 @@ class HyCells extends HyControl {
   }
   /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
   get value()         { return this.values[0] ?? ''; }
-  set value(v                                                       ) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined || v === '' ? [] : this.getAttribute('choice') === 'any' ? String(v).split(',') : [String(v)]; }
+  set value(v                                                       ) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : this.getAttribute('choice') === 'any' ? (v === '' ? [] : String(v).split(',')) : [String(v)]; }
   get values()           { return this.picked.map(worth); }
   set values(v          ) { this.wanted = v.map(String); if (this.ready) { this.dress(); this.kick(); } }
   /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
           take() {
-    const v = this.wanted, cells = this.cells, is = (b                   , x        ) => worth(b) === x || named(b) === x;
+    const v = this.wanted, cells = this.cells, is = (b                   , x        ) => worth(b) === x || (!!x && named(b) === x);
     if (!v || !this.hasAttribute('choice')) return;
     if (this.getAttribute('choice') === 'any') for (const b of cells) keep(b, 'aria-pressed', String(v.some((x) => is(b, x))));
     else { const i = cells.findIndex((b) => v.some((x) => is(b, x))); cells.forEach((b, j) => keep(b, 'aria-checked', String(i === j))); if (i >= 0) this.wanted = undefined; }
-    if (v.every((x) => cells.some((b) => is(b, x)))) this.wanted = undefined;
+    // An empty value is a tile's when one has it ("All"), and otherwise means none.
+    if (v.every((x) => cells.some((b) => is(b, x))) || (cells.length && v.length === 1 && !v[0])) this.wanted = undefined;
   }
           deed(b                   )                  { return (b.dataset.act                   ) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
   /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
@@ -1660,7 +1674,7 @@ class HyCells extends HyControl {
     const again = this.from === b;
     if (this.shutMenu) { this.shutMenu(); if (again) { voice('press'); return; } }
     const m = ours(document.createElement('hy-cells'))           ;
-    this.from = m.from = b;
+    this.from = m.from = b; this.held = b.dataset.menu;
     m.className = 'hy-menu';
     m.setAttribute('role', 'menu');
     m.setAttribute('aria-label', b.dataset.name ?? '');
@@ -1787,7 +1801,7 @@ define('hy-cells', HyCells);
 return { HyCells };
 })();
 const _capsule = (() => {
-const { HyControl, christen, describe, ours, tidy, wordsOf } = _control;
+const { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } = _control;
 const { Base, define, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -1863,7 +1877,7 @@ class HyCapsule extends Base {
       for (const e of ['input', 'focusin', 'focusout']) this.addEventListener(e, () => this.settle());
       this.addEventListener('animationstart', (e) => { if (e.target === this.input && /^hy-(right|wrong|shut)$/.test(e.animationName)) this.settle(); });
       this.addEventListener('invalid', (e) => {
-        const i = this.input; if (e.target !== i || !i) return;
+        const i = this.input; if (e.target !== i || !i || asked()) return;
         e.preventDefault(); this.settle(true);
         if (Array.from(i.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid')) === i) i.focus();
       }, true);
@@ -1901,6 +1915,7 @@ class HyCapsule extends Base {
   settle(strict = false) {
     const i = this.input, hint = this.note;
     if (!i || !hint) return;
+    hush(i.form); hush(i);
     const v = i.value, focus = i.matches(':focus');
     this.toggleAttribute('data-held', focus);
     if (strict) this.judged = true;
@@ -1918,7 +1933,7 @@ class HyCapsule extends Base {
     i.setAttribute('aria-invalid', String(!!wrong));
     describe(i, hint.id, !!wrong);
     // In a <label> what is said of a fault would become part of the name.
-    const label = this.closest('label'); if (label && !i.hasAttribute('aria-labelledby')) christen(i, wordsOf(label, this));
+    const label = this.closest('label'); if (label && !i.hasAttribute('aria-labelledby')) christen(i, wordsOf(label));
     const g = this.dataset.glyph         ;
     if (g !== this.was) { if (g === 'alert') voice('limit'); else if (g === 'check') voice('detent', { step: 5 }); }
     this.was = g;
@@ -1942,7 +1957,7 @@ class HySelect extends HyControl {
           at = 0;         pos = 0;         to = 0;         e = 0;         eTo = 0;         raf = 0;         last = 0;         open = false;         ticked = 0;
           drag                                                                        = null;
           typed = '';         typedAt = 0;         wheel = 0;         id_ = `hy-list-${++uid}`;
-          seen                   ;         ro                 ;         wide = 0;         of           = [];         roomUp = 1e9;         roomDown = 1e9;
+          seen                   ;         ro                 ;         wide = 0;         of           = [];         roomUp = 1e9;         roomDown = 1e9;         lift = 0;
   get loops() { return this.list.length > 9; }
   get value()         { return this.worth[this.at] ?? ''; }
   set value(x                        ) { const v = String(x ?? ''); this.wanted = v; if (!this.cap) return; this.at = this.find(v); this.settle(); }
@@ -1982,7 +1997,7 @@ class HySelect extends HyControl {
     });
     const up = (ev              ) => {
       const d = this.drag; this.drag = null; if (!d) return;
-      if (!d.moved) { const r = this.cap.getBoundingClientRect(); this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2) / this.row)), true); return; }
+      if (!d.moved) { const r = this.cap.getBoundingClientRect(); this.hide(this.clamp(Math.round(this.pos) + Math.round((ev.clientY - r.top - this.h / 2 + this.lift) / this.row)), true); return; }
       this.to = this.clamp(Math.round(this.pos + d.v * 160)); this.kick();
     };
     this.pop.addEventListener('pointerup', up); this.pop.addEventListener('pointercancel', up);
@@ -2079,9 +2094,14 @@ class HySelect extends HyControl {
   }
           paint() {
     const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
-    const up = Math.max(H / 2, Math.min(this.roomUp, ((this.loops ? 4 : Math.min(4, this.pos)) + 0.5) * R + 0.05 * H)), dn = Math.max(H / 2, Math.min(this.roomDown, ((this.loops ? 4 : Math.min(4, n - 1 - this.pos)) + 0.5) * R + 0.05 * H));
+    const reach = (rows        ) => ((this.loops ? 4 : Math.min(4, rows)) + 0.5) * R + 0.05 * H, above = reach(this.pos), below = reach(n - 1 - this.pos);
+    // Near an edge of the screen the whole list moves away from it, badge and arrows with it.
+    const s = below > this.roomDown ? Math.min(below - this.roomDown, Math.max(0, this.roomUp - above)) : above > this.roomUp ? -Math.min(above - this.roomUp, Math.max(0, this.roomDown - below)) : 0;
+    const up = Math.max(H / 2, Math.min(this.roomUp - s, above)), dn = Math.max(H / 2, Math.min(this.roomDown + s, below));
+    this.lift = s * k;
+    for (const e of [this.cap.querySelector('.badge'), this.cap.querySelector('.chev')]                ) e.style.transform = this.lift ? `translateY(${-this.lift}px)` : '';
     const u = H / 2 + (up - H / 2) * k, d = H / 2 + (dn - H / 2) * k, sel = Math.round(this.pos), base = Math.floor(this.pos) - 5;
-    this.pop.style.top = `${H / 2 - u}px`; this.pop.style.height = `${u + d}px`;
+    this.pop.style.top = `${H / 2 - u - this.lift}px`; this.pop.style.height = `${u + d}px`;
     this.rows.forEach((r, j) => {
       const v = base + j;
       if (!this.loops && (v < 0 || v > n - 1)) { r.style.display = 'none'; return; }
@@ -2265,6 +2285,8 @@ class HyTheme extends Base {
     if (this.paint) { document.addEventListener('hy-theme', this.paint); document.addEventListener('hy-words', this.paint); this.paint(); return; }
     this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
+    // Where someone can choose, their choice is kept, also when the page came with a data-theme of its own.
+    const kept = recall(); if (kept !== 'auto' && (mode !== kept || document.documentElement.dataset.theme !== kept)) setMode(kept, false);
     const [sky, auto] = Array.from(this.querySelectorAll('button'));
     sky.onclick = () => { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); voice('toggle-on'); };
     auto.onclick = () => { setMode(getMode() === 'auto' ? (sys()        ) : 'auto'); voice('detent'); };
@@ -2553,7 +2575,7 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, wordsOf: _control.wordsOf, christen: _control.christen, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {

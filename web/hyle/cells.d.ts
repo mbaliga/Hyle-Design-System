@@ -58,8 +58,9 @@ export declare class HyCells extends HyControl {
     private ro?;
     private ready;
     private shutMenu?;
-    /** The button a menu came out of. */
+    /** The button a menu came out of, and what it held then. */
     private from?;
+    private held?;
     get opened(): boolean;
     /** Too wide for its place, as last measured. */
     over: boolean;

@@ -95,6 +95,7 @@ export declare class HySelect extends HyControl {
     private of;
     private roomUp;
     private roomDown;
+    private lift;
     get loops(): boolean;
     get value(): string;
     set value(x: string | number | null);

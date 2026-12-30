@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -252,11 +253,27 @@ internal fun HyleSelectField(
             )
 
             if (shown) {
-                val provider = remember(upMax) {
+                // Near an edge of the screen the whole list moves away from it. The extents are those of the row it opens on.
+                val rowsUp = if (looped) LOOP_ROWS else min(LOOP_ROWS, committed)
+                val rowsDown = if (looped) LOOP_ROWS else min(LOOP_ROWS, n - 1 - committed)
+                val above = (rowsUp + 0.5f) * rowPx + PAD_TOP_H * hPx
+                val below = (rowsDown + 0.5f) * rowPx + PAD_BOTTOM_H * hPx
+                val provider = remember(upMax, above, below) {
                     object : PopupPositionProvider {
                         override fun calculatePosition(
                             anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize,
-                        ) = IntOffset(anchorBounds.left, (anchorBounds.center.y - upMax).roundToInt())
+                        ): IntOffset {
+                            val centre = anchorBounds.center.y.toFloat()
+                            val edge = hPx * 0.2f
+                            val under = centre + below - (windowSize.height - edge)
+                            val over = edge - (centre - above)
+                            val lift = when {
+                                under > 0f -> min(under, max(0f, -over))
+                                over > 0f -> -min(over, max(0f, -under))
+                                else -> 0f
+                            }
+                            return IntOffset(anchorBounds.left, (centre - lift - upMax).roundToInt())
+                        }
                     }
                 }
                 Popup(
@@ -349,6 +366,9 @@ private fun PopoverBody(
     val widthDp = with(density) { widthPx.toDp() }
     val heightDp = with(density) { (upMax + downMax).toDp() }
 
+    // The size of the text or the options can change while the list is open, so a tap reads them as they are then.
+    val tapped by rememberUpdatedState<(Float) -> Unit> { y -> onCommit(clampIdx(pos().roundToInt() + ((y - upMax) / rowPx).roundToInt())) }
+
     Box(
         Modifier
             .size(widthDp, heightDp)
@@ -398,10 +418,7 @@ private fun PopoverBody(
                 },
             )
             .pointerInput(Unit) {
-                detectTapGestures { o ->
-                    val d = ((o.y - upMax) / rowPx).roundToInt()
-                    onCommit(clampIdx(pos().roundToInt() + d))
-                }
+                detectTapGestures { o -> tapped(o.y) }
             },
     ) {
         for (j in 0 until 12) {
