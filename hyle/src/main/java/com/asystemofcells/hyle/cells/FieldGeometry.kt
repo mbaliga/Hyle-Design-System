@@ -74,7 +74,11 @@ internal class FieldPaint(
     val prevGlyphColor: Color = Color.Unspecified,
     val prevFlag: Painter? = null,
     val glyphT: Float = 1f,
+    /** The three amounts above while they move. They are read as the field is drawn, so nothing is composed again for a frame. */
+    val moving: FieldMotion? = null,
 )
+
+internal class FieldMotion(val wash: androidx.compose.runtime.State<Float>, val alpha: androidx.compose.runtime.State<Float>, val glyph: androidx.compose.runtime.State<Float>)
 
 internal object FieldGeometry {
     const val H = 320f
@@ -133,8 +137,9 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height)
     }
     drawRoundRect(p.base, size = size, cornerRadius = pill)
     p.wash?.let { wash ->
-        val t = p.washT.coerceIn(0f, 1f)
-        if (t > 0.001f && p.washAlpha > 0.001f) {
+        val t = (p.moving?.wash?.value ?: p.washT).coerceIn(0f, 1f)
+        val alpha = p.moving?.alpha?.value ?: p.washAlpha
+        if (t > 0.001f && alpha > 0.001f) {
             // The light spreads out of the badge: the solid centre grows until it has reached its share of
             // the ray to the far corner. The tint is at full strength from the first frame.
             val ray = hypot(size.width - r, r)
@@ -142,7 +147,7 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height)
             val radius = max(1f, reach * t)
             drawRoundRect(
                 Brush.radialGradient(
-                    0f to wash.copy(alpha = wash.alpha * p.washAlpha), 1f to p.base,
+                    0f to wash.copy(alpha = wash.alpha * alpha), 1f to p.base,
                     center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - r else r, r), radius = radius,
                 ),
                 size = size, cornerRadius = pill,
@@ -159,8 +164,9 @@ internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) 
     val r = h / 2f
     val rtl = layoutDirection == LayoutDirection.Rtl
     val left = Offset(if (rtl) width - r else r, r)
-    if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, p.edge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
-    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, p.edge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
+    val shown = p.moving?.glyph?.value ?: p.glyphT
+    if (shown < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, p.edge, left, s, 1f - shown, 1f - 0.25f * shown)
+    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, p.edge, left, s, shown, 0.75f + 0.25f * shown)
 
     if (p.chevrons) {
         val right = Offset(if (rtl) r else width - r, r)
@@ -240,8 +246,8 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
     val lastFraction = remember { FloatArray(2) { if (it == 0) target.washFraction else target.washReachH } }
     if (target.wash != null) { lastWash[0] = target.wash; lastFraction[0] = target.washFraction; lastFraction[1] = target.washReachH }
     val on = target.wash != null
-    val washT by animateFloatAsState(if (on) 1f else 0f, tween(640, easing = WashEasing), label = "capsuleWash")
-    val washA by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 50 else 360, easing = LinearEasing), label = "capsuleWashAlpha")
+    val washT = animateFloatAsState(if (on) 1f else 0f, tween(640, easing = WashEasing), label = "capsuleWash")
+    val washA = animateFloatAsState(if (on) 1f else 0f, tween(if (on) 50 else 360, easing = LinearEasing), label = "capsuleWashAlpha")
 
     var shown by remember { mutableStateOf(target.glyph) }
     var shownFlag by remember { mutableStateOf(target.flag) }
@@ -258,11 +264,12 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
             glyphT.animateTo(1f, tween(glyphMillis, easing = FastOutSlowInEasing))
         }
     }
+    val moving = remember { FieldMotion(washT, washA, glyphT.asState()) }
     return FieldPaint(
         base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge, edge = target.edge,
         glyph = shown, glyphColor = shownColor, flag = shownFlag,
         chevrons = target.chevrons, chevron = target.chevron, rim = target.rim, ring = target.ring,
-        washT = washT, washAlpha = washA,
-        prevGlyph = prev, prevGlyphColor = prevColor, prevFlag = prevFlag, glyphT = glyphT.value,
+        moving = moving,
+        prevGlyph = prev, prevGlyphColor = prevColor, prevFlag = prevFlag,
     )
 }

@@ -68,10 +68,12 @@ What to know before you build with them:
 - **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put
   `data-hy-strict` on `<html>` and the browser logs nothing either.
 - **Shadow roots.** A control inside one dresses it.
+- **Copied markup.** A page that is cloned, or saved and put back as Turbo and htmx do, keeps one of each control.
+- **Room to open.** A menu or a list opens over the page, inside its parent. A parent with `overflow: hidden` cuts it off.
 - **On a server** the package loads and does nothing. The controls start in the browser.
 - **Light and dark can meet.** `data-theme` on any part of a page changes that part.
 - **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`, at any
-  time. On Android they are string resources whose names start with `hyle_`.
+  time. On Android they are string resources whose names start with `hyle_`; the 3D colour picker's own panel is still English.
 
 **What each one takes, and what it tells you.** Events bubble. The fields, choices, selects and switches also fire the browser's
 own `input` and `change`.
@@ -89,7 +91,8 @@ own `input` and `change`.
 
 ```js
 const send = document.querySelector('hy-cells');                 // <hy-cells><button data-act="send">Publish</button></hy-cells>
-send.addEventListener('click', () => send.work(fetch('/publish', { method: 'POST' })));
+const publish = async () => { const r = await fetch('/publish', { method: 'POST' }); if (!r.ok) throw new Error(r.statusText); };
+send.addEventListener('click', () => send.work(publish()).catch(console.error));   // it says Done, or Did not work
 
 const more = document.querySelector('#more');                    // <hy-cells id="more"><button data-form="more" data-menu="mv=Move,rm=Remove">More</button></hy-cells>
 more.addEventListener('hy-pick', (e) => console.log(e.detail.value));   // mv or rm

@@ -58,6 +58,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -108,7 +112,9 @@ data class HyleCell(
  * A button whose body shows what the press will do ([act]). Without an act it is a plain hard square. The act is
  * carried out once from the press, 300 ms in all, and [onClick] fires at once: it never waits for the motion.
  *
- * [working] splits the one cell in two while a job runs, and closes it when the job is done.
+ * [working] splits the one cell in two while a job runs, and closes it when the job is done. A press does nothing until then.
+ * [failed] says that it did not work, until the app sets it back: a broken carnelian edge and a point before the name.
+ * TalkBack hears that it works, and how it ended.
  */
 @Composable
 fun HyleCellButton(
@@ -123,8 +129,9 @@ fun HyleCellButton(
     needsYou: Boolean = false,
     height: Dp = LocalHyleBody.current.height,
     organism: String = LocalHyleBody.current.organism,
+    failed: Boolean = false,
 ) = Tissue(
-    listOf(HyleCell(text, enabled, source, needsYou)), modifier, act = act, primary = primary, working = working,
+    listOf(HyleCell(text, enabled, source, needsYou)), modifier, act = act, primary = primary, working = working, failed = failed && !working,
     height = height, organism = organism, use = Use.Press { onClick() },
 )
 
@@ -221,7 +228,8 @@ internal fun HyleCellMenu(
     val still = LocalHyleReducedMotion.current || systemAnimationsOff() || LocalHyleBody.current.moves == 0
     val grown = remember { Animatable(if (still || settled) 1f else 0f) }
     LaunchedEffect(Unit) { if (grown.value < 1f) grown.animateTo(1f, tween(280, easing = LinearEasing)) }
-    Box(Modifier.padding(MENU_PAD)) {
+    // A menu taller than the screen is scrolled.
+    Box(Modifier.verticalScroll(rememberScrollState()).padding(MENU_PAD)) {
         // The page behind steps back, so the menu needs no box round it.
         Box(Modifier.matchParentSize().blur(7.dp, BlurredEdgeTreatment.Unbounded).background(c.ink, RoundedCornerShape(24.dp)))
         Tissue(
@@ -348,6 +356,7 @@ private fun Tissue(
     ways: Int = 3,
     primary: Boolean = false,
     working: Boolean = false,
+    failed: Boolean = false,
     opened: Boolean? = null,
     fill: Boolean = false,
     height: Dp = 48.dp,
@@ -378,14 +387,19 @@ private fun Tissue(
     val shifts = (0 until cells.size - 1).map { k ->
         key(k) { animateFloatAsState((if (down[k + 1]) 2f else 0f) - (if (down[k]) 2f else 0f), tween(if (still) 0 else 110, easing = EaseOutCubic), label = "seam") }
     }
-    val squeeze = animateFloatAsState(if (lone && down[0]) 1f else 0f, tween(if (still) 0 else 110, easing = EaseOutCubic), label = "squeeze")
+    val squeeze = animateFloatAsState(if (lone && down[0] && !working) 1f else 0f, tween(if (still) 0 else 110, easing = EaseOutCubic), label = "squeeze")
     val acting = remember { Animatable(0f) }
     // The act first, then the work.
     val split = animateFloatAsState(if (working && lone && !acting.isRunning) 1f else 0f, tween(if (still) 0 else 140, easing = EaseOutCubic), label = "split")
     var plan by remember { mutableStateOf<Plan?>(null) }
+    // Work that was here and is over, until the next press.
+    var began by remember { mutableStateOf(false) }
+    var ended by remember { mutableStateOf(false) }
+    LaunchedEffect(working) { if (working) { began = true; ended = false } else if (began) { began = false; ended = true } }
 
     val press by rememberUpdatedState<(Int) -> Unit> { i ->
-        when (use) {
+        ended = false
+        if (!working) when (use) {
             is Use.One -> if (use.at != i) { haptics.play(HyleEvent.DETENT); use.choose(i) }
             is Use.Many -> (i !in use.on).let { haptics.play(if (it) HyleEvent.TOGGLE_ON else HyleEvent.TOGGLE_OFF); use.change(i, it) }
             is Use.Press -> {
@@ -416,7 +430,7 @@ private fun Tissue(
                 val turn = layoutDirection == LayoutDirection.Rtl && !at.col
                 withTransform({ if (turn) scale(-1f, 1f); scale(dp, dp, Offset.Zero) }) {
                     drawCells(
-                        cells, names, at.copyDp(dp), p, shape, organism, act.takeIf { lone && split.value < 0.02f }, ways, primary,
+                        cells, names, at.copyDp(dp), p, failed, shape, organism, act.takeIf { lone && split.value < 0.02f }, ways, primary,
                         unit = height.value.toDouble().coerceAtMost((at.across / dp).toDouble()),
                         on = ::on, ring = ring, shifts = shifts.map { it.value.toDouble() }, squeeze = squeeze.value,
                         u = acting.value.toDouble(), split = split.value.toDouble(), grown = grown?.value?.toDouble() ?: 1.0, anchor = anchor, lean = body.lean,
@@ -426,7 +440,6 @@ private fun Tissue(
         content = {
             cells.forEachIndexed { i, cell ->
                 key(i) {
-                    val live = cell.enabled && !working
                     val said = listOfNotNull(
                         when (cell.source) {
                             HyleProvenanceSource.ON_DEVICE -> stringResource(R.string.hyle_on_device)
@@ -438,6 +451,8 @@ private fun Tissue(
                     )
                     val state = when {
                         working -> stringResource(R.string.hyle_working)
+                        failed -> stringResource(R.string.hyle_failed)
+                        ended -> stringResource(R.string.hyle_done)
                         opened != null -> stringResource(if (opened) R.string.hyle_open else R.string.hyle_closed)
                         else -> null
                     }
@@ -445,11 +460,12 @@ private fun Tissue(
                         text = AnnotatedString(cell.label)
                         if (said.isNotEmpty()) contentDescription = (listOf(cell.label) + said).joinToString(", ")
                         if (state != null) stateDescription = state
+                        if (working || failed || ended) liveRegion = LiveRegionMode.Polite
                     }
                     val hit = when (use) {
-                        is Use.Press -> Modifier.clickable(touch[i], null, live, role = if (opened != null) Role.DropdownList else Role.Button) { press(i) }
-                        is Use.One -> Modifier.selectable(use.at == i, touch[i], null, live, Role.RadioButton) { press(i) }
-                        is Use.Many -> Modifier.toggleable(i in use.on, touch[i], null, live, Role.Checkbox) { press(i) }
+                        is Use.Press -> Modifier.clickable(touch[i], null, cell.enabled, role = if (opened != null) Role.DropdownList else Role.Button) { press(i) }
+                        is Use.One -> Modifier.selectable(use.at == i, touch[i], null, cell.enabled, Role.RadioButton) { press(i) }
+                        is Use.Many -> Modifier.toggleable(i in use.on, touch[i], null, cell.enabled, Role.Checkbox) { press(i) }
                     }
                     Box(hit.then(name))
                 }
@@ -464,7 +480,7 @@ private fun Tissue(
                         horizontalArrangement = Arrangement.spacedBy(if (act == HyleAct.FIND) (height.value * 0.64f - 7f).dp else 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CellLight(cell, p, dark = on(i) && cell.enabled)
+                        CellLight(cell, p, dark = on(i) && cell.enabled, failed = failed)
                         Text(
                             cell.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             fontWeight = if (on(i)) FontWeight.SemiBold else FontWeight.Medium,
@@ -479,7 +495,7 @@ private fun Tissue(
     ) { found, box ->
         val n = cells.size
         val tall = height.roundToPx()
-        val (a, b) = if (lone) actPadding(act, cells[0].source != null || cells[0].needsYou) else 0.42f to 0.42f
+        val (a, b) = if (lone) actPadding(act, cells[0].source != null || cells[0].needsYou || failed) else 0.42f to 0.42f
         var start = (tall * a).roundToInt()
         var end = (tall * b).roundToInt()
         val least = 52.dp.roundToPx()
@@ -525,13 +541,14 @@ private fun Plan.copyDp(density: Float) = DpPlan(col, ends.map { it / density.to
 
 /** A light before a name. The shape carries it; the colour repeats it. On a light ground it sits in a dark mark. */
 @Composable
-private fun CellLight(cell: HyleCell, p: CellPaint, dark: Boolean) {
-    if (cell.source == null && !cell.needsYou) return
+private fun CellLight(cell: HyleCell, p: CellPaint, dark: Boolean, failed: Boolean = false) {
+    if (cell.source == null && !cell.needsYou && !failed) return
     Box(
         Modifier.size(14.dp).drawBehind {
             val c = Offset(size.width / 2, size.height / 2)
             val u = size.width / 100f
             if (dark) drawCircle(p.mark, size.width / 2 + 4.dp.toPx(), c)
+            if (failed) { drawCircle(p.signal, 17f * u, c); return@drawBehind }
             if (cell.needsYou) {
                 val r = 31f * u
                 drawArc(
@@ -575,7 +592,7 @@ private fun DrawScope.localRim(path: Path, p: CellPaint, cell: HyleCell) {
 
 /** Draws in dp, so the points here are the points the tests check. */
 private fun DrawScope.drawCells(
-    cells: List<HyleCell>, names: List<String>, at: DpPlan, p: CellPaint, shape: HyleCellsShape, organism: String,
+    cells: List<HyleCell>, names: List<String>, at: DpPlan, p: CellPaint, failed: Boolean, shape: HyleCellsShape, organism: String,
     act: HyleAct?, ways: Int, primary: Boolean, unit: Double, on: (Int) -> Boolean, ring: List<Boolean>,
     shifts: List<Double>, squeeze: Float, u: Double, split: Double, grown: Double, anchor: Double, lean: Double,
 ) {
@@ -586,6 +603,7 @@ private fun DrawScope.drawCells(
     val f = (1 - (squeeze * 2.4) / h).toFloat()
     val edge = p.edge
     val dash = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
+    val broken = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f)))
     val focus = Stroke(2f)
     withTransform({
         translate((w / 2 * (1 - f)).toFloat(), (h / 2 * (1 - f)).toFloat())
@@ -606,6 +624,7 @@ private fun DrawScope.drawCells(
                     PartKind.BODY, PartKind.PART -> {
                         drawPath(path, if (primary) p.glad(path) else p.body(path))
                         if (part.kind == PartKind.BODY && ring[0]) drawPath(path, p.accentInk, style = focus)
+                        else if (failed && part.kind == PartKind.BODY) drawPath(path, p.signal, style = broken)
                         else if (primary && part.kind == PartKind.BODY) localRim(path, p, first)
                         else if (!primary) drawPath(path, edge, alpha = 0.55f, style = Stroke(1f))
                     }
@@ -623,6 +642,7 @@ private fun DrawScope.drawCells(
             when {
                 ring[0] -> drawPath(outer, p.accentInk, style = focus)
                 !first.enabled -> drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f, pathEffect = dash))
+                failed -> drawPath(outer, p.signal, style = broken)
                 first.needsYou -> drawPath(outer, edge, alpha = 0.85f, style = Stroke(1f, pathEffect = nick))
                 !primary -> drawPath(outer, edge, alpha = 0.55f, style = Stroke(1f))
                 else -> localRim(outer, p, first)

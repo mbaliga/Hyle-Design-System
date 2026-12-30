@@ -54,6 +54,9 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   README lists every attribute, property and event.
 - Swapping the page's body for another, as routers do, leaves every control lit. A select keeps number values, options that
   arrive selected, and `<optgroup>`.
+- Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
+  chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- Android: `HyleCellButton(failed = true)`. TalkBack hears that work goes on, that it is done and that it did not work.
 - `data-theme` on a part of a page gives that part its own light. `words` can change at any time.
 - Android: a list can be `enabled = false` and carry an `error`, the words the fields, lists, switches, cell controls and theme switch say are string resources, and a theme's
   `size` reaches fields, lists and switch rows.

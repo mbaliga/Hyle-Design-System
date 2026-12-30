@@ -20,4 +20,23 @@
     <string name="hyle_use_dark">use dark</string>
     <string name="hyle_use_light">use light</string>
     <string name="hyle_follow_phone">Follow the phone</string>
+    <string name="hyle_done">Done</string>
+    <string name="hyle_failed">Did not work</string>
+    <string name="hyle_raise">Raise %1$s</string>
+    <string name="hyle_lower">Lower %1$s</string>
+    <string name="hyle_raise_short">RAISE</string>
+    <string name="hyle_lower_short">LOWER</string>
+    <string name="hyle_at_max">at maximum</string>
+    <string name="hyle_at_min">at minimum</string>
+    <string name="hyle_edge_fixed">FIXED</string>
+    <string name="hyle_edge_min">MIN</string>
+    <string name="hyle_edge_max">MAX</string>
+    <string name="hyle_resize_panes">Resize panes</string>
+    <string name="hyle_grow_first_pane">Grow first pane</string>
+    <string name="hyle_shrink_first_pane">Shrink first pane</string>
+    <string name="hyle_equal_panes">Equalise panes</string>
+    <string name="hyle_colour_field">Saturation and brightness field</string>
+    <string name="hyle_hue_slider">Hue slider</string>
+    <string name="hyle_hue_ring">Hue ring</string>
+    <string name="hyle_colour_model">3D colour-space model, tap to expand</string>
 </resources>

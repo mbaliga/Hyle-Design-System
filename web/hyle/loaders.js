@@ -1,4 +1,5 @@
-import { Base, define, still, wear, words } from './style.js';
+import { tidy, ours } from './control.js';
+import { Base, define, ground, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -92,10 +93,11 @@ export class HyMitosis extends Base {
         document.addEventListener('hy-theme', this.themed);
         if (this.c)
             return;
-        this.c = document.createElement('canvas');
+        tidy(this);
+        this.c = ours(document.createElement('canvas'));
         this.g = this.c.getContext('2d');
         this.append(this.c);
-        this.hear = document.createElement('span');
+        this.hear = ours(document.createElement('span'));
         this.hear.className = 'hy-heard';
         this.hear.setAttribute('role', 'status');
         this.append(this.hear);
@@ -114,7 +116,7 @@ export class HyMitosis extends Base {
     /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
     offer(id) {
         this.ask[id]?.remove();
-        const r = this.map[id], b = document.createElement('button'), what = this.st[id].s === 'stalled' ? words.stalled : words.failed;
+        const r = this.map[id], b = ours(document.createElement('button')), what = this.st[id].s === 'stalled' ? words.stalled : words.failed;
         b.type = 'button';
         b.setAttribute('aria-label', r.label ? `${r.label}. ${what}` : what);
         b.style.left = `${r.x}px`;
@@ -149,7 +151,8 @@ export class HyMitosis extends Base {
     } };
     disconnectedCallback() { document.removeEventListener('hy-theme', this.themed); cancelAnimationFrame(this.raf); this.raf = 0; }
     get busy() { return Object.values(this.st).some((s) => s.s !== 'done'); }
-    paint() { this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
+    pale = false;
+    paint() { this.pale = ground(this) === 'light'; this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
     start(regions, opt = {}) {
         if (!Object.keys(regions).length) {
             if (this.root)
@@ -378,7 +381,7 @@ export class HyMitosis extends Base {
         g.beginPath();
         g.arc(x, y, r * 3.1, 0, 6.283);
         g.fill();
-        if (document.documentElement.dataset.theme === 'light') {
+        if (this.pale) {
             g.fillStyle = rgba(col.mark, a);
             g.beginPath();
             g.arc(x, y, r * 1.55, 0, 6.283);
@@ -439,7 +442,8 @@ export class HySubsurface extends Base {
     raf = 0;
     frames = 0;
     connectedCallback() { if (!this.c) {
-        this.c = document.createElement('canvas');
+        tidy(this);
+        this.c = ours(document.createElement('canvas'));
         this.g = this.c.getContext('2d');
         this.append(this.c);
     } this.setAttribute('aria-hidden', 'true'); this.wake(); }
@@ -487,7 +491,7 @@ export class HySubsurface extends Base {
             this.img = this.g.createImageData(w, h);
         }
         this.frames++;
-        const kind = this.getAttribute('kind') === 'cloud', light = document.documentElement.dataset.theme === 'light';
+        const kind = this.getAttribute('kind') === 'cloud', light = ground(this) === 'light';
         const col = ink(this, light ? (kind ? '--hy-cloud-ink' : '--hy-local-ink') : kind ? '--color-provenance-cloud' : '--color-provenance-native');
         const d = this.img.data, amt = Number(this.getAttribute('amount') ?? 0.6), peak = this.env * (0.1 + 0.16 * amt), fe = Math.max(4, Math.min(w, h) * 0.22), { ox } = this;
         // The movement keeps its shape on a big surface: the noise is measured against the surface, not the pixel.

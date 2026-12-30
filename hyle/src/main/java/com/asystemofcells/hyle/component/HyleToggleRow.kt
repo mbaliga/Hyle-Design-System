@@ -85,7 +85,7 @@ fun HyleToggleRow(
                     )
                 } else Modifier,
             )
-            .semantics { stateDescription = said },
+            .semantics(mergeDescendants = true) { stateDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         Row(

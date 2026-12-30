@@ -54,6 +54,7 @@ export declare class HyMitosis extends Base {
     private themed;
     disconnectedCallback(): void;
     private get busy();
+    private pale;
     private paint;
     start(regions: Record<string, Region>, opt?: {
         quiet?: boolean;

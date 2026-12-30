@@ -30,7 +30,6 @@ export declare class HyCells extends HyControl {
     private wanted?;
     private hint?;
     private hear?;
-    private slept;
     private shift;
     private acting;
     private actedAt;
@@ -48,6 +47,8 @@ export declare class HyCells extends HyControl {
     private ro?;
     private ready;
     private shutMenu?;
+    /** The button a menu came out of. */
+    private from?;
     /** Too wide for its place, as last measured. */
     over: boolean;
     get cells(): HTMLButtonElement[];
@@ -61,6 +62,8 @@ export declare class HyCells extends HyControl {
     look(): void;
     /** A menu opens under the start of its button, never off the side of the screen, and above when there is more room there. */
     place(): void;
+    /** What is needed is said under the group, as wide as its place allows, and the page makes room for all of it. */
+    private speak;
     attributeChangedCallback(k: string, _: string | null, v: string | null): void;
     protected refresh(): void;
     protected focal(): HTMLButtonElement | undefined;
@@ -73,6 +76,8 @@ export declare class HyCells extends HyControl {
     private noticed;
     /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
     dress(): void;
+    /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
+    private rove;
     private get picked();
     private tally;
     /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */

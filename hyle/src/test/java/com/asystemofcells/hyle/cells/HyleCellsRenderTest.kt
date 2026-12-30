@@ -27,6 +27,11 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
@@ -105,6 +110,7 @@ class HyleCellsRenderTest {
                 HyleCellButton("Finish setup", {}, needsYou = true)
                 HyleCellButton("Not yet", {}, enabled = false)
                 HyleCellButton("Working", {}, source = HyleProvenanceSource.ON_DEVICE, working = true)
+                HyleCellButton("Failed", {}, failed = true)
             }
             HyleCellGroup(cells("Cut", "Copy", "Paste"), {})
             HyleCellChoice(cells("Day", "Week", "Month", "Year"), 1, {}, label = "Range")
@@ -160,6 +166,20 @@ class HyleCellsRenderTest {
     }
 
     @Test fun `picture right to left`() = shoot("rtl", darkHyleColors(), light = false, rtl = true)
+
+    @Test fun `work is said when it starts and how it ends, and takes no press`() {
+        var sent = 0
+        var working by mutableStateOf(false)
+        var failed by mutableStateOf(false)
+        compose.setContent { Worn(darkHyleColors(), light = false) { HyleCellButton("Send", { sent++ }, working = working, failed = failed) } }
+        fun says(word: String) = compose.onNodeWithText("Send").assertIsEnabled()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, word))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithText("Send").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.LiveRegion))
+        working = true; compose.waitForIdle(); says("Working").performClick(); compose.runOnIdle { assertEquals(0, sent) }
+        working = false; compose.waitForIdle(); says("Done")
+        failed = true; compose.waitForIdle(); says("Did not work").performClick(); compose.runOnIdle { assertEquals(1, sent) }
+    }
 
     @Test fun `a press answers at once, and says what it is`() {
         var sent = 0

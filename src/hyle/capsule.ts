@@ -1,4 +1,4 @@
-import { HyControl, describe } from './control.js';
+import { HyControl, christen, describe, ours, tidy, wordsOf } from './control.js';
 import { Base, define, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -30,7 +30,7 @@ function fit(cap: HTMLElement, hint: HTMLElement) {
   cap.setAttribute('data-below', ''); cap.style.setProperty('--said', `${hint.offsetHeight}px`);
 }
 /** The badge, the hint and whatever else is Hyle's own, as nodes to add beside what the page put there. */
-const parts = (html: string): HTMLElement[] => { const t = document.createElement('template'); t.innerHTML = html.replace(/>\s+</g, '><'); return Array.from(t.content.children) as HTMLElement[]; };
+const parts = (html: string): HTMLElement[] => { const t = document.createElement('template'); t.innerHTML = html.replace(/>\s+</g, '><'); return Array.from(t.content.children).map(ours) as HTMLElement[]; };
 /** The words stay while they fade, and are then taken away. The same words again are said again. */
 function speak(hint: HTMLElement, text: string | null, again = false) {
   if (text === null) { if (hint.textContent) setTimeout(() => { if (!hint.dataset.on) hint.textContent = ''; }, 340); delete hint.dataset.on; return; }
@@ -69,10 +69,13 @@ export class HyCapsule extends Base {
   private judged = false;
   private late: string | null = null;
   private seen?: MutationObserver;
+  private ro?: ResizeObserver;
 
   connectedCallback() {
     wear(this.getRootNode());
     if (!this.hint) {
+      tidy(this, this.querySelector('input'));
+      this.ro = new ResizeObserver(() => { if (this.fitted && !this.fitted.endsWith(`|${this.offsetWidth}`)) requestAnimationFrame(() => this.settle()); });
       const [badge, hint] = parts(`${BADGE}<span class="hint" aria-live="polite"></span>`);
       this.hint = hint; hint.id = `hy-hint-${++uid}`;
       this.append(badge, hint);
@@ -85,12 +88,12 @@ export class HyCapsule extends Base {
         if (Array.from(i.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid')) === i) i.focus();
       }, true);
     }
-    this.seen!.observe(this, { childList: true, subtree: true });
+    this.seen!.observe(this, { childList: true, subtree: true }); this.ro!.observe(this);
     this.root = this.getRootNode(); this.root.addEventListener('reset', this.cleared);
     this.adopt();
   }
   private root?: Node;
-  disconnectedCallback() { this.seen?.disconnect(); this.root?.removeEventListener('reset', this.cleared); }
+  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); this.root?.removeEventListener('reset', this.cleared); }
   private cleared = (e: Event) => { if (this.input && e.target === this.input.form) setTimeout(() => { this.judged = false; this.settle(); }); };
 
   /** Finds the input, now or when it changes. */
@@ -136,6 +139,8 @@ export class HyCapsule extends Base {
     if (now !== this.fitted) { this.fitted = now; fit(this, hint); }
     i.setAttribute('aria-invalid', String(!!wrong));
     describe(i, hint.id, !!wrong);
+    // In a <label> what is said of a fault would become part of the name.
+    const label = this.closest('label'); if (label && !i.hasAttribute('aria-labelledby')) christen(i, wordsOf(label, this));
     const g = this.dataset.glyph as Glyph;
     if (g !== this.was) { if (g === 'alert') voice('limit'); else if (g === 'check') voice('detent', { step: 5 }); }
     this.was = g;
@@ -160,7 +165,7 @@ export class HySelect extends HyControl {
   private at = 0; private pos = 0; private to = 0; private e = 0; private eTo = 0; private raf = 0; private last = 0; private open = false; private ticked = 0;
   private drag: { y: number; p: number; moved: boolean; t: number; v: number } | null = null;
   private typed = ''; private typedAt = 0; private wheel = 0; private id_ = `hy-list-${++uid}`;
-  private seen?: MutationObserver;
+  private seen?: MutationObserver; private ro?: ResizeObserver; private wide = 0; private of: string[] = []; private roomUp = 1e9; private roomDown = 1e9;
 
   get loops() { return this.list.length > 9; }
   get value(): string { return this.worth[this.at] ?? ''; }
@@ -170,14 +175,17 @@ export class HySelect extends HyControl {
   connectedCallback() {
     wear(this.getRootNode());
     document.addEventListener('hy-words', this.reword);
-    if (this.cap) { this.refresh(); return; }
+    if (this.cap) { this.ro?.observe(this.cap); this.refresh(); return; }
     // Options written as children may still be arriving while the page is being read.
     if (!this.hasAttribute('options') && !this.own.length && document.readyState === 'loading') { addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true }); return; }
-    this.cap = document.createElement('div'); this.cap.className = 'hy-cap';
+    tidy(this);
+    this.cap = ours(document.createElement('div')); this.cap.className = 'hy-cap';
     this.cap.innerHTML = `${BADGE}<button type="button" class="value empty" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.id_}"></button><div class="pop" aria-hidden="true"></div>
       <svg class="chev" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-48 -14L0 -62L48 -14Z"/><path d="M-48 14L0 62L48 14Z"/></svg><span class="hint" id="${this.id_}-hint" aria-live="polite"></span>
       <div class="hear" role="listbox" id="${this.id_}" hidden></div>`;
     this.append(this.cap);
+    this.ro = new ResizeObserver(() => { const w = this.cap.offsetWidth; if (w !== this.wide) { this.wide = w; requestAnimationFrame(() => fit(this.cap, this.hint)); } });
+    this.ro.observe(this.cap);
     this.seen = new MutationObserver(() => this.refresh());
     this.btn = this.querySelector('.value')!; this.pop = this.querySelector('.pop')!; this.hint = this.querySelector('.hint')!; this.hear = this.querySelector('.hear')!;
     for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'it'; this.pop.append(d); this.rows.push(d); }
@@ -206,7 +214,7 @@ export class HySelect extends HyControl {
     this.pop.addEventListener('wheel', (ev) => { ev.preventDefault(); this.wheel += ev.deltaY; const k = Math.trunc(this.wheel / (this.row * 0.8)); if (k) { this.wheel = 0; this.to = this.clamp(Math.round(this.to) + k); this.kick(); } }, { passive: false });
   }
   private reword = () => this.refresh();
-  disconnectedCallback() { this.seen?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
+  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
   private away = (ev: Event) => { if (this.open && !ev.composedPath().includes(this)) this.hide(this.near(), false); };
   private get own() { return Array.from(this.querySelectorAll<HTMLOptionElement>(':scope > option, :scope > optgroup > option')); }
   private known = new WeakSet<HTMLOptionElement>();
@@ -235,9 +243,10 @@ export class HySelect extends HyControl {
     this.list = [...(blank ? [] : [this.getAttribute('placeholder') ?? words.select]), ...said, ...own.map((o) => o.textContent!.trim())];
     this.worth = [...(blank ? [] : ['']), ...said, ...own.map(worth)];
     this.shut = [...(blank ? [] : [false]), ...said.map(() => false), ...own.map((o, i) => (o.hasAttribute('disabled') || !!o.closest('optgroup[disabled]')) && !(blank && !i))];
+    this.of = [...(blank ? [] : ['']), ...said.map(() => ''), ...own.map((o) => (o.closest('optgroup')?.getAttribute('label')) ?? '')];
     this.seen!.observe(this, { childList: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
-    for (const o of Array.from(this.querySelectorAll(':scope > :is(option, optgroup)'))) this.seen!.observe(o, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] });
-    this.hear.replaceChildren(...this.list.map((t, i) => { const d = document.createElement('div'); d.id = `${this.id_}-${i}`; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', 'false'); if (this.shut[i]) d.setAttribute('aria-disabled', 'true'); d.textContent = t; return d; }));
+    for (const o of Array.from(this.querySelectorAll(':scope > :is(option, optgroup)'))) this.seen!.observe(o, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled', 'label'] });
+    this.hear.replaceChildren(...this.list.map((t, i) => { const d = document.createElement('div'); d.id = `${this.id_}-${i}`; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', 'false'); if (this.shut[i]) d.setAttribute('aria-disabled', 'true'); d.textContent = this.of[i] ? `${t}, ${this.of[i]}` : t; return d; }));
     this.marked = '';
     const by = this.getAttribute('aria-labelledby'), label = this.getAttribute('label') ?? this.getAttribute('aria-label') ?? (this.said() || words.choose);
     for (const x of [this.btn, this.hear]) { x.setAttribute('aria-label', label); if (by) x.setAttribute('aria-labelledby', by); else x.removeAttribute('aria-labelledby'); }
@@ -269,6 +278,8 @@ export class HySelect extends HyControl {
   }
   private show() {
     this.open = true; this.pos = this.to = this.at; this.eTo = 1; this.ticked = this.at;
+    // The list ends at the edge of the screen. What is past it runs in as the list is moved.
+    const b = this.cap.getBoundingClientRect(); this.roomUp = b.top + b.height / 2 - 8; this.roomDown = innerHeight - b.top - b.height / 2 - 8;
     this.settle(); this.cap.setAttribute('data-open', ''); this.btn.setAttribute('aria-expanded', 'true'); this.hear.hidden = false; this.mark(); document.addEventListener('pointerdown', this.away, true);
     voice('press'); this.paint(); this.kick();
   }
@@ -293,7 +304,7 @@ export class HySelect extends HyControl {
   }
   private paint() {
     const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
-    const up = Math.max(H / 2, ((this.loops ? 4 : Math.min(4, this.pos)) + 0.5) * R + 0.05 * H), dn = Math.max(H / 2, ((this.loops ? 4 : Math.min(4, n - 1 - this.pos)) + 0.5) * R + 0.05 * H);
+    const up = Math.max(H / 2, Math.min(this.roomUp, ((this.loops ? 4 : Math.min(4, this.pos)) + 0.5) * R + 0.05 * H)), dn = Math.max(H / 2, Math.min(this.roomDown, ((this.loops ? 4 : Math.min(4, n - 1 - this.pos)) + 0.5) * R + 0.05 * H));
     const u = H / 2 + (up - H / 2) * k, d = H / 2 + (dn - H / 2) * k, sel = Math.round(this.pos), base = Math.floor(this.pos) - 5;
     this.pop.style.top = `${H / 2 - u}px`; this.pop.style.height = `${u + d}px`;
     this.rows.forEach((r, j) => {
@@ -301,6 +312,7 @@ export class HySelect extends HyControl {
       if (!this.loops && (v < 0 || v > n - 1)) { r.style.display = 'none'; return; }
       const i = this.mod(v);
       r.style.display = ''; if (r.textContent !== this.list[i]) r.textContent = this.list[i];
+      if (this.of[i]) r.dataset.of = this.of[i]; else delete r.dataset.of;
       r.classList.toggle('ph', !this.worth[i]); r.classList.toggle('no', !!this.shut[i]); r.style.height = r.style.lineHeight = `${R}px`; r.style.transform = `translateY(${u + (v - this.pos) * R - R / 2}px)`; r.style.opacity = String(v === sel ? 1 : k * 0.62);
     });
   }
@@ -314,7 +326,9 @@ export class HySelect extends HyControl {
     else if (k.length === 1 && !ev.metaKey && !ev.ctrlKey) {
       if (k === ' ') ev.preventDefault();
       this.typed = (typing ? this.typed : '') + k.toLowerCase(); this.typedAt = ev.timeStamp;
-      for (let s = this.typed.length === 1 ? 1 : 0; s <= this.list.length; s++) { const v = cur + s, i = this.mod(v); if (this.worth[i] && !this.shut[i] && this.list[i].toLowerCase().startsWith(this.typed)) { if (!this.open) this.show(); this.to = this.loops ? v : i; this.kick(); break; } }
+      // The same letter again goes on to the next one that starts with it, as in a <select>.
+      const same = new Set(this.typed).size === 1, seek = same ? this.typed[0] : this.typed;
+      for (let s = same ? 1 : 0; s <= this.list.length; s++) { const v = cur + s, i = this.mod(v); if (this.worth[i] && !this.shut[i] && this.list[i].toLowerCase().startsWith(seek)) { if (!this.open) this.show(); this.to = this.loops ? v : i; this.kick(); break; } }
     }
   }
 }
@@ -331,6 +345,7 @@ export class HySwitch extends HyControl {
   connectedCallback() {
     wear(this.getRootNode());
     if (!this.own) {
+      tidy(this);
       this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
       this.first = this.on;
       this.dataset.glyph = 'dot';
@@ -365,7 +380,7 @@ export class HySwitch extends HyControl {
   protected refresh() {
     if (!this.own) return;
     const name = this.getAttribute('label') ?? (this.says ? '' : this.said());
-    this.christen(name);
+    christen(this, name);
     this.setAttribute('aria-checked', String(this.on)); this.setAttribute('aria-disabled', String(this.disabled)); this.tabIndex = this.disabled ? -1 : 0;
     if (this.required) this.setAttribute('aria-required', 'true'); else this.removeAttribute('aria-required');
     show(this, this.disabled ? 'off' : this.required && !this.on ? 'star' : 'dot', this.on ? 'ok' : null); if (this.on) this.reach();

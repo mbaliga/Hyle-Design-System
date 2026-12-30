@@ -7,6 +7,24 @@ export const describe = (el: Element, id: string, on: boolean): void => {
   if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
 };
 
+/** Marks a node as Hyle's own, so that it can be told from the page's. */
+export const ours = <T extends Element>(e: T): T => { e.setAttribute('data-hy', ''); return e; };
+/** Markup that was copied, or saved and put back, brings Hyle's old nodes with it. They are taken out before new ones are made. */
+export const tidy = (at: Element, ...told: (Element | null | undefined)[]): void => {
+  for (const x of Array.from(at.children).filter((c) => c.hasAttribute('data-hy'))) { x.remove(); if (x.id) for (const t of [at, ...told]) if (t) describe(t, x.id, false); }
+};
+/** The words of a <label>, without those of a control that stands in it. */
+export const wordsOf = (label: Node, but: Node): string => {
+  const read = (n: Node): string => (n === but || (n instanceof Element && (n.hasAttribute('hidden') || n.getAttribute('aria-hidden') === 'true')) ? '' : n.nodeType === 3 ? (n as Text).data : Array.from(n.childNodes).map(read).join(''));
+  return read(label).replace(/\s+/g, ' ').trim();
+};
+/** Names something for a screen reader, unless the page has named it itself. The name given is kept beside it, so that it is known again in a copy. */
+export const christen = (el: Element, name: string): void => {
+  const now = el.getAttribute('aria-label') ?? '';
+  if (now && now !== el.getAttribute('data-hy-name')) return;
+  if (name) { if (now !== name) { el.setAttribute('data-hy-name', name); el.setAttribute('aria-label', name); } } else if (now) { el.removeAttribute('aria-label'); el.removeAttribute('data-hy-name'); }
+};
+
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
@@ -52,22 +70,14 @@ export abstract class HyControl extends Base {
   /** What is said when it is needed and empty: `hint`, or the word for it. */
   protected get lack(): string { return this.getAttribute('hint') ?? words.needed; }
 
-  /** What a <label> says of it. */
+  /** What a <label> says of it. A label can be round the control, so what changes inside the control itself is not news. */
   protected said(): string {
     const all = Array.from(this.inside.labels) as HTMLElement[];
-    this.ear ??= new MutationObserver(() => this.refresh());
+    this.ear ??= new MutationObserver((r) => { if (r.some((x) => !this.contains(x.target))) this.refresh(); });
     all.forEach((l) => this.ear!.observe(l, { childList: true, characterData: true, subtree: true }));
-    return all.map((l) => l.innerText.trim()).filter(Boolean).join(' ');
+    return all.map((l) => wordsOf(l, this)).filter(Boolean).join(' ');
   }
   private ear?: MutationObserver;
-  private christened = '';
-  /** Its name for a screen reader: `label`, or its <label>. One the page gave it with aria-label stays. */
-  protected christen(name: string): void {
-    const now = this.getAttribute('aria-label') ?? '';
-    if (now && now !== this.christened) return;
-    this.christened = name;
-    if (name) { if (now !== name) this.setAttribute('aria-label', name); } else if (now) this.removeAttribute('aria-label');
-  }
 
   /** Tells the page in its own words too, so that a listener on the form hears every control. */
   protected shout(detail: Record<string, unknown>): void {

@@ -70,6 +70,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 import com.asystemofcells.hyle.cells.HyleGlowKind
 import com.asystemofcells.hyle.cells.HyleMark
 import com.asystemofcells.hyle.cells.HyleMarkCanvas
@@ -206,6 +208,10 @@ fun HyleSplitDivider(
     }
     val grow = if (horizontal) HyleSplitKey.RIGHT else HyleSplitKey.DOWN
     val shrink = if (horizontal) HyleSplitKey.LEFT else HyleSplitKey.UP
+    val resizeName = stringResource(R.string.hyle_resize_panes)
+    val growName = stringResource(R.string.hyle_grow_first_pane)
+    val shrinkName = stringResource(R.string.hyle_shrink_first_pane)
+    val equalName = stringResource(R.string.hyle_equal_panes)
 
     Box(
         modifier
@@ -234,13 +240,13 @@ fun HyleSplitDivider(
             .focusable(interactionSource = interaction)
             .clearAndSetSemantics {
                 role = Role.Button
-                contentDescription = "Resize panes"
+                contentDescription = resizeName
                 stateDescription = spoken
                 progressBarRangeInfo = ProgressBarRangeInfo(percent.toFloat(), 0f..100f)
                 customActions = listOf(
-                    CustomAccessibilityAction("Grow first pane") { onKeyNow(grow, false) },
-                    CustomAccessibilityAction("Shrink first pane") { onKeyNow(shrink, false) },
-                    CustomAccessibilityAction("Equalise panes") { onKeyNow(HyleSplitKey.EQUALISE, false) },
+                    CustomAccessibilityAction(growName) { onKeyNow(grow, false) },
+                    CustomAccessibilityAction(shrinkName) { onKeyNow(shrink, false) },
+                    CustomAccessibilityAction(equalName) { onKeyNow(HyleSplitKey.EQUALISE, false) },
                 )
             }
             .drawBehind {

@@ -48,11 +48,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.R
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.toHexRgb
 import kotlin.math.PI
@@ -433,7 +432,7 @@ private fun Stage(
                         onDrag = { change, _ -> onHueChange(hueFromCenter(change.position, ringHitPx)) },
                     )
                 }
-                .semantics { contentDescription = "Hue ring" },
+                .then(named(R.string.hyle_hue_ring)),
         )
 
         val sliceSizePx = sliceFrac * stagePx
@@ -490,7 +489,7 @@ private fun SvSlice(
         modifier
             .clip(RoundedCornerShape(3.dp))
             .background(Brush.horizontalGradient(listOf(Color.White, pureHue)))
-            .semantics { contentDescription = "Saturation and brightness field" },
+            .then(named(R.string.hyle_colour_field)),
     ) {
         Box(
             Modifier.fillMaxSize()
@@ -561,7 +560,7 @@ private fun Model3D(
     Canvas(
         modifier
             .pointerInput(Unit) { detectTapGestures { haptics.tap(); onTap() } }
-            .semantics { contentDescription = "3D colour-space model, tap to expand" },
+            .then(named(R.string.hyle_colour_model)),
     ) {
         val cx = size.width / 2f
         val cy = size.height / 2f

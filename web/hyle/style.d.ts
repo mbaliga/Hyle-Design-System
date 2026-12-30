@@ -1,3 +1,5 @@
+/** The ground a part of the page stands on, light or dark, through any shadow roots around it. */
+export declare const ground: (el: Element) => "dark" | "light";
 /** What an element extends. On a server there is no HTMLElement: the file still loads there, and the elements start in the browser. */
 export declare const Base: typeof HTMLElement;
 declare const SAID: {

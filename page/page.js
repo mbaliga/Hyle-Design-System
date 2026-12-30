@@ -368,7 +368,7 @@ ACC.forEach(([n, hex, showHex], i) => { const b = document.createElement('button
 }
 
 /* ---- worlds: a slot, dormant until it is filled */
-const wc = $('#worldCell'), world = () => { const w = wc.clientWidth, h = wc.clientHeight; if (!w) return; wc.setAttribute('viewBox', `0 0 ${w} ${h}`); $('path', wc).setAttribute('d', cellPath('Worlds', w * 1.04, h * 1.5)); $('path', wc).setAttribute('transform', `translate(${w * 0.18} ${-h * 0.32})`); };
+const wc = $('#worldCell'), world = () => { const w = wc.clientWidth, h = wc.clientHeight; if (!w) return; wc.setAttribute('viewBox', `0 0 ${w} ${h}`); $('path', wc).setAttribute('d', cellPath('Worlds', w * 1.04, $('#worlds h2').offsetTop - 28 + h * 0.32)); $('path', wc).setAttribute('transform', `translate(${w * 0.18} ${-h * 0.32})`); };
 new ResizeObserver(world).observe($('#worlds'));
 document.addEventListener('hy-theme', () => { drawTraces(); drawName(); });
 drawTraces(); mark();

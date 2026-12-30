@@ -33,6 +33,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 
 /**
@@ -93,7 +95,7 @@ fun HyleColorPicker(
                 .height(160.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(Brush.horizontalGradient(listOf(Color.White, pureHue)))
-                .semantics { contentDescription = "Saturation and brightness field" },
+                .then(named(R.string.hyle_colour_field)),
         ) {
             // Vertical black overlay: top = full brightness, bottom = black.
             Box(
@@ -140,7 +142,7 @@ fun HyleColorPicker(
                 .height(24.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.horizontalGradient(hueColors))
-                .semantics { contentDescription = "Hue slider" },
+                .then(named(R.string.hyle_hue_slider)),
         ) {
             val wPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
             fun setHue(x: Float) {
@@ -169,4 +171,11 @@ fun HyleColorPicker(
             )
         }
     }
+}
+
+/** What a part of a picker is called, in the app's own language. */
+@Composable
+internal fun named(id: Int): Modifier {
+    val name = stringResource(id)
+    return Modifier.semantics { contentDescription = name }
 }

@@ -1,4 +1,5 @@
-import { Base, define, still, wear, words } from './style.js';
+import { tidy, ours } from './control.js';
+import { Base, define, ground, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
 type RGB = [number, number, number];
@@ -70,8 +71,9 @@ export class HyMitosis extends Base {
   connectedCallback() {
     wear(this.getRootNode()); document.addEventListener('hy-theme', this.themed);
     if (this.c) return;
-    this.c = document.createElement('canvas'); this.g = this.c.getContext('2d')!; this.append(this.c);
-    this.hear = document.createElement('span'); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
+    tidy(this);
+    this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c);
+    this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
     this.setAttribute('role', 'group'); this.c.setAttribute('role', 'progressbar'); this.name();
   }
   private name() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
@@ -81,7 +83,7 @@ export class HyMitosis extends Base {
   /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
   private offer(id: string) {
     this.ask[id]?.remove();
-    const r = this.map[id], b = document.createElement('button'), what = this.st[id].s === 'stalled' ? words.stalled : words.failed;
+    const r = this.map[id], b = ours(document.createElement('button')), what = this.st[id].s === 'stalled' ? words.stalled : words.failed;
     b.type = 'button'; b.setAttribute('aria-label', r.label ? `${r.label}. ${what}` : what);
     b.style.left = `${r.x}px`; b.style.top = `${r.y}px`; b.style.width = `${r.w}px`; b.style.height = `${r.h}px`;
     b.addEventListener('click', () => { this.regrow(id); this.dispatchEvent(new CustomEvent('hy-retry', { bubbles: true, detail: { id } })); });
@@ -91,7 +93,8 @@ export class HyMitosis extends Base {
   private themed = () => { if (this.root) { this.paint(); if (!this.raf && this.busy) this.draw(performance.now()); } };
   disconnectedCallback() { document.removeEventListener('hy-theme', this.themed); cancelAnimationFrame(this.raf); this.raf = 0; }
   private get busy() { return Object.values(this.st).some((s) => s.s !== 'done'); }
-  private paint() { this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
+  private pale = false;
+  private paint() { this.pale = ground(this) === 'light'; this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
 
   start(regions: Record<string, Region>, opt: { quiet?: boolean } = {}) {
     if (!Object.keys(regions).length) { if (this.root) this.clear(); return; }
@@ -193,7 +196,7 @@ export class HyMitosis extends Base {
     if (kind === 'open') { g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = rgba(col.signal, a); g.beginPath(); g.arc(x, y, r * 1.15, 0.5, 0.5 + Math.PI * 1.45); g.stroke(); g.lineCap = 'butt'; return; }
     const c = col[kind], h = g.createRadialGradient(x, y, 0, x, y, r * 3.1);
     h.addColorStop(0, rgba(c, 0.32 * a)); h.addColorStop(1, rgba(c, 0)); g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 3.1, 0, 6.283); g.fill();
-    if (document.documentElement.dataset.theme === 'light') { g.fillStyle = rgba(col.mark, a); g.beginPath(); g.arc(x, y, r * 1.55, 0, 6.283); g.fill(); }
+    if (this.pale) { g.fillStyle = rgba(col.mark, a); g.beginPath(); g.arc(x, y, r * 1.55, 0, 6.283); g.fill(); }
     if (kind === 'local') { g.fillStyle = rgba(c, 0.96 * a); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); } else { g.lineWidth = Math.max(1.6, r * 0.3); g.strokeStyle = rgba(c, a * (still() ? 0.9 : 0.8 + 0.18 * Math.sin((now / 2400) * 6.283))); g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke(); }
   }
 }
@@ -223,7 +226,7 @@ export class HySubsurface extends Base {
   static observedAttributes = ['on', 'kind', 'amount'];
   private c?: HTMLCanvasElement; private g!: CanvasRenderingContext2D; private img?: ImageData; private env = 0; private stir = 0; private ox = 0; private last = 0; private raf = 0;
   frames = 0;
-  connectedCallback() { if (!this.c) { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d')!; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
+  connectedCallback() { if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
   disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
   attributeChangedCallback(n: string) { if (n === 'on' && this.hasAttribute('on')) this.stir = 1; if (this.isConnected) this.wake(); }
   private wake() {
@@ -246,7 +249,7 @@ export class HySubsurface extends Base {
     const c = this.c!, w = Math.max(8, Math.round(this.offsetWidth / 8)), h = Math.max(8, Math.round(this.offsetHeight / 8));
     if (c.width !== w || c.height !== h || !this.img) { c.width = w; c.height = h; this.img = this.g.createImageData(w, h); }
     this.frames++;
-    const kind = this.getAttribute('kind') === 'cloud', light = document.documentElement.dataset.theme === 'light';
+    const kind = this.getAttribute('kind') === 'cloud', light = ground(this) === 'light';
     const col = ink(this, light ? (kind ? '--hy-cloud-ink' : '--hy-local-ink') : kind ? '--color-provenance-cloud' : '--color-provenance-native');
     const d = this.img.data, amt = Number(this.getAttribute('amount') ?? 0.6), peak = this.env * (0.1 + 0.16 * amt), fe = Math.max(4, Math.min(w, h) * 0.22), { ox } = this;
     // The movement keeps its shape on a big surface: the noise is measured against the surface, not the pixel.

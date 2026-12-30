@@ -1,5 +1,5 @@
 import { act } from './acts.js';
-import { HyControl, describe } from './control.js';
+import { HyControl, christen, describe, ours, tidy } from './control.js';
 import { frame, stand, tissue } from './membrane.js';
 import { define, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -55,7 +55,6 @@ export class HyCells extends HyControl {
     wanted;
     hint;
     hear;
-    slept = new WeakSet();
     shift = [];
     acting = 0;
     actedAt = 0;
@@ -73,6 +72,8 @@ export class HyCells extends HyControl {
     ro;
     ready = false;
     shutMenu;
+    /** The button a menu came out of. */
+    from;
     /** Too wide for its place, as last measured. */
     over = false;
     get cells() { return Array.from(this.children).filter((c) => c.tagName === 'BUTTON'); }
@@ -98,7 +99,17 @@ export class HyCells extends HyControl {
     disconnectedCallback() { this.shutMenu?.(); this.ro?.disconnect(); document.removeEventListener('hy-worn', this.later); document.removeEventListener('hy-words', this.reword); cancelAnimationFrame(this.raf); this.raf = 0; }
     begin() {
         this.ready = true;
-        this.svg = document.createElementNS(NS, 'svg');
+        tidy(this);
+        this.removeAttribute('data-needed');
+        if (this.hasAttribute('choice'))
+            this.removeAttribute('aria-invalid');
+        for (const b of this.cells) {
+            ['data-acting', 'data-split', 'aria-busy'].forEach((k) => b.removeAttribute(k));
+            b.classList.remove('unborn');
+            if (b.dataset.form === 'more')
+                b.removeAttribute('aria-expanded');
+        }
+        this.svg = ours(document.createElementNS(NS, 'svg'));
         this.svg.setAttribute('aria-hidden', 'true');
         this.prepend(this.svg);
         this.seen = new MutationObserver((r) => this.noticed(r));
@@ -155,12 +166,26 @@ export class HyCells extends HyControl {
     /** A menu opens under the start of its button, never off the side of the screen, and above when there is more room there. */
     place() {
         const host = this.parentElement;
-        if (!host || !this.classList.contains('hy-menu'))
+        if (!host)
             return;
-        const own = host.getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
+        if (!this.classList.contains('hy-menu')) {
+            this.speak(host);
+            return;
+        }
+        const all = host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
         const left = Math.max(12, Math.min(this.rtl ? own.right - w : own.left, room - 12 - w));
-        this.toggleAttribute('data-up', own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom);
-        this.style.cssText = `left:${left - own.left}px;right:auto`;
+        const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom;
+        this.toggleAttribute('data-up', up);
+        this.style.cssText = `left:${left - all.left}px;right:auto;${up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
+    }
+    /** What is needed is said under the group, as wide as its place allows, and the page makes room for all of it. */
+    speak(host) {
+        if (!this.hint || !this.hasAttribute('data-needed'))
+            return;
+        const own = this.getBoundingClientRect(), at = host.getBoundingClientRect(), view = document.documentElement.clientWidth, loose = getComputedStyle(host).display.startsWith('inline');
+        const room = this.rtl ? own.right - (loose ? 12 : Math.max(12, at.left)) : (loose ? view - 12 : Math.min(view - 12, at.right)) - own.left;
+        this.style.setProperty('--wide', `${Math.max(own.width, room)}px`);
+        this.style.setProperty('--said', `${this.hint.offsetHeight}px`);
     }
     attributeChangedCallback(k, _, v) { if (k === 'value' && v !== _)
         this.value = v ?? '';
@@ -175,7 +200,7 @@ export class HyCells extends HyControl {
         if (!this.hasAttribute('choice'))
             return;
         if (!this.hint) {
-            this.hint = document.createElement('span');
+            this.hint = ours(document.createElement('span'));
             this.hint.className = 'hint';
             this.hint.id = `hy-need-${++uid}`;
             this.hint.setAttribute('aria-live', 'polite');
@@ -187,11 +212,13 @@ export class HyCells extends HyControl {
         describe(this, this.hint.id, true);
         if (this.getAttribute('choice') === 'one')
             this.setAttribute('aria-invalid', 'true');
+        if (this.parentElement)
+            this.speak(this.parentElement);
     }
     /** Said to a screen reader, and shown to nobody. */
     say(t) {
         if (!this.hear) {
-            this.hear = document.createElement('span');
+            this.hear = ours(document.createElement('span'));
             this.hear.className = 'hy-heard';
             this.hear.setAttribute('role', 'status');
         }
@@ -226,18 +253,18 @@ export class HyCells extends HyControl {
         }
         const label = this.getAttribute('label') ?? (this.hasAttribute('choice') ? this.said() : '');
         if (!this.classList.contains('hy-menu'))
-            this.christen(label);
+            christen(this, label);
         if (one && this.required)
             keep(this, 'aria-required', 'true');
         else
             this.removeAttribute('aria-required');
-        const chosen = cells.findIndex((x) => x.getAttribute('aria-checked') === 'true'), start = chosen >= 0 ? chosen : cells.findIndex((x) => !x.matches(':disabled'));
+        const chosen = cells.findIndex((x) => x.getAttribute('aria-checked') === 'true');
         cells.forEach((b, i) => {
             this.seen?.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMED });
             if (!b.hasAttribute('type') && (one || any || b.dataset.form === 'more'))
                 b.type = 'button';
             let light = b.querySelector(':scope > hy-light');
-            const mark = this.died && i === 0 ? 'dead' : b.dataset.form === 'open' ? 'open' : b.dataset.where;
+            const name = named(b), mark = this.died && i === 0 ? 'dead' : b.dataset.form === 'open' ? 'open' : b.dataset.where;
             if (!mark)
                 light?.remove();
             else {
@@ -246,19 +273,20 @@ export class HyCells extends HyControl {
                     b.prepend(light);
                 }
                 keep(light, 'kind', mark);
-                keep(light, 'label', words[mark] ?? '');
+                keep(light, 'label', name === words[mark] ? '' : words[mark] ?? ''); // not twice, when its own words say it
             }
-            const name = named(b);
             if (b.dataset.name !== name)
                 b.dataset.name = name;
             if (b.dataset.form === 'dormant' || this.disabled) {
                 if (!b.hasAttribute('aria-disabled')) {
-                    this.slept.add(b);
+                    b.setAttribute('data-hy-slept', '');
                     b.setAttribute('aria-disabled', 'true');
                 }
             }
-            else if (this.slept.delete(b))
+            else if (b.hasAttribute('data-hy-slept')) {
+                b.removeAttribute('data-hy-slept');
                 b.removeAttribute('aria-disabled');
+            }
             if (b.dataset.form === 'more') {
                 keep(b, 'aria-haspopup', 'menu');
                 if (!b.hasAttribute('aria-expanded'))
@@ -267,16 +295,24 @@ export class HyCells extends HyControl {
             if (one) {
                 keep(b, 'role', 'radio');
                 keep(b, 'aria-checked', String(i === chosen));
-                const t = i === start ? 0 : -1;
-                if (b.tabIndex !== t)
-                    b.tabIndex = t;
             }
             if (any)
                 keep(b, 'aria-pressed', String(b.getAttribute('aria-pressed') === 'true'));
         });
+        if (one)
+            this.rove();
         this.tally();
-        if (this.shutMenu && this.asleep(cells[0]))
+        if (this.shutMenu && (!this.from?.isConnected || this.asleep(this.from)))
             this.shutMenu();
+    }
+    /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
+    rove() {
+        const all = this.cells, can = all.filter((b) => !b.matches(':disabled')), at = can.find((b) => b.getAttribute('aria-checked') === 'true') ?? can[0];
+        for (const b of all) {
+            const t = b === at ? 0 : -1;
+            if (b.tabIndex !== t)
+                b.tabIndex = t;
+        }
     }
     get picked() { return this.cells.filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true'); }
     tally() {
@@ -333,7 +369,8 @@ export class HyCells extends HyControl {
     dead(i) { return this.working || this.asleep(this.cells[i]); }
     choose(i, tell = true) {
         this.wanted = undefined;
-        this.cells.forEach((b, j) => { keep(b, 'aria-checked', String(i === j)); b.tabIndex = j === Math.max(0, i) ? 0 : -1; });
+        this.cells.forEach((b, j) => keep(b, 'aria-checked', String(i === j)));
+        this.rove();
         this.tally();
         this.kick();
         if (tell)
@@ -399,12 +436,16 @@ export class HyCells extends HyControl {
     }
     /** The bud divides into the choices it held. */
     menu(b) {
+        const again = this.from === b;
         if (this.shutMenu) {
             this.shutMenu();
-            voice('press');
-            return;
+            if (again) {
+                voice('press');
+                return;
+            }
         }
-        const m = document.createElement('hy-cells');
+        const m = ours(document.createElement('hy-cells'));
+        this.from = m.from = b;
         m.className = 'hy-menu';
         m.setAttribute('role', 'menu');
         m.setAttribute('aria-label', b.dataset.name ?? '');
@@ -430,7 +471,7 @@ export class HyCells extends HyControl {
         const left = (e) => { if (e.relatedTarget && !this.contains(e.relatedTarget))
             this.shutMenu?.(); };
         this.addEventListener('focusout', left);
-        this.shutMenu = () => { this.shutMenu = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
+        this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
         addEventListener('pointerdown', out, true);
         m.addEventListener('click', (e) => { e.stopPropagation(); const c = e.target.closest('button'); if (c && !this.asleep(b)) {
             voice('commit');
@@ -608,8 +649,8 @@ export class HyCells extends HyControl {
                 over += `<circle class="bead ${c.dataset.where === 'cloud' ? 'away' : c.dataset.form === 'primary' ? 'onto' : ''}" cx="${i === 0 ? w * 0.27 : w * 0.73}" cy="${h / 2}" r="${4.5 * this.dividing}"/>`;
         });
         // An open menu is joined to the button it came out of.
-        if (this.classList.contains('hy-menu') && this.parentElement) {
-            const p = this.parentElement, up = this.hasAttribute('data-up'), at = p.offsetWidth * (turn ? 0.6 : 0.4) - this.offsetLeft, g = up ? -(this.offsetTop + this.offsetHeight) : this.offsetTop - p.offsetHeight, y = g / 2 + 0.5, x = turn ? W - at : at;
+        if (this.classList.contains('hy-menu') && this.from) {
+            const p = this.from, up = this.hasAttribute('data-up'), at = p.offsetLeft + p.offsetWidth * (turn ? 0.6 : 0.4) - this.offsetLeft, g = up ? p.offsetTop - (this.offsetTop + this.offsetHeight) : this.offsetTop - p.offsetTop - p.offsetHeight, y = g / 2 + 0.5, x = turn ? W - at : at;
             const neck = col ? (up ? `matrix(0 1 -1 0 ${w} 0)` : 'matrix(0 1 1 0 0 0)') : up ? `matrix(1 0 0 -1 0 ${h})` : '';
             over += `<path class="join"${neck ? ` transform="${neck}"` : ''} d="M${x - 13} ${-g - 1}A${y} ${y} 0 0 1 ${x - 13} 1L${x + 13} 1A${y} ${y} 0 0 1 ${x + 13} ${-g - 1}Z"/>`;
         }

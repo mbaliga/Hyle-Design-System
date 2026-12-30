@@ -1,3 +1,9 @@
+/** The ground a part of the page stands on, light or dark, through any shadow roots around it. */
+export const ground = (el: Element): 'dark' | 'light' => {
+  for (let at: Element | null = el; at; ) { const on = at.closest('[data-theme]'); if (on) return on.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; const r = at.getRootNode(); at = r instanceof ShadowRoot ? r.host : null; }
+  return 'dark';
+};
+
 /** What an element extends. On a server there is no HTMLElement: the file still loads there, and the elements start in the browser. */
 export const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as typeof HTMLElement;
 
@@ -90,7 +96,7 @@ hy-cells > button:hover { color: var(--hy-ink); }
 hy-cells > button[data-form="primary"] { color: var(--hy-on-accent); }
 hy-cells > button[data-form="dormant"] { color: var(--hy-ink-3); cursor: default; }
 hy-cells > button:disabled, hy-cells > button[aria-disabled="true"], hy-cells[disabled] > button { color: var(--hy-ink-3); cursor: default; } hy-cells > button:is(:disabled, [aria-disabled="true"]):is([aria-checked="true"], [aria-pressed="true"]), hy-cells[disabled] > button:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--hy-ink); text-decoration: underline; text-underline-offset: .3em; }
-hy-cells > .hint { position: absolute; top: calc(100% + 7px); inset-inline-start: 0; width: max-content; font-size: 13px; line-height: 1.2; color: var(--hy-ink); } hy-cells[data-needed] { margin-bottom: 30px; } hy-cells:not([data-needed]) > .hint { display: none; }
+hy-cells > .hint { position: absolute; top: calc(100% + 7px); inset-inline-start: 0; width: max-content; max-width: var(--wide, 100%); white-space: normal; text-align: start; font-size: 13px; line-height: 1.2; color: var(--hy-ink); } hy-cells[data-needed] { margin-bottom: calc(var(--said, 16px) + 14px); } hy-cells:not([data-needed]) > .hint { display: none; }
 hy-cells[data-needed] > svg path.rim { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 7 5; }
 hy-cells > button[aria-checked="true"], hy-cells > button[aria-pressed="true"] { color: var(--hy-ground); font-weight: 600; }
 hy-cells > button[aria-checked="true"] > hy-light, hy-cells > button[aria-pressed="true"] > hy-light { background: var(--color-palette-matter-black-silicon); border-radius: 50%; box-shadow: 0 0 0 4px var(--color-palette-matter-black-silicon); }
@@ -135,7 +141,7 @@ hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
 hy-select .it { position: absolute; inset: 0 0 auto; overflow: hidden; text-overflow: ellipsis; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
-hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
+hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[data-of]::after { content: attr(data-of); margin-inline-start: .7em; font-size: .78em; color: var(--hy-ink-3); } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
@@ -208,7 +214,8 @@ export function hang(id: string, all: HTMLElement[] | null, on: HTMLElement | nu
   boxes.set(id, { on, all }); mend();
 }
 function mend() {
-  for (const b of boxes.values()) { const at = b.on ?? document.body; if (at && b.all[0].parentNode !== at) at.prepend(...b.all); }
+  // A body that was saved and put back holds a copy of these.
+  for (const [id, b] of boxes) { const at = b.on ?? document.body; if (!at || b.all[0].parentNode === at) continue; Array.from(at.children).forEach((x) => { if (x.getAttribute('data-hy-box') === id) x.remove(); }); b.all.forEach((x) => x.setAttribute('data-hy-box', id)); at.prepend(...b.all); }
   for (const [id, s] of Array.from(styles)) if (s.el && !s.el.isConnected) dress(id, s.text, s.first);
 }
 /** Puts a stylesheet of Hyle's own on the page under a name, changes it, or with null takes it off. A page whose rules allow no <style> gets it another way. */

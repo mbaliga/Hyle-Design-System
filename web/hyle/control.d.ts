@@ -1,6 +1,14 @@
 import { Base } from './style.js';
 /** Which hints a control already had, with ours added or taken away. */
 export declare const describe: (el: Element, id: string, on: boolean) => void;
+/** Marks a node as Hyle's own, so that it can be told from the page's. */
+export declare const ours: <T extends Element>(e: T) => T;
+/** Markup that was copied, or saved and put back, brings Hyle's old nodes with it. They are taken out before new ones are made. */
+export declare const tidy: (at: Element, ...told: (Element | null | undefined)[]) => void;
+/** The words of a <label>, without those of a control that stands in it. */
+export declare const wordsOf: (label: Node, but: Node) => string;
+/** Names something for a screen reader, unless the page has named it itself. The name given is kept beside it, so that it is known again in a copy. */
+export declare const christen: (el: Element, name: string) => void;
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
@@ -32,12 +40,9 @@ export declare abstract class HyControl extends Base {
     focus(o?: FocusOptions): void;
     /** What is said when it is needed and empty: `hint`, or the word for it. */
     protected get lack(): string;
-    /** What a <label> says of it. */
+    /** What a <label> says of it. A label can be round the control, so what changes inside the control itself is not news. */
     protected said(): string;
     private ear?;
-    private christened;
-    /** Its name for a screen reader: `label`, or its <label>. One the page gave it with aria-label stays. */
-    protected christen(name: string): void;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
     protected shout(detail: Record<string, unknown>): void;
     formDisabledCallback(off: boolean): void;

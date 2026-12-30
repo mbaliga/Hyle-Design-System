@@ -25,6 +25,7 @@ export declare class HyCapsule extends Base {
     private judged;
     private late;
     private seen?;
+    private ro?;
     connectedCallback(): void;
     private root?;
     disconnectedCallback(): void;
@@ -78,6 +79,11 @@ export declare class HySelect extends HyControl {
     private wheel;
     private id_;
     private seen?;
+    private ro?;
+    private wide;
+    private of;
+    private roomUp;
+    private roomDown;
     get loops(): boolean;
     get value(): string;
     set value(x: string | number | null);
