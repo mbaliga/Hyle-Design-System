@@ -12,19 +12,20 @@ const found = () => ['google-chrome', 'chromium', 'chromium-browser'].find((c) =
 export async function visit(page, { folder, add = '' } = {}) {
   const chrome = process.env.CHROME ?? found(), mine = mkdtempSync(join(tmpdir(), 'hyle-chrome-'));
   if (!chrome) throw new Error('no Chrome found: set CHROME');
-  let hear, browser, late;
+  let hear, fail, browser, late;
+  const watch = (html) => html.replace(/<!doctype html>(<html[^>]*>)?/i, (m) => `${m}<script>addEventListener('error', (e) => fetch('/broke', { method: 'POST', body: JSON.stringify(e.message ?? 'a file did not load') }))</script>`);
   const server = createServer((q, r) => {
-    if (q.method === 'POST') { let t = ''; q.on('data', (d) => (t += d)).on('end', () => { r.end(); hear(JSON.parse(t)); }); return; }
+    if (q.method === 'POST') { let t = ''; q.on('data', (d) => (t += d)).on('end', () => { r.end(); if (q.url === '/broke') fail(new Error(`in the page: ${JSON.parse(t)}`)); else hear(JSON.parse(t)); }); return; }
     const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), ext = extname(path), f = folder && join(folder, path);
-    if (!folder && path === '/') { r.setHeader('content-type', 'text/html'); r.end(page); return; }
+    if (!folder && path === '/') { r.setHeader('content-type', 'text/html'); r.end(watch(page)); return; }
     if (!f || !TYPES[ext] || !existsSync(f)) { r.statusCode = 404; r.end(); return; }
     r.setHeader('content-type', TYPES[ext]);
-    r.end(ext === '.html' ? readFileSync(f, 'utf8').replace('</body>', () => `${add}</body>`) : readFileSync(f));
+    r.end(ext === '.html' ? watch(readFileSync(f, 'utf8')).replace('</body>', () => `${add}</body>`) : readFileSync(f));
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   try {
     return await new Promise((ok, no) => {
-      hear = ok;
+      hear = ok; fail = no;
       late = setTimeout(() => no(new Error('the page said nothing for 40 seconds')), 40000);
       browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', `--user-data-dir=${mine}`, `http://127.0.0.1:${server.address().port}/${folder ? page : ''}`], { stdio: 'ignore' });
       browser.on('error', no);

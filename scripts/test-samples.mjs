@@ -31,7 +31,7 @@ await test('hy-joystick is pushed by arrows and springs back', async () => {
   key(h, 'ArrowUp'); is([told.at(-1), h.getAttribute('aria-valuetext')], [['hy-input', 0, 1], 'up']); key(h, 'ArrowRight'); is([told.at(-1), h.getAttribute('aria-valuetext')], [['hy-input', 0.71, 0.71], 'up and right']);
   key(h, 'ArrowUp', 'keyup'); key(h, 'ArrowRight', 'keyup'); is([told.at(-1), h.getAttribute('aria-valuetext')], [['hy-change', 0, 0], 'centre']);
 });
-await test('they wear the page\'s theme, and a choice made by hand wins', async () => {
+await test('they wear the theme of the page, and a choice made by hand wins', async () => {
   const f = document.querySelector('hy-fader'), acc = (e) => getComputedStyle(e).getPropertyValue('--acc').trim(), role = () => getComputedStyle(document.documentElement).getPropertyValue('--hy-accent').trim();
   is(acc(f), role()); Hyle.wearTheme({ name: 'Mine', species: 'glass', accent: '#d060a0' }); await wait(); is([acc(f), acc(f) !== '#8e7bff', acc(document.querySelector('#own'))], [role(), true, '#ff5c20']);
   Hyle.setMode('light', false); await wait(); is(f.getAttribute('data-theme'), 'white'); Hyle.setMode('dark', false); await wait(); is(f.hasAttribute('data-theme'), false);
