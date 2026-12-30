@@ -83,7 +83,9 @@ fun HyleThemeSwitch(
     systemDark: Boolean = isSystemInDarkTheme(),
 ) {
     val c = LocalHyleColors.current
-    val p = cellPaint(c, LocalHyleRoles.current, LocalHyleBody.current)
+    val roles = LocalHyleRoles.current
+    val body = LocalHyleBody.current
+    val p = remember(c, roles, body) { cellPaint(c, roles, body) }
     val haptics = rememberHyleHaptics()
     val still = LocalHyleReducedMotion.current || systemAnimationsOff()
     val dark = mode.isDark(systemDark)
@@ -97,10 +99,10 @@ fun HyleThemeSwitch(
         val to = if ((now % 2 == 1) == dark) now else now + 1
         if (still) turn.snapTo(to.toFloat()) else turn.animateTo(to.toFloat(), tween(900, easing = CubicBezierEasing(0.45f, 0.05f, 0.3f, 1f)))
     }
-    // The clock runs only while the phone decides.
+    // The clock runs only while the phone decides. It is read where it is drawn, so nothing is composed again for it.
     val swing = if (auto && !still && LocalHyleBody.current.moves > 1) {
-        rememberInfiniteTransition(label = "clock").animateFloat(-27f, 27f, infiniteRepeatable(tween(900, easing = EaseInOut), RepeatMode.Reverse), label = "swing").value
-    } else 0f
+        rememberInfiniteTransition(label = "clock").animateFloat(-27f, 27f, infiniteRepeatable(tween(900, easing = EaseInOut), RepeatMode.Reverse), label = "swing")
+    } else null
 
     val says = stringResource(if (dark) R.string.hyle_dark_theme else R.string.hyle_light_theme)
     val turns = stringResource(if (dark) R.string.hyle_use_light else R.string.hyle_use_dark)
@@ -173,7 +175,7 @@ fun HyleThemeSwitch(
                 .drawBehind {
                     // A pendulum, 28 of the web's 44 units wide, drawn in a 40-unit box.
                     val u = 28f / 40f * U * density
-                    withTransform({ translate(size.width / 2 - 20f * u, size.height / 2 - 20f * u); scale(u, u, Offset.Zero); rotate(swing, Offset(20f, 6f)) }) {
+                    withTransform({ translate(size.width / 2 - 20f * u, size.height / 2 - 20f * u); scale(u, u, Offset.Zero); rotate(swing?.value ?: 0f, Offset(20f, 6f)) }) {
                         val ink = if (auto) p.ink else p.ink2
                         drawLine(ink, Offset(20f, 6f), Offset(20f, 23.4f), 2f, StrokeCap.Round)
                         drawCircle(ink, 4.7f, Offset(20f, 28.2f), style = Stroke(2f))

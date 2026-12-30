@@ -92,6 +92,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import com.asystemofcells.hyle.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDecoration
 
 /** One cell of a group. [source] and [needsYou] put a light before the name: a disc, a ring or a broken ring. */
 @Immutable
@@ -358,7 +359,9 @@ private fun Tissue(
     if (cells.isEmpty()) return
     val lone = cells.size == 1
     val body = LocalHyleBody.current
-    val p = cellPaint(LocalHyleColors.current, LocalHyleRoles.current, body)
+    val colours = LocalHyleColors.current
+    val roles = LocalHyleRoles.current
+    val p = remember(colours, roles, body) { cellPaint(colours, roles, body) }
     val haptics = rememberHyleHaptics()
     val still = LocalHyleReducedMotion.current || systemAnimationsOff() || LocalHyleBody.current.moves == 0
     val scope = rememberCoroutineScope()
@@ -461,11 +464,13 @@ private fun Tissue(
                         horizontalArrangement = Arrangement.spacedBy(if (act == HyleAct.FIND) (height.value * 0.64f - 7f).dp else 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CellLight(cell, p, dark = on(i))
+                        CellLight(cell, p, dark = on(i) && cell.enabled)
                         Text(
                             cell.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             fontWeight = if (on(i)) FontWeight.SemiBold else FontWeight.Medium,
-                            color = when { on(i) -> p.ground; !cell.enabled -> p.ink3; primary -> p.onAccent; else -> p.ink2 },
+                            // Chosen and asleep: no fill, so the name is underlined, as on the web.
+                            textDecoration = if (on(i) && !cell.enabled) TextDecoration.Underline else null,
+                            color = when { on(i) && !cell.enabled -> p.ink; on(i) -> p.ground; !cell.enabled -> p.ink3; primary -> p.onAccent; else -> p.ink2 },
                         )
                     }
                 }
@@ -636,7 +641,7 @@ private fun DrawScope.drawCells(
             val one = lone || b.from == b.to
             val path = b.line.toPath()
             when {
-                one && on(i) -> { drawPath(path, p.chosen(path, at.col)); here = i to path }
+                one && on(i) && cells[i].enabled -> { drawPath(path, p.chosen(path, at.col)); here = i to path }
                 one && !cells[i].enabled -> Unit
                 primary -> drawPath(path, p.glad(path, at.col))
                 else -> drawPath(path, p.body(path, at.col))

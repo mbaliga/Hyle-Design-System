@@ -73,6 +73,31 @@ What to know before you build with them:
 - **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`, at any
   time. On Android they are string resources whose names start with `hyle_`.
 
+**What each one takes, and what it tells you.** Events bubble. The fields, choices, selects and switches also fire the browser's
+own `input` and `change`.
+
+| Element | Attributes | Properties and methods | Events |
+| --- | --- | --- | --- |
+| `hy-cells` | `choice="one\|any"`, `name`, `value`, `required`, `disabled`, `label`, `hint`, `shape="square\|capsule"`, `size="large"`, `fill`, `mute`, `organism` | `value`, `values`, `checkValidity()`, `work(promise)` | `hy-change` `{ value, label, on }` · `hy-pick` `{ value, label }` from a menu |
+| a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"`, `value`, `aria-checked="true"`, `disabled` | | `click` |
+| `hy-capsule` | `hint`, `needed`; everything else goes on your `<input>` | `value`, `check`, `report()`, `settle()` | your input's own |
+| `hy-select` | `options="A,B"` or `<option>`s, `name`, `value`, `required`, `disabled`, `label`, `placeholder`, `hint` | `value`, `checkValidity()`, `report()` | `hy-change` `{ value, label }` |
+| `hy-switch` | `on`, `loss`, `name`, `value`, `required`, `disabled`, `label`, `hint` | `on`, `checked`, `checkValidity()` | `hy-change` `{ on, value, label }` |
+| `hy-light` | `kind="local\|cloud\|open\|dead"`, `label`, `live` | | |
+| `hy-mitosis` | `label` | `start(regions)`, `stage()`, `land(id)`, `stall(id)`, `fail(id)`, `clear()` | `hy-retry` `{ id }` · `hy-whole` |
+| `hy-subsurface` | `on`, `kind="local\|cloud"`, `amount="0..1"` | | |
+
+```js
+const send = document.querySelector('hy-cells');                 // <hy-cells><button data-act="send">Publish</button></hy-cells>
+send.addEventListener('click', () => send.work(fetch('/publish', { method: 'POST' })));
+
+const more = document.querySelector('#more');                    // <hy-cells id="more"><button data-form="more" data-menu="mv=Move,rm=Remove">More</button></hy-cells>
+more.addEventListener('hy-pick', (e) => console.log(e.detail.value));   // mv or rm
+```
+
+If a server renders your markup and React or Vue takes it over in the browser, import Hyle after that has happened: the
+controls add their drawing as soon as they load.
+
 Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
 `hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.
 

@@ -1,5 +1,5 @@
 import { act } from './acts.js';
-import { HyControl } from './control.js';
+import { HyControl, describe } from './control.js';
 import { frame, stand, tissue } from './membrane.js';
 import { define, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -44,7 +44,7 @@ function flush() {
  * `value` is sent in place of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
  * button stays where it was put. A group that does not fit draws in, and then stands up.
  *
- * Fires hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
+ * Fires input, change and hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
  * be "value=Label".
  */
 export class HyCells extends HyControl {
@@ -66,6 +66,7 @@ export class HyCells extends HyControl {
     anchor = 0.5;
     dividing = 0;
     working = false;
+    jobs = 0;
     died = false;
     raf = 0;
     last = 0;
@@ -161,7 +162,7 @@ export class HyCells extends HyControl {
         this.toggleAttribute('data-up', own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom);
         this.style.cssText = `left:${left - own.left}px;right:auto`;
     }
-    attributeChangedCallback(k, _, v) { if (k === 'value')
+    attributeChangedCallback(k, _, v) { if (k === 'value' && v !== _)
         this.value = v ?? '';
     else
         this.refresh(); }
@@ -183,7 +184,7 @@ export class HyCells extends HyControl {
             this.append(this.hint);
         this.hint.textContent = this.lack;
         this.setAttribute('data-needed', '');
-        this.setAttribute('aria-describedby', this.hint.id);
+        describe(this, this.hint.id, true);
         if (this.getAttribute('choice') === 'one')
             this.setAttribute('aria-invalid', 'true');
     }
@@ -198,7 +199,9 @@ export class HyCells extends HyControl {
             this.append(this.hear);
         this.hear.textContent = `${named(this.cells[0])}. ${t}`;
     }
-    formResetCallback() { this.values = this.first; this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); this.removeAttribute('aria-describedby'); }
+    forgive() { if (!this.hasAttribute('data-needed'))
+        return; this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); describe(this, this.hint.id, false); this.hint.textContent = ''; }
+    formResetCallback() { this.values = this.first; this.forgive(); }
     formStateRestoreCallback(was) { this.values = typeof was === 'string' ? [was] : was.getAll(this.name).map(String); }
     noticed(all) {
         if (this.svg.parentNode !== this)
@@ -222,8 +225,8 @@ export class HyCells extends HyControl {
                 keep(this, 'role', 'group');
         }
         const label = this.getAttribute('label') ?? (this.hasAttribute('choice') ? this.said() : '');
-        if (label)
-            keep(this, 'aria-label', label);
+        if (!this.classList.contains('hy-menu'))
+            this.christen(label);
         if (one && this.required)
             keep(this, 'aria-required', 'true');
         else
@@ -272,6 +275,8 @@ export class HyCells extends HyControl {
                 keep(b, 'aria-pressed', String(b.getAttribute('aria-pressed') === 'true'));
         });
         this.tally();
+        if (this.shutMenu && this.asleep(cells[0]))
+            this.shutMenu();
     }
     get picked() { return this.cells.filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true'); }
     tally() {
@@ -286,15 +291,12 @@ export class HyCells extends HyControl {
                     sent.append(this.name, worth(b));
         }
         this.carry(sent, missing);
-        if (!missing && this.hasAttribute('data-needed')) {
-            this.removeAttribute('data-needed');
-            this.removeAttribute('aria-invalid');
-            this.removeAttribute('aria-describedby');
-        }
+        if (!missing)
+            this.forgive();
     }
     /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
     get value() { return this.values[0] ?? ''; }
-    set value(v) { this.values = v ? (this.getAttribute('choice') === 'any' ? v.split(',') : [v]) : []; }
+    set value(v) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined || v === '' ? [] : this.getAttribute('choice') === 'any' ? String(v).split(',') : [String(v)]; }
     get values() { return this.picked.map(worth); }
     set values(v) { this.wanted = v.map(String); if (this.ready) {
         this.dress();
@@ -337,7 +339,7 @@ export class HyCells extends HyControl {
         if (tell)
             this.tell(this.cells[i]);
     }
-    tell(b, on = true) { this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: worth(b), label: b.dataset.name, on } })); }
+    tell(b, on = true) { this.shout({ value: worth(b), label: b.dataset.name, on }); }
     act(i) {
         const b = this.cells[i], mode = this.getAttribute('choice');
         if (mode === 'one') {
@@ -425,9 +427,12 @@ export class HyCells extends HyControl {
         voice('cell-divides');
         const out = (e) => { if (!e.composedPath().includes(this))
             this.shutMenu?.(); };
-        this.shutMenu = () => { this.shutMenu = undefined; m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
+        const left = (e) => { if (e.relatedTarget && !this.contains(e.relatedTarget))
+            this.shutMenu?.(); };
+        this.addEventListener('focusout', left);
+        this.shutMenu = () => { this.shutMenu = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
         addEventListener('pointerdown', out, true);
-        m.addEventListener('click', (e) => { e.stopPropagation(); const c = e.target.closest('button'); if (c) {
+        m.addEventListener('click', (e) => { e.stopPropagation(); const c = e.target.closest('button'); if (c && !this.asleep(b)) {
             voice('commit');
             this.shutMenu?.();
             b.focus();
@@ -436,7 +441,9 @@ export class HyCells extends HyControl {
         m.addEventListener('keydown', (e) => {
             const all = m.cells, at = all.indexOf(e.target), n = all.length, ahead = m.rtl ? -1 : 1;
             const to = { ArrowRight: at + ahead, ArrowDown: at + 1, ArrowLeft: at - ahead, ArrowUp: at - 1, Home: 0, End: n - 1 }[e.key];
-            if (e.key === 'Escape') {
+            if (e.repeat && (e.key === 'Enter' || e.key === ' '))
+                e.preventDefault(); // still the press that opened it
+            else if (e.key === 'Escape') {
                 e.preventDefault();
                 this.shutMenu?.();
                 b.focus();
@@ -471,6 +478,7 @@ export class HyCells extends HyControl {
     /** A lone cell divides while a promise runs, then closes. Nothing else can be pressed until it does. If the promise fails, the button says so until the next press. */
     async work(job) {
         const b = this.cells[0];
+        this.jobs++;
         this.working = true;
         if (this.died) {
             this.died = false;
@@ -494,8 +502,9 @@ export class HyCells extends HyControl {
             throw x;
         }
         finally {
-            this.working = false;
-            b.removeAttribute('aria-busy');
+            this.working = --this.jobs > 0;
+            if (!this.working)
+                b.removeAttribute('aria-busy');
             this.refresh();
             this.kick();
         }

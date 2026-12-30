@@ -1,4 +1,4 @@
-import { HyControl } from './control.js';
+import { HyControl, describe } from './control.js';
 import { Base, define, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -31,12 +31,13 @@ function fit(cap: HTMLElement, hint: HTMLElement) {
 }
 /** The badge, the hint and whatever else is Hyle's own, as nodes to add beside what the page put there. */
 const parts = (html: string): HTMLElement[] => { const t = document.createElement('template'); t.innerHTML = html.replace(/>\s+</g, '><'); return Array.from(t.content.children) as HTMLElement[]; };
-/** Which hints a field already had, with ours added or taken away. */
-const describe = (el: Element, id: string, on: boolean) => {
-  const ids = (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x && x !== id);
-  if (on) ids.push(id);
-  if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
-};
+/** The words stay while they fade, and are then taken away. The same words again are said again. */
+function speak(hint: HTMLElement, text: string | null, again = false) {
+  if (text === null) { if (hint.textContent) setTimeout(() => { if (!hint.dataset.on) hint.textContent = ''; }, 340); delete hint.dataset.on; return; }
+  hint.dataset.on = '1';
+  if (hint.textContent !== text) hint.textContent = text;
+  else if (again) { hint.textContent = ''; setTimeout(() => { if (hint.dataset.on && !hint.textContent) hint.textContent = text; }, 50); }
+}
 
 /**
  * <hy-capsule>: a text field. Wraps your own <input>, so forms and autofill work as usual.
@@ -51,7 +52,15 @@ const describe = (el: Element, id: string, on: boolean) => {
 export class HyCapsule extends Base {
   private rule?: (value: string) => string | null;
   get check() { return this.rule; }
-  set check(f: ((value: string) => string | null) | undefined) { this.rule = f; this.settle(); }
+  set check(f: ((value: string) => string | null) | undefined) { this.rule = f; if (this.input) this.watch(this.input); this.settle(); }
+  /** With a `check`, a value written by the page has to be judged before the form is. The browser says nothing of it, so it is listened for. */
+  private watch(i: HTMLInputElement) {
+    if (!this.rule || this.watched === i) return;
+    this.watched = i;
+    const was = Object.getOwnPropertyDescriptor(i, 'value') ?? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
+    Object.defineProperty(i, 'value', { configurable: true, enumerable: was.enumerable, get() { return was.get!.call(i); }, set: (v) => { was.set!.call(i, v); if (this.input === i) this.settle(); } });
+  }
+  private watched?: HTMLInputElement;
   private mine = '';
   private fitted = '';
   private input: HTMLInputElement | null = null;
@@ -77,21 +86,23 @@ export class HyCapsule extends Base {
       }, true);
     }
     this.seen!.observe(this, { childList: true, subtree: true });
-    document.addEventListener('reset', this.cleared);
+    this.root = this.getRootNode(); this.root.addEventListener('reset', this.cleared);
     this.adopt();
   }
-  disconnectedCallback() { this.seen?.disconnect(); document.removeEventListener('reset', this.cleared); }
+  private root?: Node;
+  disconnectedCallback() { this.seen?.disconnect(); this.root?.removeEventListener('reset', this.cleared); }
   private cleared = (e: Event) => { if (this.input && e.target === this.input.form) setTimeout(() => { this.judged = false; this.settle(); }); };
 
   /** Finds the input, now or when it changes. */
   private adopt() {
     const i = this.querySelector('input');
     if (i !== this.input) { this.input = i; this.judged = false; if (i && this.late !== null) { i.value = this.late; this.late = null; } }
+    if (i) this.watch(i);
     if (i) this.seen!.observe(i, { attributes: true, attributeFilter: ['disabled', 'required', 'type', 'pattern', 'value', 'min', 'max', 'minlength', 'maxlength'] });
     this.settle();
   }
-  get value() { return this.input ? this.input.value : this.late ?? ''; }
-  set value(v: string) { if (!this.input) { this.late = v; return; } this.input.value = v; if (!v) this.judged = false; this.settle(); }
+  get value(): string { return this.input ? this.input.value : this.late ?? ''; }
+  set value(x: string | number | null) { const v = String(x ?? ''); if (!this.input) { this.late = v; return; } this.input.value = v; if (!v) this.judged = false; this.settle(); }
 
   /** What the field has to say now: the page's own message first, then `check`, then the browser's rules. */
   private fault(i: HTMLInputElement): string | null {
@@ -120,8 +131,7 @@ export class HyCapsule extends Base {
     else if (wrong) show(this, 'alert', 'signal');
     else if (v && ruled && !unsaid) show(this, 'check', focus ? 'focus' : 'ok');
     else show(this, i.required && !v ? 'star' : 'dot', focus ? 'focus' : null);
-    // The words stay while they fade; a screen reader is told when they come.
-    if (wrong && hint.textContent !== wrong) hint.textContent = wrong;
+    speak(hint, wrong, strict);
     const now = wrong ? `${wrong}|${this.offsetWidth}` : '';
     if (now !== this.fitted) { this.fitted = now; fit(this, hint); }
     i.setAttribute('aria-invalid', String(!!wrong));
@@ -137,10 +147,11 @@ export class HyCapsule extends Base {
  *
  *   <hy-select label="Title" options="Mr.,Mrs.,Dr."></hy-select>
  *   <hy-select label="Country" name="country" required><option value="in">India</option><option value="np">Nepal</option></hy-select>
+ *   <hy-select label="Unit"><optgroup label="Metric"><option selected>cm</option></optgroup></hy-select>
  *
  * Short lists stop at their ends; more than eight options loop, four rows either side. It goes with its form like a
  * <select>, takes a <label>, and its options, value and disabled can change at any time. A first option with an empty
- * value is the empty choice; without one, there is one called "Select". Fires hy-change with { value, label }.
+ * value is the empty choice; without one, there is one called "Select". Fires input, change and hy-change with { value, label }.
  */
 export class HySelect extends HyControl {
   static observedAttributes = ['options', 'value', 'label', 'placeholder', 'required', 'disabled', 'hint', 'name'];
@@ -152,8 +163,8 @@ export class HySelect extends HyControl {
   private seen?: MutationObserver;
 
   get loops() { return this.list.length > 9; }
-  get value() { return this.worth[this.at] ?? ''; }
-  set value(v: string) { this.wanted = v; if (!this.cap) return; this.at = this.find(v); this.settle(); }
+  get value(): string { return this.worth[this.at] ?? ''; }
+  set value(x: string | number | null) { const v = String(x ?? ''); this.wanted = v; if (!this.cap) return; this.at = this.find(v); this.settle(); }
   private find(v: string | null) { if (!v) return 0; const i = this.worth.indexOf(v); return Math.max(0, i >= 0 ? i : this.list.indexOf(v, 1)); }
 
   connectedCallback() {
@@ -161,7 +172,7 @@ export class HySelect extends HyControl {
     document.addEventListener('hy-words', this.reword);
     if (this.cap) { this.refresh(); return; }
     // Options written as children may still be arriving while the page is being read.
-    if (!this.hasAttribute('options') && !this.querySelector('option') && document.readyState === 'loading') { addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true }); return; }
+    if (!this.hasAttribute('options') && !this.own.length && document.readyState === 'loading') { addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true }); return; }
     this.cap = document.createElement('div'); this.cap.className = 'hy-cap';
     this.cap.innerHTML = `${BADGE}<button type="button" class="value empty" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.id_}"></button><div class="pop" aria-hidden="true"></div>
       <svg class="chev" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-48 -14L0 -62L48 -14Z"/><path d="M-48 14L0 62L48 14Z"/></svg><span class="hint" id="${this.id_}-hint" aria-live="polite"></span>
@@ -197,7 +208,10 @@ export class HySelect extends HyControl {
   private reword = () => this.refresh();
   disconnectedCallback() { this.seen?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
   private away = (ev: Event) => { if (this.open && !ev.composedPath().includes(this)) this.hide(this.near(), false); };
-  private chosen() { const o = this.querySelector('option[selected]'); return o ? o.getAttribute('value') ?? o.textContent!.trim() : null; }
+  private get own() { return Array.from(this.querySelectorAll<HTMLOptionElement>(':scope > option, :scope > optgroup > option')); }
+  private known = new WeakSet<HTMLOptionElement>();
+  private built = false;
+  private chosen(all = this.own) { const o = all.filter((x) => x.selected || x.hasAttribute('selected')).pop(); return o ? o.getAttribute('value') ?? o.textContent!.trim() : null; }
 
   attributeChangedCallback(name: string, _: string | null, now: string | null) { if (!this.cap) return; if (name === 'value') this.value = now ?? ''; else this.refresh(); }
   protected focal() { return this.btn; }
@@ -206,23 +220,27 @@ export class HySelect extends HyControl {
   formStateRestoreCallback(was: string) { this.value = was; }
 
   /** Marks an empty required choice. Returns true when it can go. */
-  report(): boolean { if (!this.cap || this.value || !this.required || this.disabled) return true; show(this.cap, 'alert', 'signal'); this.hint.textContent = this.lack; fit(this.cap, this.hint); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.hint.id, true); return false; }
+  report(): boolean { if (!this.cap || this.value || !this.required || this.disabled) return true; show(this.cap, 'alert', 'signal'); speak(this.hint, this.lack, true); fit(this.cap, this.hint); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.hint.id, true); return false; }
 
   /** Reads the options again, keeping what was chosen if it is still there. */
   protected refresh() {
     if (!this.cap) return;
-    const own = Array.from(this.querySelectorAll<HTMLOptionElement>(':scope > option')), said = (this.getAttribute('options') ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+    if (this.disabled && this.open) this.hide(this.near(), false);
+    const own = this.own, said = (this.getAttribute('options') ?? '').split(',').map((t) => t.trim()).filter(Boolean);
     const worth = (o: HTMLOptionElement) => o.getAttribute('value') ?? o.textContent!.trim(), blank = !said.length && own.length > 0 && !worth(own[0]);
-    const before = this.value || this.wanted;
+    // An option that arrives selected is the choice, as in a <select>.
+    const fresh = own.filter((o) => !this.known.has(o)), come = this.built ? this.chosen(fresh) : null;
+    fresh.forEach((o) => this.known.add(o)); this.built = true;
+    const before = this.value ? come ?? this.value : this.wanted || come;
     this.list = [...(blank ? [] : [this.getAttribute('placeholder') ?? words.select]), ...said, ...own.map((o) => o.textContent!.trim())];
     this.worth = [...(blank ? [] : ['']), ...said, ...own.map(worth)];
-    this.shut = [...(blank ? [] : [false]), ...said.map(() => false), ...own.map((o, i) => o.hasAttribute('disabled') && !(blank && !i))];
-    this.seen!.observe(this, { childList: true });
-    own.forEach((o) => this.seen!.observe(o, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] }));
+    this.shut = [...(blank ? [] : [false]), ...said.map(() => false), ...own.map((o, i) => (o.hasAttribute('disabled') || !!o.closest('optgroup[disabled]')) && !(blank && !i))];
+    this.seen!.observe(this, { childList: true, attributes: true, attributeFilter: ['aria-label', 'aria-labelledby'] });
+    for (const o of Array.from(this.querySelectorAll(':scope > :is(option, optgroup)'))) this.seen!.observe(o, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['value', 'disabled'] });
     this.hear.replaceChildren(...this.list.map((t, i) => { const d = document.createElement('div'); d.id = `${this.id_}-${i}`; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', 'false'); if (this.shut[i]) d.setAttribute('aria-disabled', 'true'); d.textContent = t; return d; }));
     this.marked = '';
-    const label = this.getAttribute('label') ?? (this.said() || words.choose);
-    this.btn.setAttribute('aria-label', label); this.hear.setAttribute('aria-label', label);
+    const by = this.getAttribute('aria-labelledby'), label = this.getAttribute('label') ?? this.getAttribute('aria-label') ?? (this.said() || words.choose);
+    for (const x of [this.btn, this.hear]) { x.setAttribute('aria-label', label); if (by) x.setAttribute('aria-labelledby', by); else x.removeAttribute('aria-labelledby'); }
     this.btn.disabled = this.disabled;
     this.btn.setAttribute('aria-required', String(this.required));
     this.at = this.find(before);
@@ -246,7 +264,7 @@ export class HySelect extends HyControl {
   private free(v: number, d: number, was = v) { for (let k = 0, x = v; k <= this.list.length; k++, x += d) { if (!this.loops && (x < 0 || x > this.list.length - 1)) return was; if (!this.shut[this.mod(x)]) return x; } return was; }
   private settle() {
     this.btn.textContent = this.list[this.at]; this.btn.classList.toggle('empty', !this.value); this.btn.removeAttribute('aria-invalid'); describe(this.btn, this.hint.id, false);
-    show(this.cap, this.disabled ? 'off' : this.value || !this.required ? 'dot' : 'star', null); this.cap.removeAttribute('data-below');
+    show(this.cap, this.disabled ? 'off' : this.value || !this.required ? 'dot' : 'star', null); this.cap.removeAttribute('data-below'); speak(this.hint, null);
     this.carry(this.value || null, this.required && !this.value);
   }
   private show() {
@@ -255,10 +273,11 @@ export class HySelect extends HyControl {
     voice('press'); this.paint(); this.kick();
   }
   private hide(v: number, take: boolean) {
+    if (take && this.disabled) take = false;
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }
     this.open = false; this.drag = null; this.to = v; this.eTo = 0;
     this.btn.setAttribute('aria-expanded', 'false'); this.btn.removeAttribute('aria-activedescendant'); this.hear.hidden = true; this.marked = ''; document.removeEventListener('pointerdown', this.away, true);
-    if (take && this.mod(v) !== this.at) { this.at = this.mod(v); this.wanted = this.value; this.settle(); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.value, label: this.value ? this.list[this.at] : '' } })); voice('commit'); }
+    if (take && this.mod(v) !== this.at) { this.at = this.mod(v); this.wanted = this.value; this.settle(); this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' }); voice('commit'); }
     this.kick();
   }
   private kick() { if (this.open) this.mark(); if (!this.raf && this.isConnected) { this.last = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); } }
@@ -282,18 +301,19 @@ export class HySelect extends HyControl {
       if (!this.loops && (v < 0 || v > n - 1)) { r.style.display = 'none'; return; }
       const i = this.mod(v);
       r.style.display = ''; if (r.textContent !== this.list[i]) r.textContent = this.list[i];
-      r.classList.toggle('ph', !this.worth[i]); r.classList.toggle('no', !!this.shut[i]); r.style.height = `${R}px`; r.style.transform = `translateY(${u + (v - this.pos) * R - R / 2}px)`; r.style.opacity = String(v === sel ? 1 : k * 0.62);
+      r.classList.toggle('ph', !this.worth[i]); r.classList.toggle('no', !!this.shut[i]); r.style.height = r.style.lineHeight = `${R}px`; r.style.transform = `translateY(${u + (v - this.pos) * R - R / 2}px)`; r.style.opacity = String(v === sel ? 1 : k * 0.62);
     });
   }
   private key(ev: KeyboardEvent) {
-    const k = ev.key, cur = Math.round(this.open ? this.to : this.at);
+    const k = ev.key, cur = Math.round(this.open ? this.to : this.at), typing = !!this.typed && ev.timeStamp - this.typedAt < 700;
     if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault(); const d = k === 'ArrowDown' ? 1 : -1; if (!this.open) this.show(); else { this.to = this.free(this.clamp(cur + d), d, cur); this.kick(); } }
     else if ((k === 'Home' || k === 'End') && this.open) { ev.preventDefault(); this.to = k === 'Home' ? this.free(this.near(0), 1) : this.free(this.near(this.list.length - 1), -1); this.kick(); }
-    else if (k === 'Enter' || k === ' ') { ev.preventDefault(); if (this.open) this.hide(cur, true); else this.show(); }
+    else if (k === 'Enter' || (k === ' ' && !typing)) { ev.preventDefault(); if (this.open) this.hide(cur, true); else this.show(); }
     else if (k === 'Escape' && this.open) { ev.preventDefault(); this.hide(this.near(), false); }
     else if (k === 'Tab' && this.open) this.hide(this.shut[this.mod(cur)] ? this.near() : cur, true);
-    else if (k.length === 1 && /\S/.test(k) && !ev.metaKey && !ev.ctrlKey) {
-      this.typed = (ev.timeStamp - this.typedAt < 700 ? this.typed : '') + k.toLowerCase(); this.typedAt = ev.timeStamp;
+    else if (k.length === 1 && !ev.metaKey && !ev.ctrlKey) {
+      if (k === ' ') ev.preventDefault();
+      this.typed = (typing ? this.typed : '') + k.toLowerCase(); this.typedAt = ev.timeStamp;
       for (let s = this.typed.length === 1 ? 1 : 0; s <= this.list.length; s++) { const v = cur + s, i = this.mod(v); if (this.worth[i] && !this.shut[i] && this.list[i].toLowerCase().startsWith(this.typed)) { if (!this.open) this.show(); this.to = this.loops ? v : i; this.kick(); break; } }
     }
   }
@@ -301,8 +321,9 @@ export class HySelect extends HyControl {
 
 /**
  * <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian.
- * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on. Its words stay where they
- * were put; a <label> or `label` names it when it has none.
+ * It goes with its form like a checkbox: `name`, `checked` (the same as `on`), and `value` ("on" without one) when it is on.
+ * Its words stay where they were put; a <label> or `label` names it when it has none. Fires input, change and hy-change with
+ * { on, value, label }.
  */
 export class HySwitch extends HyControl {
   static observedAttributes = ['on', 'disabled', 'required', 'value', 'name', 'label', 'hint'];
@@ -314,8 +335,9 @@ export class HySwitch extends HyControl {
       this.first = this.on;
       this.dataset.glyph = 'dot';
       if (!this.hasAttribute('role')) this.setAttribute('role', 'switch');
-      this.addEventListener('click', () => this.flip());
-      this.addEventListener('keydown', (e) => { if (e.target === this && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.flip(); } });
+      // A link in its words is a link: following it switches nothing.
+      this.addEventListener('click', (e) => { const on = (e.target as Element).closest('a[href], button, input, select, textarea, summary'); if (!on || !this.contains(on)) this.flip(); });
+      this.addEventListener('keydown', (e) => { if (e.target === this && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) this.flip(); } });
       new MutationObserver(() => this.whole()).observe(this, { childList: true });
       this.ro = new ResizeObserver(() => this.reach());
     }
@@ -334,14 +356,16 @@ export class HySwitch extends HyControl {
   formStateRestoreCallback(was: string | null) { this.on = was !== null; }
 
   get on() { return this.hasAttribute('on'); }
-  set on(v: boolean) { this.toggleAttribute('on', v); }
+  set on(v: boolean) { this.toggleAttribute('on', !!v); }
+  get checked() { return this.on; }
+  set checked(v: boolean) { this.on = v; }
   get value() { return this.getAttribute('value') ?? 'on'; }
   set value(v: string) { this.setAttribute('value', v); }
-  private flip() { if (this.disabled) return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value, label: this.says } })); }
+  private flip() { if (this.disabled) return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
   protected refresh() {
     if (!this.own) return;
     const name = this.getAttribute('label') ?? (this.says ? '' : this.said());
-    if (name) this.setAttribute('aria-label', name); else this.removeAttribute('aria-label');
+    this.christen(name);
     this.setAttribute('aria-checked', String(this.on)); this.setAttribute('aria-disabled', String(this.disabled)); this.tabIndex = this.disabled ? -1 : 0;
     if (this.required) this.setAttribute('aria-required', 'true'); else this.removeAttribute('aria-required');
     show(this, this.disabled ? 'off' : this.required && !this.on ? 'star' : 'dot', this.on ? 'ok' : null); if (this.on) this.reach();

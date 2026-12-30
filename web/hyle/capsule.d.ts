@@ -14,6 +14,9 @@ export declare class HyCapsule extends Base {
     private rule?;
     get check(): ((value: string) => string | null) | undefined;
     set check(f: ((value: string) => string | null) | undefined);
+    /** With a `check`, a value written by the page has to be judged before the form is. The browser says nothing of it, so it is listened for. */
+    private watch;
+    private watched?;
     private mine;
     private fitted;
     private input;
@@ -23,12 +26,13 @@ export declare class HyCapsule extends Base {
     private late;
     private seen?;
     connectedCallback(): void;
+    private root?;
     disconnectedCallback(): void;
     private cleared;
     /** Finds the input, now or when it changes. */
     private adopt;
     get value(): string;
-    set value(v: string);
+    set value(x: string | number | null);
     /** What the field has to say now: the page's own message first, then `check`, then the browser's rules. */
     private fault;
     /** Marks an empty required field too. Returns true when the field can go. */
@@ -40,10 +44,11 @@ export declare class HyCapsule extends Base {
  *
  *   <hy-select label="Title" options="Mr.,Mrs.,Dr."></hy-select>
  *   <hy-select label="Country" name="country" required><option value="in">India</option><option value="np">Nepal</option></hy-select>
+ *   <hy-select label="Unit"><optgroup label="Metric"><option selected>cm</option></optgroup></hy-select>
  *
  * Short lists stop at their ends; more than eight options loop, four rows either side. It goes with its form like a
  * <select>, takes a <label>, and its options, value and disabled can change at any time. A first option with an empty
- * value is the empty choice; without one, there is one called "Select". Fires hy-change with { value, label }.
+ * value is the empty choice; without one, there is one called "Select". Fires input, change and hy-change with { value, label }.
  */
 export declare class HySelect extends HyControl {
     static observedAttributes: string[];
@@ -75,12 +80,15 @@ export declare class HySelect extends HyControl {
     private seen?;
     get loops(): boolean;
     get value(): string;
-    set value(v: string);
+    set value(x: string | number | null);
     private find;
     connectedCallback(): void;
     private reword;
     disconnectedCallback(): void;
     private away;
+    private get own();
+    private known;
+    private built;
     private chosen;
     attributeChangedCallback(name: string, _: string | null, now: string | null): void;
     protected focal(): HTMLButtonElement;
@@ -111,8 +119,9 @@ export declare class HySelect extends HyControl {
 }
 /**
  * <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian.
- * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on. Its words stay where they
- * were put; a <label> or `label` names it when it has none.
+ * It goes with its form like a checkbox: `name`, `checked` (the same as `on`), and `value` ("on" without one) when it is on.
+ * Its words stay where they were put; a <label> or `label` names it when it has none. Fires input, change and hy-change with
+ * { on, value, label }.
  */
 export declare class HySwitch extends HyControl {
     static observedAttributes: string[];
@@ -132,6 +141,8 @@ export declare class HySwitch extends HyControl {
     formStateRestoreCallback(was: string | null): void;
     get on(): boolean;
     set on(v: boolean);
+    get checked(): boolean;
+    set checked(v: boolean);
     get value(): string;
     set value(v: string);
     private flip;

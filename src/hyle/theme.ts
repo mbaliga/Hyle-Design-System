@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow, type Grown, type ThemeFile, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
-import { Base, define, dress, filled, lamps, still, words } from './style.js';
+import { Base, define, dress, filled, hang, lamps, still, words } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -49,14 +49,13 @@ export function wearTheme(theme: ThemeFile | null, on?: HTMLElement): Verdict | 
   if ((v && !v.ok) || typeof document === 'undefined') return v;
   const root = document.documentElement; on ??= root;
   const id = (on.dataset.wears ??= `w${Math.random().toString(36).slice(2, 8)}`), mine = `[data-wears="${id}"]`;
-  document.querySelectorAll(`.hy-defs[data-for="${id}"]`).forEach((x) => x.remove());
   if (v) {
     // The part itself, a part of it on the other ground, and the box its own gradients stand in.
     const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine},${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
     dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
     // A gradient takes its colours where it stands, so each theme brings its own.
-    for (const th of ['dark', 'light'] as const) { const f = lamps(th, `-${id}`); f.dataset.for = id; (on === root ? document.body : on).prepend(f); }
-  } else { dress(`hy-worn-${id}`, null); delete on.dataset.wears; }
+    hang(id, (['dark', 'light'] as const).map((th) => { const f = lamps(th, `-${id}`); f.dataset.for = id; return f; }), on === root ? null : on);
+  } else { hang(id, null); dress(`hy-worn-${id}`, null); delete on.dataset.wears; }
   document.dispatchEvent(new CustomEvent('hy-worn'));
   document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
   return v;

@@ -1,4 +1,14 @@
 import { Base, words } from './style.js';
+/** Which hints a control already had, with ours added or taken away. */
+export const describe = (el, id, on) => {
+    const ids = (el.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((x) => x && x !== id);
+    if (on)
+        ids.push(id);
+    if (ids.length)
+        el.setAttribute('aria-describedby', ids.join(' '));
+    else
+        el.removeAttribute('aria-describedby');
+};
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
@@ -37,7 +47,33 @@ export class HyControl extends Base {
     /** What is said when it is needed and empty: `hint`, or the word for it. */
     get lack() { return this.getAttribute('hint') ?? words.needed; }
     /** What a <label> says of it. */
-    said() { return Array.from(this.inside.labels, (l) => l.innerText.trim()).filter(Boolean).join(' '); }
+    said() {
+        const all = Array.from(this.inside.labels);
+        this.ear ??= new MutationObserver(() => this.refresh());
+        all.forEach((l) => this.ear.observe(l, { childList: true, characterData: true, subtree: true }));
+        return all.map((l) => l.innerText.trim()).filter(Boolean).join(' ');
+    }
+    ear;
+    christened = '';
+    /** Its name for a screen reader: `label`, or its <label>. One the page gave it with aria-label stays. */
+    christen(name) {
+        const now = this.getAttribute('aria-label') ?? '';
+        if (now && now !== this.christened)
+            return;
+        this.christened = name;
+        if (name) {
+            if (now !== name)
+                this.setAttribute('aria-label', name);
+        }
+        else if (now)
+            this.removeAttribute('aria-label');
+    }
+    /** Tells the page in its own words too, so that a listener on the form hears every control. */
+    shout(detail) {
+        for (const n of ['input', 'change'])
+            this.dispatchEvent(new Event(n, { bubbles: true }));
+        this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail }));
+    }
     formDisabledCallback(off) { this.off = off; this.refresh(); }
     /** What goes with the form, and whether something is missing. */
     carry(value, missing) {

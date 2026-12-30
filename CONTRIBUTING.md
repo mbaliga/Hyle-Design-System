@@ -2,8 +2,8 @@
 
 ## License of your contribution
 
-This project is licensed under **Apache-2.0** (see `LICENSE`; fonts under `fonts/*` are OFL —
-see `NOTICE`). By submitting a contribution to the Apache-2.0-covered parts of this repo, you
+This project is licensed under **Apache-2.0** (see `LICENSE`; fonts under `fonts/*` each carry
+their own licence — see `NOTICE`). By submitting a contribution to the Apache-2.0-covered parts of this repo, you
 agree it's licensed under the same terms (Apache-2.0 §5 covers this — no separate CLA).
 
 ## Developer Certificate of Origin (DCO)

@@ -19,7 +19,7 @@ import { HyControl } from './control.js';
  * `value` is sent in place of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
  * button stays where it was put. A group that does not fit draws in, and then stands up.
  *
- * Fires hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
+ * Fires input, change and hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
  * be "value=Label".
  */
 export declare class HyCells extends HyControl {
@@ -41,6 +41,7 @@ export declare class HyCells extends HyControl {
     private anchor;
     private dividing;
     private working;
+    private jobs;
     private died;
     private raf;
     private last;
@@ -66,6 +67,7 @@ export declare class HyCells extends HyControl {
     protected refuse(): void;
     /** Said to a screen reader, and shown to nobody. */
     private say;
+    private forgive;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
     private noticed;
@@ -75,7 +77,7 @@ export declare class HyCells extends HyControl {
     private tally;
     /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
     get value(): string;
-    set value(v: string);
+    set value(v: string | number | readonly (string | number)[] | null);
     get values(): string[];
     set values(v: string[]);
     /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */

@@ -30,6 +30,8 @@ export declare const fills: (id?: string) => string;
 export declare const filled: (id: string) => [string, string][];
 /** One stylesheet for every element here. Colours are roles (--hy-*) from tokens/theme.json, never values. */
 export declare const css: string;
+/** Puts gradients in a part of the page, or in its body, under a name, or with null takes them away. */
+export declare function hang(id: string, all: HTMLElement[] | null, on?: HTMLElement | null): void;
 /** Puts a stylesheet of Hyle's own on the page under a name, changes it, or with null takes it off. A page whose rules allow no <style> gets it another way. */
 export declare function dress(id: string, text: string | null, first?: boolean): void;
 /** One ground's gradients, in a box of that ground. */

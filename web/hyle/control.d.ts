@@ -1,4 +1,6 @@
 import { Base } from './style.js';
+/** Which hints a control already had, with ours added or taken away. */
+export declare const describe: (el: Element, id: string, on: boolean) => void;
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
@@ -32,6 +34,12 @@ export declare abstract class HyControl extends Base {
     protected get lack(): string;
     /** What a <label> says of it. */
     protected said(): string;
+    private ear?;
+    private christened;
+    /** Its name for a screen reader: `label`, or its <label>. One the page gave it with aria-label stays. */
+    protected christen(name: string): void;
+    /** Tells the page in its own words too, so that a listener on the form hears every control. */
+    protected shout(detail: Record<string, unknown>): void;
     formDisabledCallback(off: boolean): void;
     /** What goes with the form, and whether something is missing. */
     protected carry(value: string | FormData | null, missing: boolean): void;

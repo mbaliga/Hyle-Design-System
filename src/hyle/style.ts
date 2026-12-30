@@ -134,13 +134,15 @@ hy-select .chev path { fill: var(--hy-ink-2); }
 hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.05); }
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
-hy-select .it { position: absolute; inset: 0 0 auto; display: flex; align-items: center; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
-hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it.no { text-decoration: line-through; } hy-select > option { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
+hy-select .it { position: absolute; inset: 0 0 auto; overflow: hidden; text-overflow: ellipsis; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
+hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
-hy-switch { line-height: var(--h); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
-hy-switch[data-glyph="alert"] { padding-inline-end: 50%; } hy-switch .hint { inset-inline-end: calc(var(--h) * 1.05); white-space: normal; } hy-switch[data-below] { overflow: visible; padding-inline-end: calc(var(--h) * 1.05); }
+hy-switch { line-height: var(--h); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow-x: clip; white-space: nowrap; text-overflow: ellipsis; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
+hy-switch[data-glyph="alert"] { padding-inline-end: 50%; } hy-switch > .hint.hint { white-space: normal; } hy-switch:not([data-below]) > .hint.hint { inset-inline-end: calc(var(--h) * 1.05); max-width: calc(50% - var(--h) * 1.05); } hy-switch[data-below][data-below] { padding-inline-end: calc(var(--h) * 1.05); }
+/* Off, where off is the bad outcome: a broken ring as well as the colour. */
+hy-switch[loss][aria-checked="false"]:not([aria-disabled="true"]) > .hy-disc { outline: 2px dashed var(--hy-signal); outline-offset: 1px; }
 hy-switch[aria-disabled="true"] { cursor: default; color: var(--hy-ink-3); } hy-switch[aria-disabled="true"] > .hy-disc { opacity: .45; }
 .hy-disc { --d: calc(var(--h) * .85); position: absolute; inset-inline-end: calc((var(--h) - var(--d)) / 2); top: calc((var(--h) - var(--d)) / 2); width: var(--d); height: var(--d); border-radius: 50%; background: var(--hy-off); box-shadow: inset 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); }
 .hy-disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 99px; background: #fff; box-shadow: 0 calc(var(--d) * .06) calc(var(--d) * .12) rgba(0,0,0,.3); transform: rotate(90deg); transition: transform var(--duration-turn, 180ms) cubic-bezier(.2,.8,.2,1); }
@@ -195,17 +197,33 @@ hy-mitosis > button { position: absolute; margin: 0; padding: 0; border: 0; bord
 let sheet: CSSStyleSheet | undefined;
 const worn = (text: string) => { const c = new CSSStyleSheet(); c.replaceSync(text); return c; };
 const strict = new Map<string, CSSStyleSheet>();
+/** What Hyle has put on the page, so that it can be put back when a router swaps the head or the body for another. */
+const styles = new Map<string, { text: string; first: boolean; el: HTMLStyleElement | null }>();
+const boxes = new Map<string, { on: HTMLElement | null; all: HTMLElement[] }>();
+/** Puts gradients in a part of the page, or in its body, under a name, or with null takes them away. */
+export function hang(id: string, all: HTMLElement[] | null, on: HTMLElement | null = null): void {
+  boxes.get(id)?.all.forEach((x) => x.remove());
+  boxes.delete(id);
+  if (!all) return;
+  boxes.set(id, { on, all }); mend();
+}
+function mend() {
+  for (const b of boxes.values()) { const at = b.on ?? document.body; if (at && b.all[0].parentNode !== at) at.prepend(...b.all); }
+  for (const [id, s] of Array.from(styles)) if (s.el && !s.el.isConnected) dress(id, s.text, s.first);
+}
 /** Puts a stylesheet of Hyle's own on the page under a name, changes it, or with null takes it off. A page whose rules allow no <style> gets it another way. */
 export function dress(id: string, text: string | null, first = false): void {
   document.getElementById(id)?.remove();
   const old = strict.get(id);
   if (old) { document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== old); strict.delete(id); }
+  styles.delete(id);
   if (text === null) return;
+  styles.set(id, { text, first, el: null });
   if (!document.documentElement.hasAttribute('data-hy-strict')) {
     const s = document.createElement('style');
     s.id = id; s.textContent = text;
     if (first) document.head.prepend(s); else document.head.append(s);
-    if (s.sheet) return;
+    if (s.sheet) { styles.get(id)!.el = s; return; }
     s.remove();
   }
   const c = worn(text);
@@ -238,13 +256,14 @@ export function wear(at?: Node): void {
   if (!done) {
     done = true;
     dress('hy-style', css, true);
-    const add = () => document.body.prepend(defs(), lamps('dark'), lamps('light'));
-    if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+    hang('hyle', [defs(), lamps('dark'), lamps('light')]);
+    if (!document.body) addEventListener('DOMContentLoaded', mend);
     const root = document.documentElement;
     root.classList.add('hy-kbd');
     addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) root.classList.add('hy-kbd'); }, true);
     addEventListener('pointerdown', () => root.classList.remove('hy-kbd'), true);
   }
+  mend();
   if (typeof ShadowRoot === 'undefined' || !(at instanceof ShadowRoot)) return;
   sheet ??= worn(`${css}\nhy-cells{${OWNED}}`);
   if (!at.adoptedStyleSheets.includes(sheet)) at.adoptedStyleSheets = [sheet, ...at.adoptedStyleSheets];

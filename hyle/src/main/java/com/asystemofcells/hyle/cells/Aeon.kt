@@ -89,6 +89,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import com.asystemofcells.hyle.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.selected
 
 /**
  * The Aeon component layer, built from the owner's Figma exports (geometry
@@ -652,7 +654,7 @@ fun HyleTabBar(
                             .seamCell(slantStart = slantStart, slantEnd = slantEnd, weight = 1f)
                             .clip(cellShape)
                             .background(if (on) c.violetDim else c.raised, cellShape)
-                            .clickable { haptics.tap(); onSelect(i) }
+                            .selectable(on, role = Role.Tab) { haptics.tap(); onSelect(i) }
                             // Horizontal seam padding keeps the glyph+label centred in the
                             // PARALLELOGRAM, not in the box — a cell slanted on one side
                             // only (the first and last tabs) is not symmetric about its box.
@@ -699,7 +701,8 @@ fun HyleChip(
             .clip(shape)
             .background(if (selected) c.violetDim else Color.Transparent)
             .border(1.dp, if (selected) c.violet else c.hairline, shape)
-            .clickable(enabled = enabled, onClick = { haptics.tap(); onClick() })
+            .clickable(enabled = enabled, role = Role.Button, onClick = { haptics.tap(); onClick() })
+            .semantics { this.selected = selected }
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {

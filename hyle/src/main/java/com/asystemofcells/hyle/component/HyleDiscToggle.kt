@@ -38,6 +38,9 @@ import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.R
 import androidx.compose.ui.res.stringResource
 import com.asystemofcells.hyle.theme.LocalHyleBody
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.max
 
 /**
  * The flat disc + white pill toggle (owner's pick from the round-toggle study, 2026-11-20:
@@ -117,7 +120,14 @@ private fun DiscFace(
         modifier
             .size(LocalHyleBody.current.field)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-    ) { drawDisc(fill, angle) }
+    ) {
+        drawDisc(fill, angle)
+        // Off, where off is the bad outcome: a broken ring as well as the colour.
+        if (!on && offTone == HyleDiscOff.Negative) {
+            val u = size.minDimension / 64f
+            drawCircle(fill, 26.5f * u, style = Stroke(width = max(density, 1.6f * u), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * u, 4f * u))))
+        }
+    }
 }
 
 private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {

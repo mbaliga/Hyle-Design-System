@@ -50,6 +50,10 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   field's `check` is part of its validity, and a long message goes under the field.
 - `hy-cells` takes a `value` before its tiles are there, says when work starts, ends and fails, and leaves a lone button's
   `type` alone, so in a form it submits.
+- A choice, a select and a switch fire `input` and `change` as well as `hy-change`, so a listener on the form hears them. The
+  README lists every attribute, property and event.
+- Swapping the page's body for another, as routers do, leaves every control lit. A select keeps number values, options that
+  arrive selected, and `<optgroup>`.
 - `data-theme` on a part of a page gives that part its own light. `words` can change at any time.
 - Android: a list can be `enabled = false` and carry an `error`, the words the fields, lists, switches, cell controls and theme switch say are string resources, and a theme's
   `size` reaches fields, lists and switch rows.

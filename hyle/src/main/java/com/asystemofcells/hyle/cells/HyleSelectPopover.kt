@@ -367,7 +367,7 @@ private fun PopoverBody(
                     Key.DirectionUp -> { onGlide(clampIdx(targetIdx - 1)); true }
                     Key.MoveHome -> { if (!looped) onGlide(0); true }
                     Key.MoveEnd -> { if (!looped) onGlide(n - 1); true }
-                    Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.Tab -> { onCommit(targetIdx); true }
+                    Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar, Key.Tab -> { onCommit(targetIdx); true }
                     Key.Escape -> { onCancel(); true }
                     else -> false
                 }
