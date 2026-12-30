@@ -1,4 +1,5 @@
 import { act, type Act } from './acts.js';
+import { HyControl } from './control.js';
 import { frame, stand, tissue, type Shape } from './membrane.js';
 import { define, still } from './style.js';
 import { voice } from './voice.js';
@@ -20,9 +21,21 @@ const NS = 'http://www.w3.org/2000/svg';
  * size        large                             64 high in place of 48
  * organism    another tissue from the same rule, one per app
  *
- * Fires hy-change with { value } from a choice, hy-pick with { value } from a menu.
+ * A choice goes with its form: name, required and disabled work as on a <select>, and a tile's `value` is sent in place
+ * of its words when it has one. The words, `disabled` and every data- attribute can change at any time.
+ *
+ * Fires hy-change with { value, label } from a choice, hy-pick with { value, label } from a menu. A menu entry may be
+ * "value=Label".
  */
-export class HyCells extends HTMLElement {
+const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'data-form', 'data-where', 'data-act', 'data-menu', 'value', 'type'];
+const keep = (e: Element, k: string, v: string) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
+const worth = (b: HTMLButtonElement) => b.getAttribute('value') ?? b.dataset.name ?? '';
+
+export class HyCells extends HyControl {
+  static observedAttributes = ['choice', 'label', 'shape', 'size', 'organism', 'variance', 'required', 'name', 'disabled'];
+  private seen?: MutationObserver;
+  private first: string[] = [];
+  private slept = new WeakSet<HTMLButtonElement>();
   private svg!: SVGSVGElement;
   private shift: number[] = [];
   private acting = 0;
@@ -49,7 +62,10 @@ export class HyCells extends HTMLElement {
     this.svg = document.createElementNS(NS, 'svg');
     this.svg.setAttribute('aria-hidden', 'true');
     this.prepend(this.svg);
+    this.seen = new MutationObserver((r) => this.noticed(r));
+    this.seen.observe(this, { childList: true });
     this.dress();
+    this.first = this.values;
     const at = (e: Event) => this.cells.indexOf((e.target as Element).closest('button') as HTMLButtonElement);
     this.addEventListener('pointerdown', (e) => { const i = at(e); if (i >= 0 && !this.dead(i)) { this.pressed = i; this.kick(); } });
     for (const n of ['pointerup', 'pointerleave', 'pointercancel']) this.addEventListener(n, () => { if (this.pressed >= 0) { this.pressed = -1; this.kick(); } });
@@ -67,30 +83,66 @@ export class HyCells extends HTMLElement {
   private reworn = () => this.fold();
   disconnectedCallback() { this.ro?.disconnect(); document.removeEventListener('hy-worn', this.reworn); cancelAnimationFrame(this.raf); this.raf = 0; }
 
-  /** Call after adding or removing buttons. */
-  dress() {
-    const one = this.getAttribute('choice') === 'one', any = this.getAttribute('choice') === 'any';
-    if (one) this.setAttribute('role', 'radiogroup'); else if (this.cells.length > 1) this.setAttribute('role', 'group');
-    const label = this.getAttribute('label');
-    if (label) this.setAttribute('aria-label', label);
-    this.cells.forEach((b, i) => {
-      b.type = 'button';
-      if (!b.dataset.name) {
-        b.dataset.name = b.textContent!.trim();
-        b.innerHTML = '';
-        const mark = b.dataset.form === 'open' ? 'open' : b.dataset.where;
-        if (mark) { const l = document.createElement('hy-light'); l.setAttribute('kind', mark); b.append(l); }
-        const t = document.createElement('b'); t.textContent = b.dataset.name; b.append(t);
-      }
-      if (b.dataset.form === 'dormant') b.setAttribute('aria-disabled', 'true');
-      if (b.dataset.form === 'more') { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
-      if (one) { b.setAttribute('role', 'radio'); const on = b.getAttribute('aria-checked') === 'true'; b.setAttribute('aria-checked', String(on)); b.tabIndex = on || (i === 0 && !this.cells.some((x) => x.getAttribute('aria-checked') === 'true')) ? 0 : -1; }
-      if (any) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') === 'true'));
-    });
+  attributeChangedCallback() { this.refresh(); }
+  protected refresh() { if (this.ready) { this.dress(); this.fold(); } }
+  protected focal() { return this.cells.find((b) => b.tabIndex >= 0 && !b.matches(':disabled')); }
+  protected refuse() { if (this.hasAttribute('choice')) { this.setAttribute('data-needed', ''); this.setAttribute('aria-invalid', 'true'); } }
+  formResetCallback() { this.values = this.first; }
+  formStateRestoreCallback(was: string | FormData) { this.values = typeof was === 'string' ? [was] : was.getAll(this.name).map(String); }
+
+  private noticed(all: MutationRecord[]) {
+    // Someone else marked a tile: in a choice of one, the others give way.
+    const told = this.getAttribute('choice') === 'one' ? all.filter((r) => r.attributeName === 'aria-checked').map((r) => r.target as HTMLButtonElement).reverse().find((b) => b.getAttribute('aria-checked') === 'true') : undefined;
+    if (told && this.cells.some((b) => b !== told && b.getAttribute('aria-checked') === 'true')) this.choose(this.cells.indexOf(told), false);
+    this.refresh();
   }
 
-  get value(): string { return this.cells.find((b) => b.getAttribute('aria-checked') === 'true')?.dataset.name ?? ''; }
-  set value(name: string) { const i = this.cells.findIndex((b) => b.dataset.name === name); if (i >= 0) this.choose(i, false); }
+  /** Reads the buttons again. It runs by itself when they change. */
+  dress() {
+    const one = this.getAttribute('choice') === 'one', any = this.getAttribute('choice') === 'any', cells = this.cells;
+    if (this.className !== 'hy-menu') { if (one) keep(this, 'role', 'radiogroup'); else if (cells.length > 1) keep(this, 'role', 'group'); }
+    const label = this.getAttribute('label');
+    if (label) keep(this, 'aria-label', label);
+    if (one && this.required) keep(this, 'aria-required', 'true'); else this.removeAttribute('aria-required');
+    const chosen = cells.findIndex((x) => x.getAttribute('aria-checked') === 'true'), start = chosen >= 0 ? chosen : cells.findIndex((x) => !x.matches(':disabled'));
+    cells.forEach((b, i) => {
+      this.seen?.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMED });
+      if (!b.hasAttribute('type')) b.type = 'button';
+      // The words sit in one <b> after the light. Whatever is put in the button later moves in there too.
+      let words = b.querySelector<HTMLElement>(':scope > b'), light = b.querySelector(':scope > hy-light');
+      if (!words) { words = document.createElement('b'); b.append(words); }
+      for (const c of Array.from(b.childNodes)) if (c !== words && c !== light) words.append(c);
+      const mark = b.dataset.form === 'open' ? 'open' : b.dataset.where;
+      if (!mark) light?.remove(); else if (light) keep(light, 'kind', mark); else { light = document.createElement('hy-light'); light.setAttribute('kind', mark); b.prepend(light); }
+      const name = words.textContent!.trim();
+      if (b.dataset.name !== name) b.dataset.name = name;
+      if (b.dataset.form === 'dormant') { if (!b.hasAttribute('aria-disabled')) { this.slept.add(b); b.setAttribute('aria-disabled', 'true'); } } else if (this.slept.delete(b)) b.removeAttribute('aria-disabled');
+      if (b.dataset.form === 'more') { keep(b, 'aria-haspopup', 'menu'); if (!b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
+      if (one) { keep(b, 'role', 'radio'); keep(b, 'aria-checked', String(i === chosen)); const t = i === start ? 0 : -1; if (b.tabIndex !== t) b.tabIndex = t; }
+      if (any) keep(b, 'aria-pressed', String(b.getAttribute('aria-pressed') === 'true'));
+    });
+    this.tally();
+  }
+
+  private get picked() { return this.cells.filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true'); }
+  private tally() {
+    if (!this.hasAttribute('choice')) return;
+    const on = this.picked.filter((b) => !this.dead(this.cells.indexOf(b))), missing = this.required && !on.length;
+    let sent: string | FormData | null = on.length ? worth(on[0]) : null;
+    if (this.getAttribute('choice') === 'any') { sent = new FormData(); for (const b of on) if (this.name) sent.append(this.name, worth(b)); }
+    this.carry(sent, missing);
+    if (!missing) { this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); }
+  }
+
+  /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
+  get value(): string { return this.values[0] ?? ''; }
+  set value(v: string) { const i = this.cells.findIndex((b) => worth(b) === v || b.dataset.name === v); if (i >= 0 || !v) this.choose(i, false); }
+  get values(): string[] { return this.picked.map(worth); }
+  set values(v: string[]) {
+    if (this.getAttribute('choice') !== 'any') { this.choose(this.cells.findIndex((b) => v.includes(worth(b))), false); return; }
+    for (const b of this.cells) keep(b, 'aria-pressed', String(v.includes(worth(b))));
+    this.tally(); this.kick();
+  }
 
   private deed(b: HTMLButtonElement): Act | undefined { return (b.dataset.act as Act | undefined) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
 
@@ -102,19 +154,21 @@ export class HyCells extends HTMLElement {
     this.kick();
   }
 
-  private dead(i: number) { return this.cells[i].getAttribute('aria-disabled') === 'true' || this.working; }
+  private dead(i: number) { const b = this.cells[i]; return this.disabled || this.working || b.getAttribute('aria-disabled') === 'true' || b.matches(':disabled'); }
 
   private choose(i: number, tell = true) {
-    this.cells.forEach((b, j) => { b.setAttribute('aria-checked', String(i === j)); b.tabIndex = i === j ? 0 : -1; });
-    this.kick();
-    if (tell) this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.cells[i].dataset.name } }));
+    this.cells.forEach((b, j) => { keep(b, 'aria-checked', String(i === j)); b.tabIndex = j === Math.max(0, i) ? 0 : -1; });
+    this.tally(); this.kick();
+    if (tell) this.tell(this.cells[i]);
   }
+
+  private tell(b: HTMLButtonElement, on = true) { this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: worth(b), label: b.dataset.name, on } })); }
 
   private act(i: number, e: Event) {
     const b = this.cells[i], mode = this.getAttribute('choice');
-    if (this.dead(i)) { e.stopImmediatePropagation(); return; }
+    if (this.dead(i)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (mode === 'one') { if (b.getAttribute('aria-checked') !== 'true') { voice('detent', { step: i }); this.choose(i); } return; }
-    if (mode === 'any') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); voice(on ? 'toggle-on' : 'toggle-off'); this.kick(); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: b.dataset.name, on } })); return; }
+    if (mode === 'any') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); voice(on ? 'toggle-on' : 'toggle-off'); this.tally(); this.kick(); this.tell(b, on); return; }
     this.perform(b);
     if (b.dataset.form === 'more') { this.menu(b); return; }
     if (!this.hasAttribute('mute')) voice(b.dataset.form === 'primary' ? 'commit' : b.dataset.act === 'copy' ? 'cell-divides' : 'press');
@@ -139,11 +193,12 @@ export class HyCells extends HTMLElement {
     if (old) { old.remove(); b.setAttribute('aria-expanded', 'false'); voice('press'); this.draw(); return; }
     const m = document.createElement('hy-cells') as HyCells;
     m.className = 'hy-menu';
+    m.setAttribute('role', 'menu');
+    m.setAttribute('aria-label', b.dataset.name ?? '');
     m.setAttribute('mute', '');
-    m.innerHTML = (b.dataset.menu ?? '').split(',').map((t) => `<button role="menuitem">${t.trim().replace(/[<&]/g, '')}</button>`).join('');
+    m.innerHTML = (b.dataset.menu ?? '').split(',').map((t) => { const [, v, l] = /^(?:([^=]*)=)?(.*)$/.exec(t.trim().replace(/[<&"]/g, ''))!; return `<button role="menuitem" tabindex="-1"${v === undefined ? '' : ` value="${v}"`}>${l}</button>`; }).join('');
     b.setAttribute('aria-expanded', 'true');
     this.append(m);
-    m.setAttribute('role', 'menu');
     // Never off the side of the screen.
     const over = m.getBoundingClientRect().right - document.documentElement.clientWidth + 12;
     if (over > 0) m.style.left = `${-Math.min(over, this.getBoundingClientRect().left - 12)}px`;
@@ -152,8 +207,13 @@ export class HyCells extends HTMLElement {
     const shut = () => { m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
     const out = (e: Event) => { if (!this.contains(e.target as Node)) shut(); };
     addEventListener('pointerdown', out, true);
-    m.addEventListener('click', (e) => { e.stopPropagation(); const v = (e.target as Element).closest('button')?.dataset.name; if (v) { voice('commit'); shut(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: v } })); } });
-    m.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); b.focus(); } });
+    m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target as Element).closest('button'); if (c) { voice('commit'); shut(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
+    m.addEventListener('keydown', (e) => {
+      const all = m.cells, at = all.indexOf(document.activeElement as HTMLButtonElement), n = all.length;
+      const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: n - 1 }[e.key];
+      if (e.key === 'Escape') { e.preventDefault(); shut(); b.focus(); } else if (e.key === 'Tab') { b.focus(); shut(); } else if (to !== undefined) { e.preventDefault(); all[(to + n) % n].focus(); }
+      e.stopPropagation();
+    });
     this.draw();
     m.cells[0]?.focus({ preventScroll: true });
   }
@@ -217,9 +277,9 @@ export class HyCells extends HTMLElement {
   }
 
   private marks(c: HTMLButtonElement): string {
-    const form = c.dataset.form ?? '', kbd = document.documentElement.classList.contains('hy-kbd') && document.activeElement === c;
+    const form = this.disabled || c.matches(':disabled') || c.getAttribute('aria-disabled') === 'true' ? 'dormant' : c.dataset.form ?? '', kbd = document.documentElement.classList.contains('hy-kbd') && document.activeElement === c;
     const on = c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true';
-    return [form === 'more' ? '' : form, on ? 'on' : '', kbd ? 'focus' : ''].filter(Boolean).join(' ');
+    return [form === 'more' ? '' : form, on ? 'on' : '', c.dataset.where === 'local' ? 'local' : '', kbd ? 'focus' : ''].filter(Boolean).join(' ');
   }
 
   draw() {

@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.asystemofcells.hyle.theme.toHexRgb
+import com.asystemofcells.hyle.theme.ThemeGrowth
 import com.asystemofcells.hyle.theme.HyleBody
 import com.asystemofcells.hyle.theme.HyleColors
 import com.asystemofcells.hyle.theme.HyleRoles
@@ -266,6 +268,8 @@ internal data class CellPaint(
     val lit: Color, val accent: Color, val shade: Color, val onAccent: Color,
     /** The accent as words, and the fill of a chosen cell: 4.5:1 against the ground it is read with. */
     val accentInk: Color,
+    /** The bright top and deep foot of a filled shape, and the edge of one whose work runs on this device: dark only. */
+    val top: Color, val foot: Color, val held: Color, val rim: Color?,
     val signal: Color, val mark: Color, val local: Color, val cloud: Color, val light: Boolean,
 )
 
@@ -274,13 +278,20 @@ internal fun cellPaint(c: HyleColors, r: HyleRoles, body: HyleBody = HyleBody())
     val on = c.onViolet
     // The lit and shaded edges only stay when the name still reads on them.
     fun edge(want: Color) = if (contrastRatio(on, want) >= 4.5f) want else c.violet
+    val own = if (light) null else ThemeGrowth.ramp(c.violet.toHexRgb().lowercase(), true)
+    val violet = c.violet == Color(HyleTokens.Color.themeDarkAccent)
+    fun hue(h: String) = Color(0xFF000000 or h.drop(1).toLong(16))
+    val said = body.accentInk ?: clampForContrast(if (light) c.violet else c.violetHover, c.inset, 4.5f)
     return CellPaint(
         ground = c.ink, pane = c.raised, control = c.inset,
         pressed = body.pressed ?: Color(if (light) HyleTokens.Color.themeLightPressed else HyleTokens.Color.themeDarkPressed),
         edge = r.controlEdge, ink = c.textHigh, ink2 = r.inkMid,
         ink3 = body.ink3 ?: Color(if (light) HyleTokens.Color.themeLightInk3 else HyleTokens.Color.themeDarkInk3),
         lit = edge(c.violetHover), accent = c.violet, shade = edge(c.violetPressed), onAccent = on,
-        accentInk = body.accentInk ?: clampForContrast(if (light) c.violet else c.violetHover, c.inset, 4.5f),
+        accentInk = said, held = if (contrastRatio(c.violet, c.ink) < 4.5f) said else c.violet,
+        top = body.accentTop ?: when { own == null -> edge(c.violetHover); violet -> Color(HyleTokens.Color.themeDarkAccentTop); else -> hue(own.top) },
+        foot = body.accentFoot ?: when { own == null -> edge(c.violetPressed); violet -> Color(HyleTokens.Color.themeDarkAccentFoot); else -> hue(own.foot) },
+        rim = (body.localRim ?: Color(if (light) HyleTokens.Color.themeLightLocalRim else HyleTokens.Color.themeDarkLocalRim)).takeIf { it.alpha > 0f },
         signal = Color(HyleTokens.Color.colorPaletteSignalDanger),
         mark = Color(HyleTokens.Color.colorPaletteMatterBlackSilicon),
         local = Color(HyleTokens.Color.colorPaletteProvenanceNative), cloud = Color(HyleTokens.Color.colorPaletteProvenanceCloud),
@@ -534,7 +545,15 @@ private fun sweep(path: Path, lean: Float, vararg stops: Pair<Float, Color>): Br
 }
 
 private fun CellPaint.body(path: Path) = sweep(path, 0.25f, 0f to pressed, 0.55f to control, 1f to pane)
-private fun CellPaint.glad(path: Path) = sweep(path, 0.3f, 0f to lit, 0.5f to accent, 1f to shade)
+private fun CellPaint.glad(path: Path) = sweep(path, 0.22f, 0f to top, 0.2f to lit, 0.62f to accent, 0.84f to shade, 1f to foot)
+private fun CellPaint.chosen(path: Path) = sweep(path, 0.22f, 0f to top, 0.45f to accentInk, 0.84f to held, 1f to foot)
+
+/** Radium round a violet shape whose work runs here: a lit edge and the light it throws, in three rings. */
+private fun DrawScope.localRim(path: Path, p: CellPaint, cell: HyleCell) {
+    if (p.rim == null || cell.source != HyleProvenanceSource.ON_DEVICE) return
+    for ((wide, a) in listOf(14f to 0.07f, 9f to 0.12f, 5f to 0.2f)) drawPath(path, p.rim, alpha = a, style = Stroke(wide))
+    drawPath(path, p.rim, style = Stroke(2f))
+}
 
 /** Draws in dp, so the points here are the points the tests check. */
 private fun DrawScope.drawCells(
@@ -569,6 +588,7 @@ private fun DrawScope.drawCells(
                     PartKind.BODY, PartKind.PART -> {
                         drawPath(path, if (primary) p.glad(path) else p.body(path))
                         if (part.kind == PartKind.BODY && ring[0]) drawPath(path, p.accentInk, style = focus)
+                        else if (primary && part.kind == PartKind.BODY) localRim(path, p, first)
                         else if (!primary) drawPath(path, edge, alpha = 0.55f, style = Stroke(1f))
                     }
                 }
@@ -587,6 +607,7 @@ private fun DrawScope.drawCells(
                 !first.enabled -> drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f, pathEffect = dash))
                 first.needsYou -> drawPath(outer, edge, alpha = 0.85f, style = Stroke(1f, pathEffect = nick))
                 !primary -> drawPath(outer, edge, alpha = 0.55f, style = Stroke(1f))
+                else -> localRim(outer, p, first)
             }
             return@withTransform
         }
@@ -596,12 +617,13 @@ private fun DrawScope.drawCells(
         )
         var chosen = false
         var lit: Path? = null
+        var here: Pair<Int, Path>? = null
         for (b in bodies) {
             val i = min(b.from, cells.size - 1)
             val one = lone || b.from == b.to
             val path = b.line.toPath()
             when {
-                one && on(i) -> drawPath(path, SolidColor(p.accentInk))
+                one && on(i) -> { drawPath(path, p.chosen(path)); here = i to path }
                 one && !cells[i].enabled -> Unit
                 primary -> drawPath(path, p.glad(path))
                 else -> drawPath(path, p.body(path))
@@ -616,6 +638,7 @@ private fun DrawScope.drawCells(
             if (away) drawCircle(p.cloud, r, c, style = Stroke(2f)) else drawCircle(if (primary) p.onAccent else p.local, r, c)
         }
         drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f))
+        here?.let { (i, path) -> if (cells[i].enabled) localRim(path, p, cells[i]) }
         lit?.let { drawPath(it, if (chosen) p.ink else p.accentInk, style = focus) }
     }
 }

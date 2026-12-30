@@ -171,3 +171,5 @@ footer { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wr
   .dish { height: 620px; } .codes { grid-template-columns: minmax(0, 1fr); gap: 40px; } .strata button { padding-bottom: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition-duration: 0s !important; } }
+.here { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 32px 64px; margin: clamp(56px, 8vw, 110px) var(--gut) 0; } .here hy-cells { margin-bottom: 6px; }
+.count { margin: 0; } .count b { display: block; font: 400 clamp(84px, 11vw, 190px)/.86 var(--deco); color: var(--hy-local-ink); } .count span { font-size: 17px; color: var(--hy-ink-2); }

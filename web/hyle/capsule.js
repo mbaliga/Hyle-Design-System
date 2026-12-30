@@ -1,3 +1,4 @@
+import { HyControl } from './control.js';
 import { define, still } from './style.js';
 import { voice } from './voice.js';
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -26,7 +27,8 @@ let uid = 0;
  *
  *   <hy-capsule hint="Letters only"><input required pattern="[A-Za-z ]+" placeholder="Name"></hy-capsule>
  *
- * It reads the input's own validity. Set `check` to a function returning a hint to add a rule.
+ * It reads the input's own validity. Set `check` to a function returning a hint to add a rule. Nothing is called wrong
+ * while it is still being typed: that waits until the field is left, and clears the moment it is right.
  */
 export class HyCapsule extends HTMLElement {
     check;
@@ -34,6 +36,8 @@ export class HyCapsule extends HTMLElement {
     cap;
     hint;
     was = 'dot';
+    judged = false;
+    late = null;
     connectedCallback() {
         if (this.cap)
             return;
@@ -47,17 +51,27 @@ export class HyCapsule extends HTMLElement {
         this.hint = document.createElement('span');
         this.hint.className = 'hint';
         this.hint.id = `hy-hint-${++uid}`;
+        this.hint.setAttribute('aria-live', 'polite');
         this.append(this.cap);
         this.cap.append(input, this.hint);
         for (const e of ['input', 'focus', 'blur'])
             input.addEventListener(e, () => this.settle());
-        new MutationObserver(() => this.settle()).observe(input, { attributes: true, attributeFilter: ['disabled', 'required'] });
+        input.addEventListener('invalid', (e) => { e.preventDefault(); this.report(); if (Array.from(input.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid')) === input)
+            input.focus(); });
+        document.addEventListener('reset', (e) => { if (e.target === input.form)
+            setTimeout(() => { this.judged = false; this.settle(); }); });
+        new MutationObserver(() => this.settle()).observe(input, { attributes: true, attributeFilter: ['disabled', 'required', 'type', 'pattern', 'value', 'min', 'max', 'minlength', 'maxlength'] });
+        if (this.late !== null)
+            input.value = this.late;
         this.settle();
     }
-    get value() { return this.input.value; }
-    set value(v) { this.input.value = v; this.settle(); }
+    get value() { return this.input ? this.input.value : this.late ?? ''; }
+    set value(v) { if (!this.input) {
+        this.late = v;
+        return;
+    } this.input.value = v; this.settle(); }
     /** Marks an empty required field too. Returns true when the field can go. */
-    report() { this.settle(true); return !this.cap.matches('[data-glyph="alert"]'); }
+    report() { this.settle(true); return this.input.getAttribute('aria-invalid') !== 'true'; }
     settle(strict = false) {
         const i = this.input, v = i.value, focus = document.activeElement === i;
         this.cap.toggleAttribute('data-held', focus);
@@ -67,13 +81,20 @@ export class HyCapsule extends HTMLElement {
             wrong = this.check?.(v) ?? (i.validity.valid ? null : this.getAttribute('hint') ?? i.validationMessage);
         else if (strict && i.required)
             wrong = 'Needed';
+        if (wrong && !focus)
+            this.judged = true;
+        else if (!wrong && (v || !focus))
+            this.judged = false;
+        const unsaid = wrong && !strict && !this.judged;
+        if (unsaid)
+            wrong = null;
         if (i.disabled)
             show(this.cap, 'off', null);
         else if (wrong) {
             this.hint.textContent = wrong;
             show(this.cap, 'alert', 'signal');
         }
-        else if (v && ruled)
+        else if (v && ruled && !unsaid)
             show(this.cap, 'check', focus ? 'focus' : 'ok');
         else
             show(this.cap, i.required && !v ? 'star' : 'dot', focus ? 'focus' : null);
@@ -94,16 +115,25 @@ export class HyCapsule extends HTMLElement {
 }
 /**
  * <hy-select>: the badge and arrows stay still and the list runs behind them.
+ *
  *   <hy-select label="Title" options="Mr.,Mrs.,Dr."></hy-select>
- * Short lists stop at their ends; more than eight options loop, four rows either side.
+ *   <hy-select label="Country" name="country" required><option value="in">India</option><option value="np">Nepal</option></hy-select>
+ *
+ * Short lists stop at their ends; more than eight options loop, four rows either side. It goes with its form like a
+ * <select>, and its options, value and disabled can change at any time. Fires hy-change with { value, label }.
  */
-export class HySelect extends HTMLElement {
+export class HySelect extends HyControl {
+    static observedAttributes = ['options', 'value', 'label', 'placeholder', 'required', 'disabled', 'hint', 'name'];
     cap;
     btn;
     pop;
     hint;
+    hear;
     list = [];
+    worth = [];
     rows = [];
+    wanted = null;
+    marked = '';
     at = 0;
     pos = 0;
     to = 0;
@@ -117,29 +147,43 @@ export class HySelect extends HTMLElement {
     typed = '';
     typedAt = 0;
     wheel = 0;
+    id_ = `hy-list-${++uid}`;
+    seen = new MutationObserver(() => this.refresh());
     get loops() { return this.list.length > 9; }
-    get value() { return this.at ? this.list[this.at] : ''; }
-    set value(v) { this.at = Math.max(0, this.list.indexOf(v)); this.settle(); }
+    get value() { return this.at ? this.worth[this.at] : ''; }
+    set value(v) { this.wanted = v; if (!this.cap)
+        return; this.at = this.find(v); this.settle(); }
+    find(v) { if (!v)
+        return 0; const i = this.worth.indexOf(v, 1); return Math.max(0, i > 0 ? i : this.list.indexOf(v, 1)); }
     connectedCallback() {
         if (this.cap)
             return;
-        this.list = [this.getAttribute('placeholder') ?? 'Select', ...(this.getAttribute('options') ?? '').split(',').map((s) => s.trim()).filter(Boolean)];
-        const label = this.getAttribute('label') ?? 'Choose';
-        this.innerHTML = `<div class="hy-cap">${BADGE}<button type="button" class="value empty" role="combobox" aria-haspopup="listbox" aria-expanded="false"></button><div class="pop" aria-hidden="true"></div>
-      <svg class="chev" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-48 -14L0 -62L48 -14Z"/><path d="M-48 14L0 62L48 14Z"/></svg><span class="hint">Needed</span></div>`;
-        this.cap = this.firstElementChild;
+        // Options written as children may still be arriving while the page is being read.
+        if (!this.hasAttribute('options') && !this.querySelector('option') && document.readyState === 'loading') {
+            addEventListener('DOMContentLoaded', () => this.connectedCallback(), { once: true });
+            return;
+        }
+        this.cap = document.createElement('div');
+        this.cap.className = 'hy-cap';
+        this.cap.innerHTML = `${BADGE}<button type="button" class="value empty" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${this.id_}"></button><div class="pop" aria-hidden="true"></div>
+      <svg class="chev" viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-48 -14L0 -62L48 -14Z"/><path d="M-48 14L0 62L48 14Z"/></svg><span class="hint" id="${this.id_}-hint" aria-live="polite"></span>
+      <div class="hear" role="listbox" id="${this.id_}" hidden></div>`;
+        this.append(this.cap);
         this.btn = this.querySelector('.value');
         this.pop = this.querySelector('.pop');
         this.hint = this.querySelector('.hint');
-        this.btn.setAttribute('aria-label', label);
+        this.hear = this.querySelector('.hear');
         for (let i = 0; i < 12; i++) {
             const d = document.createElement('div');
             d.className = 'it';
             this.pop.append(d);
             this.rows.push(d);
         }
-        this.at = Math.max(0, this.list.indexOf(this.getAttribute('value') ?? ''));
-        this.settle();
+        // The moving rows are reused as they pass, so a screen reader is given a still copy of the list.
+        this.hear.addEventListener('click', (ev) => { const i = Array.from(this.hear.children).indexOf(ev.target); if (this.open && i >= 0)
+            this.hide(this.near(i), true); });
+        this.wanted ??= this.getAttribute('value') ?? this.querySelector('option[selected]')?.value ?? null;
+        this.refresh();
         this.btn.addEventListener('click', () => { if (!this.open)
             this.show(); });
         this.btn.addEventListener('keydown', (ev) => this.key(ev));
@@ -180,26 +224,71 @@ export class HySelect extends HTMLElement {
             this.to = this.clamp(Math.round(this.to) + k);
             this.kick();
         } }, { passive: false });
-        document.addEventListener('pointerdown', (ev) => { if (this.open && !this.contains(ev.target))
-            this.hide(this.near(), false); });
     }
-    report() { if (!this.at && this.hasAttribute('required')) {
-        show(this.cap, 'alert', 'signal');
-        this.btn.setAttribute('aria-invalid', 'true');
-        return false;
-    } return true; }
+    disconnectedCallback() { document.removeEventListener('pointerdown', this.away); }
+    away = (ev) => { if (this.open && !this.contains(ev.target))
+        this.hide(this.near(), false); };
+    attributeChangedCallback(name, _, now) { if (!this.cap)
+        return; if (name === 'value')
+        this.value = now ?? '';
+    else
+        this.refresh(); }
+    focal() { return this.btn; }
+    refuse() { this.report(); }
+    formResetCallback() { this.value = this.getAttribute('value') ?? this.querySelector('option[selected]')?.value ?? ''; }
+    formStateRestoreCallback(was) { this.value = was; }
+    /** Marks an empty required choice. Returns true when it can go. */
+    report() { if (this.at || !this.required || this.disabled)
+        return true; show(this.cap, 'alert', 'signal'); this.btn.setAttribute('aria-invalid', 'true'); this.btn.setAttribute('aria-describedby', this.hint.id); return false; }
+    /** Reads the options again, keeping what was chosen if it is still there. */
+    refresh() {
+        if (!this.cap)
+            return;
+        const own = Array.from(this.querySelectorAll(':scope > option')), words = (this.getAttribute('options') ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+        const chosen = this.value || this.wanted;
+        this.list = [this.getAttribute('placeholder') ?? 'Select', ...words, ...own.map((o) => o.textContent.trim())];
+        this.worth = ['', ...words, ...own.map((o) => o.getAttribute('value') ?? o.textContent.trim())];
+        this.seen.observe(this, { childList: true });
+        own.forEach((o) => this.seen.observe(o, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['value'] }));
+        this.hear.replaceChildren(...this.list.map((t, i) => { const d = document.createElement('div'); d.id = `${this.id_}-${i}`; d.setAttribute('role', 'option'); d.setAttribute('aria-selected', 'false'); d.textContent = t; return d; }));
+        this.marked = '';
+        const label = this.getAttribute('label') ?? 'Choose';
+        this.btn.setAttribute('aria-label', label);
+        this.hear.setAttribute('aria-label', label);
+        this.btn.disabled = this.disabled;
+        this.btn.setAttribute('aria-required', String(this.required));
+        this.at = this.find(chosen);
+        if (this.open) {
+            this.pos = this.to = this.at;
+            this.mark();
+            this.kick();
+        }
+        this.settle();
+    }
+    /** Tell a screen reader which option the list is on. */
+    mark() {
+        const id = `${this.id_}-${this.mod(Math.round(this.to))}`;
+        if (id === this.marked)
+            return;
+        this.marked = id;
+        this.btn.setAttribute('aria-activedescendant', id);
+        for (const o of Array.from(this.hear.children))
+            o.setAttribute('aria-selected', String(o.id === id));
+    }
     get h() { return this.cap.offsetHeight; }
     get row() { return this.h * 0.91; }
     mod(v) { const n = this.list.length; return ((v % n) + n) % n; }
     clamp(v) { return this.loops ? v : Math.max(0, Math.min(this.list.length - 1, v)); }
     /** The copy of the chosen row nearest to where the list is now. */
-    near() { return this.loops ? this.at + this.list.length * Math.round((this.pos - this.at) / this.list.length) : this.at; }
+    near(i = this.at) { return this.loops ? i + this.list.length * Math.round((this.pos - i) / this.list.length) : i; }
     settle() {
         this.btn.textContent = this.list[this.at];
         this.btn.classList.toggle('empty', !this.at);
         this.btn.removeAttribute('aria-invalid');
-        show(this.cap, this.at || !this.hasAttribute('required') ? 'dot' : 'star', null);
-        this.hint.textContent = 'Needed';
+        this.btn.removeAttribute('aria-describedby');
+        show(this.cap, this.disabled ? 'off' : this.at || !this.required ? 'dot' : 'star', null);
+        this.hint.textContent = this.getAttribute('hint') ?? 'Needed';
+        this.carry(this.at ? this.value : null, this.required && !this.at);
     }
     show() {
         this.open = true;
@@ -209,6 +298,9 @@ export class HySelect extends HTMLElement {
         this.settle();
         this.cap.setAttribute('data-open', '');
         this.btn.setAttribute('aria-expanded', 'true');
+        this.hear.hidden = false;
+        this.mark();
+        document.addEventListener('pointerdown', this.away);
         voice('press');
         this.paint();
         this.kick();
@@ -218,15 +310,22 @@ export class HySelect extends HTMLElement {
         this.drag = null;
         this.to = v;
         this.eTo = 0;
+        this.btn.setAttribute('aria-expanded', 'false');
+        this.btn.removeAttribute('aria-activedescendant');
+        this.hear.hidden = true;
+        this.marked = '';
+        document.removeEventListener('pointerdown', this.away);
         if (take && this.mod(v) !== this.at) {
             this.at = this.mod(v);
+            this.wanted = this.value;
             this.settle();
-            this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.value } }));
+            this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.value, label: this.at ? this.list[this.at] : '' } }));
             voice('commit');
         }
         this.kick();
     }
-    kick() { if (!this.raf) {
+    kick() { if (this.open)
+        this.mark(); if (!this.raf) {
         this.last = 0;
         this.raf = requestAnimationFrame((t) => this.frame(t));
     } }
@@ -249,10 +348,8 @@ export class HySelect extends HTMLElement {
         this.paint();
         if (this.pos !== this.to || this.e !== this.eTo)
             this.kick();
-        else if (!this.open) {
+        else if (!this.open)
             this.cap.removeAttribute('data-open');
-            this.btn.setAttribute('aria-expanded', 'false');
-        }
     }
     paint() {
         const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
@@ -287,6 +384,11 @@ export class HySelect extends HTMLElement {
                 this.kick();
             }
         }
+        else if ((k === 'Home' || k === 'End') && this.open) {
+            ev.preventDefault();
+            this.to = this.near(k === 'Home' ? 0 : this.list.length - 1);
+            this.kick();
+        }
         else if (k === 'Enter' || k === ' ') {
             ev.preventDefault();
             if (this.open)
@@ -316,33 +418,69 @@ export class HySelect extends HTMLElement {
         }
     }
 }
-/** <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian. */
-export class HySwitch extends HTMLElement {
+/**
+ * <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian.
+ * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on.
+ */
+export class HySwitch extends HyControl {
+    static observedAttributes = ['on', 'disabled', 'required', 'value', 'name', 'label'];
     cap;
+    words;
+    first = false;
+    seen = new MutationObserver(() => this.read());
     connectedCallback() {
         if (this.cap)
             return;
-        const name = this.textContent.trim();
-        this.innerHTML = `<div class="hy-cap" role="switch" tabindex="0" data-glyph="dot">${BADGE}<span class="name"></span><span class="hy-disc"><i></i></span></div>`;
-        this.cap = this.firstElementChild;
-        this.querySelector('.name').textContent = name;
-        this.cap.setAttribute('aria-label', name);
+        this.first = this.on;
+        this.cap = document.createElement('div');
+        this.cap.className = 'hy-cap';
+        this.cap.dataset.glyph = 'dot';
+        this.cap.setAttribute('role', 'switch');
+        this.cap.innerHTML = `${BADGE}<span class="name"></span><span class="hy-disc"><i></i></span>`;
+        this.words = this.cap.querySelector('.name');
         this.cap.style.setProperty('--c', 'var(--hy-wash-ok)');
-        this.cap.addEventListener('click', () => this.flip());
+        this.addEventListener('click', () => this.flip());
         this.cap.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
             this.flip();
         } });
-        this.settle();
+        this.read();
+        this.seen.observe(this, { childList: true, characterData: true, subtree: true });
     }
+    /** New words put in the switch move to where its words sit. */
+    read() {
+        const loose = Array.from(this.childNodes).filter((c) => c !== this.cap);
+        if (loose.length)
+            this.words.replaceChildren(...loose);
+        if (this.cap.parentNode !== this)
+            this.append(this.cap);
+        this.refresh();
+    }
+    attributeChangedCallback() { this.refresh(); }
+    focal() { return this.cap; }
+    refuse() { this.cap.setAttribute('aria-invalid', 'true'); this.cap.dataset.glyph = 'star'; }
+    formResetCallback() { this.on = this.first; }
+    formStateRestoreCallback(was) { this.on = was !== null; }
     get on() { return this.hasAttribute('on'); }
-    set on(v) { this.toggleAttribute('on', v); this.settle(); }
-    flip() { this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on } })); }
-    settle() {
+    set on(v) { this.toggleAttribute('on', v); }
+    get value() { return this.getAttribute('value') ?? 'on'; }
+    set value(v) { this.setAttribute('value', v); }
+    flip() { if (this.disabled)
+        return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value } })); }
+    refresh() {
         const c = this.cap;
         if (!c)
             return;
+        const name = this.getAttribute('label') ?? (this.words.textContent.trim() || this.inside.labels[0]?.textContent?.trim() || '');
+        if (c.getAttribute('aria-label') !== name)
+            c.setAttribute('aria-label', name);
         c.setAttribute('aria-checked', String(this.on));
+        c.setAttribute('aria-disabled', String(this.disabled));
+        c.tabIndex = this.disabled ? -1 : 0;
+        c.dataset.glyph = this.disabled ? 'off' : 'dot';
+        this.carry(this.on ? this.value : null, this.required && !this.on);
+        if (this.on || !this.required)
+            c.removeAttribute('aria-invalid');
         // The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width.
         c.style.setProperty('--reach', String(((c.offsetHeight * 0.69) / Math.hypot(c.offsetWidth - c.offsetHeight / 2, c.offsetHeight / 2)) * 100 || 20));
         if (this.on)

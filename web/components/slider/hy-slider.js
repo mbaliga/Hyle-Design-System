@@ -8,6 +8,7 @@ import { html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { KitElement } from '../../kit/kit-element.js';
 import { ctx } from '../../kit/kit-runtime.js';
+import { slide } from '../../kit/slide.js';
 /** The kit's per-variant default value (`data-val`): hsh=30, hsf=60, hsd=45. */
 const DEFAULTS = { hairline: 30, channel: 60, minimal: 45 };
 /**
@@ -53,6 +54,15 @@ let HySlider = class HySlider extends KitElement {
             this._makeFSlider(wrap, wrap.querySelector('.fill'), wrap.querySelector('.thumb'), disp);
         }
     }
+    _reach(wrap, get, set) {
+        this._put = (v) => set(Math.max(0, Math.min(1, v / 100)));
+        this._say = slide(wrap, this, { label: 'Slider', min: 0, max: 100, text: (v) => `${v}%`, get: () => get() * 100, set: (v) => { this._put(v); this._emit('hy-input'); }, done: () => this._emit('hy-change') });
+    }
+    // A value set in code moves the thumb too.
+    updated(changed) {
+        if (changed.has('value') && !Number.isNaN(this.value))
+            this._put?.(this.value);
+    }
     _emit(type) {
         this.dispatchEvent(new CustomEvent(type, { detail: { value: this.value }, bubbles: true, composed: true }));
     }
@@ -60,7 +70,8 @@ let HySlider = class HySlider extends KitElement {
     _makeHSlider(wrap, fill, thumb, disp) {
         let val = +wrap.dataset.val / 100, drag = false;
         const render = () => { const w = wrap.clientWidth, px = val * w; fill.style.width = px + 'px'; thumb.style.left = px + 'px'; if (disp)
-            disp.textContent = Math.round(val * 100) + '%'; this.value = val * 100; };
+            disp.textContent = Math.round(val * 100) + '%'; this.value = val * 100; this._say?.(); };
+        this._reach(wrap, () => val, (v) => { val = v; render(); });
         const fromE = (e) => { const r = wrap.getBoundingClientRect(); val = Math.max(0, Math.min(1, ((e.touches ? e.touches[0] : e).clientX - r.left) / r.width)); render(); this._emit('hy-input'); };
         wrap.addEventListener('pointerdown', e => { drag = true; fromE(e); ctx(); });
         window.addEventListener('pointermove', e => { if (drag)
@@ -76,7 +87,8 @@ let HySlider = class HySlider extends KitElement {
         const PAD = 20;
         let val = +wrap.dataset.val / 100, drag = false;
         const render = () => { const w = wrap.clientWidth - PAD * 2, px = PAD + val * w; fill.style.width = (val * 100) + '%'; thumb.style.left = px + 'px'; if (disp)
-            disp.innerHTML = `<em>${Math.round(val * 100)}%</em>`; this.value = val * 100; };
+            disp.innerHTML = `<em>${Math.round(val * 100)}%</em>`; this.value = val * 100; this._say?.(); };
+        this._reach(wrap, () => val, (v) => { val = v; render(); });
         const fromE = (e) => { const r = wrap.getBoundingClientRect(); val = Math.max(0, Math.min(1, ((e.touches ? e.touches[0] : e).clientX - r.left - PAD) / (r.width - PAD * 2))); render(); this._emit('hy-input'); };
         wrap.addEventListener('pointerdown', e => { drag = true; fromE(e); ctx(); });
         window.addEventListener('pointermove', e => { if (drag)
@@ -91,7 +103,8 @@ let HySlider = class HySlider extends KitElement {
     _makeDSlider(wrap, k, d) {
         let val = +wrap.dataset.val / 100, drag = false;
         const render = () => { const px = 10 + val * (wrap.clientWidth - 28); k.style.left = px + 'px'; if (d)
-            d.textContent = Math.round(val * 100) + '%'; this.value = val * 100; };
+            d.textContent = Math.round(val * 100) + '%'; this.value = val * 100; this._say?.(); };
+        this._reach(wrap, () => val, (v) => { val = v; render(); });
         const fromE = (e) => { const r = wrap.getBoundingClientRect(); val = Math.max(0, Math.min(1, ((e.touches ? e.touches[0] : e).clientX - r.left - 10) / (r.width - 28))); render(); this._emit('hy-input'); };
         wrap.addEventListener('pointerdown', e => { drag = true; fromE(e); ctx(); });
         window.addEventListener('pointermove', e => { if (drag)

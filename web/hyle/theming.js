@@ -13,8 +13,8 @@ export const LIGHTS = { local: '#ccec75', cloud: '#3ed4ff', signal: '#ff5c20', o
 const SURFACES = ['ground', 'pane', 'control', 'pressed', 'line', 'edge', 'badge'], INKS = ['ink', 'ink-2', 'ink-3'], WORDS = ['local-ink', 'cloud-ink', 'signal-ink', 'ok-ink'];
 /** Hyle's own values from tokens/theme.json. scripts/test-hyle.mjs fails if the two drift apart. */
 export const OWN = {
-    dark: { ground: '#07070a', pane: '#16161a', control: '#212128', pressed: '#2c2c34', line: '#3a3a44', edge: '#74747f', badge: '#34343d', ink: '#ece8e4eb', 'ink-2': '#ece8e4ad', 'ink-3': '#ece8e48f', accent: '#8e7bff', 'accent-lit': '#a593ff', 'accent-shade': '#7867e6', 'on-accent': '#07070a', 'accent-ink': '#a593ff', 'local-ink': '#ccec75', 'cloud-ink': '#3ed4ff', 'signal-ink': '#ff7a47', 'ok-ink': '#4fc486' },
-    light: { ground: '#ffffff', pane: '#f4f4f6', control: '#e9e9ed', pressed: '#dcdce2', line: '#cfcfd7', edge: '#7c7c87', badge: '#ffffff', ink: '#17171c', 'ink-2': '#4d4d57', 'ink-3': '#65656f', accent: '#8e7bff', 'accent-lit': '#a593ff', 'accent-shade': '#7867e6', 'on-accent': '#07070a', 'accent-ink': '#5b45d6', 'local-ink': '#4a5f00', 'cloud-ink': '#00617d', 'signal-ink': '#b23400', 'ok-ink': '#1a6e43' },
+    dark: { ground: '#07070a', pane: '#16161a', control: '#212128', pressed: '#2c2c34', line: '#3a3a44', edge: '#74747f', badge: '#34343d', ink: '#ece8e4eb', 'ink-2': '#ece8e4ad', 'ink-3': '#ece8e48f', accent: '#8e7bff', 'accent-lit': '#a593ff', 'accent-shade': '#7867e6', 'accent-top': '#cfc6ff', 'accent-foot': '#4b36c4', 'accent-held': '#8e7bff', 'on-accent': '#07070a', 'accent-ink': '#a593ff', 'local-ink': '#ccec75', 'local-rim': '#ccec75', 'cloud-ink': '#3ed4ff', 'signal-ink': '#ff7a47', 'ok-ink': '#4fc486' },
+    light: { ground: '#ffffff', pane: '#f4f4f6', control: '#e9e9ed', pressed: '#dcdce2', line: '#cfcfd7', edge: '#7c7c87', badge: '#ffffff', ink: '#17171c', 'ink-2': '#4d4d57', 'ink-3': '#65656f', accent: '#5b45d6', 'accent-lit': '#6a55e0', 'accent-shade': '#38249e', 'accent-top': '#6a55e0', 'accent-foot': '#38249e', 'accent-held': '#5b45d6', 'on-accent': '#ffffff', 'accent-ink': '#5b45d6', 'local-ink': '#4a5f00', 'local-rim': '#ccec7500', 'cloud-ink': '#00617d', 'signal-ink': '#b23400', 'ok-ink': '#1a6e43' },
 };
 const alpha = (h) => (h.length === 9 ? parseInt(h.slice(7), 16) / 255 : 1);
 /** A colour with alpha, as it looks on a ground. */
@@ -46,10 +46,10 @@ function nearest(accent) {
     let light = '', gap = Infinity;
     for (const th of ['dark', 'light']) {
         const r = accentRamp(accent, th);
-        // The fill has to stand ten away. The form it takes in words and in a chosen cell sits in a square, never in a disc
-        // or a ring, so six is enough there.
+        // The fill has to stand ten away on dark. In words, in a chosen cell and on light it is deeper and sits in a square,
+        // never in a disc or a ring, so six is enough there.
         for (const [k, v] of Object.entries(LIGHTS))
-            for (const d of [apart(r.base, v), apart(r.ink, v) + 4])
+            for (const d of th === 'dark' ? [apart(r.base, v), apart(r.ink, v) + 4] : [apart(r.ink, v) + 4])
                 if (d < gap) {
                     gap = d;
                     light = k;
@@ -120,16 +120,21 @@ function roles(t, th, accent, changes) {
     for (const k of WORDS)
         out[k] = until(own[k], under, 4.5, up);
     if (accent === OWN.dark.accent)
-        for (const k of ['accent', 'accent-lit', 'accent-shade', 'on-accent', 'accent-ink'])
+        for (const k of ['accent', 'accent-lit', 'accent-shade', 'accent-top', 'accent-foot', 'accent-held', 'on-accent', 'accent-ink'])
             out[k] = own[k];
     else {
         const r = accentRamp(accent, base);
-        Object.assign(out, { accent: r.base, 'accent-lit': r.lit, 'accent-shade': r.shade, 'on-accent': r.on, 'accent-ink': r.ink });
+        Object.assign(out, { accent: r.base, 'accent-lit': r.lit, 'accent-shade': r.shade, 'accent-top': r.top, 'accent-foot': r.foot, 'on-accent': r.on, 'accent-ink': r.ink });
     }
     const said = out['accent-ink'];
     out['accent-ink'] = until(said, under, 4.5, up);
-    if (th === base && out.accent !== accent)
-        changes.push({ what: `accent, ${th}`, from: accent, to: out.accent, why: `could not be seen on the ${th} ground` });
+    if (contrast(out.accent, out.ground) < 4.5)
+        out['accent-held'] = out['accent-ink'];
+    else
+        out['accent-held'] = out.accent;
+    out['local-rim'] = own['local-rim'];
+    if (th === 'dark' && out.accent !== accent)
+        changes.push({ what: 'accent, dark', from: accent, to: out.accent, why: 'could not be seen on the dark ground' });
     return out;
 }
 /** Everything a theme decides, or why it cannot be worn. */

@@ -13,9 +13,16 @@ export interface Accent {
     base: string;
     lit: string;
     shade: string;
+    top: string;
+    foot: string;
+    held: string;
     on: string;
     ink: string;
 }
-/** One colour in, a readable set out: 4.5:1 for words on it and in it, 3:1 for the fill against the ground. */
+/**
+ * One colour in, a readable set out. On a dark ground the fill is the colour itself, lit from above: a bright top edge and
+ * a deep foot. On a light ground the fill is the same colour taken down until white can be read on it, because a pale fill
+ * cannot stand on white by itself.
+ */
 export declare function accentRamp(accent: string, theme: 'dark' | 'light'): Accent;
 export {};

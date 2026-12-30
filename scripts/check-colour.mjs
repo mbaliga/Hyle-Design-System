@@ -14,6 +14,8 @@ for (const th of ['dark', 'light']) {
   need(`${th} words on accent`, contrast(c('on-accent'), c('accent')), 4.5);
   need(`${th} words on the lit accent`, contrast(c('on-accent'), c('accent-lit')), 4.5);
   need(`${th} words on the shaded accent`, contrast(c('on-accent'), c('accent-shade')), 4.5);
+  need(`${th} accent on the ground`, contrast(c('accent'), c('ground')), 3);
+  need(`${th} words on a chosen tile`, Math.min(contrast(c('ground'), c('accent-ink')), contrast(c('ground'), c('accent-held'))), 4.5);
   need(`${th} radium in its mark`, contrast(t['color.palette.provenance.native'].value, c('mark')), 3);
   need(`${th} alien in its mark`, contrast(t['color.palette.provenance.cloud'].value, c('mark')), 3);
 }

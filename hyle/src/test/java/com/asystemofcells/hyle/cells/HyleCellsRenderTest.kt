@@ -155,7 +155,7 @@ class HyleCellsRenderTest {
         val theme = HyleTheme.read(File("../themes/brine.json").readText()) as HyleVerdict.Grown
         val worn = theme.wear(dark = false)
         val l = look { HyleWear(theme, dark = false) { Box(Modifier.background(LocalHyleColors.current.ink)) { HyleCellChoice(cells("Day", "Week"), 0, {}, Modifier.width(200.dp), fill = true) } } }
-        assertTrue("chosen cell", far(l.at(50f, 5f), worn.body.accentInk!!.toArgb()) <= 3)
+        assertTrue("chosen cell", far(l.at(14f, 0.45f * 48f), worn.body.accentInk!!.toArgb()) <= 6)
         assertTrue("capsule corner shows the theme's ground", far(l.at(2f, 2f), worn.colors.ink.toArgb()) <= 3)
     }
 
@@ -293,8 +293,9 @@ class HyleCellsRenderTest {
             for (i in 0..2) {
                 val x = 80f * i + 40f
                 val who = "light=$light $shape chosen=$chosen cell=$i"
-                val fill = far(l.at(x, 5f), p.accentInk.toArgb())
-                if (i == chosen) assertTrue("$who is not filled", fill <= 3) else assertTrue("$who is filled", fill > 40)
+                // Clear of the name, at the height where the light on a chosen cell is the accent itself.
+                val fill = far(l.at(80f * i + 14f, 0.45f * 48f), p.accentInk.toArgb())
+                if (i == chosen) assertTrue("$who is not filled: $fill", fill <= 8) else assertTrue("$who is filled", fill > 40)
                 if (i == chosen) assertTrue("$who has no name", (-40..40).any { dx -> (0..95).any { y -> far(l.at(x + dx / 2f, y / 2f), p.ground.toArgb()) <= 3 } })
             }
             // Capsule corners are cut away, square ones are not.
@@ -305,13 +306,27 @@ class HyleCellsRenderTest {
         }
     }
 
+    @Test fun `violet is lit from above, and edged in radium only where the work runs here, only in dark`() {
+        for (light in listOf(false, true)) {
+            val p = cellPaint(if (light) lightHyleColors() else darkHyleColors(), if (light) lightHyleRoles() else darkHyleRoles())
+            for (source in listOf(HyleProvenanceSource.ON_DEVICE, null)) {
+                val l = look(light) { HyleCellButton("Name", {}, primary = true, source = source) }
+                val radium = (0..12).any { far(l.at(l.w / 2, -1.5f + it / 4f), 0xFFCCEC75.toInt()) < 40 }
+                assertEquals("light=$light source=$source", !light && source != null, radium)
+                assertTrue("light=$light: no deep foot", far(l.at(l.w / 2, l.h - 3f), p.foot.toArgb()) < 60)
+                if (!light) assertTrue("no bright top", android.graphics.Color.green(l.at(l.w / 2, 3f)) > android.graphics.Color.green(l.at(8f, l.h * 0.62f)) + 30)
+            }
+        }
+    }
+
     @Test fun `five states that do not fit stand up, and every name still shows`() {
         val l = look { HyleCellChoice(states, 1, {}, shape = HyleCellsShape.SQUARE) }
         assertEquals(5 * 48f, l.h, 1f)
         assertTrue("wider than its place: ${l.w}", l.w <= 350.5f)
         val p = cellPaint(darkHyleColors(), darkHyleRoles())
         for (i in 0..4) {
-            val filled = far(l.at(l.w - 6f, 48f * i + 24f), p.accentInk.toArgb()) <= 3
+            val seen = l.at(l.w - 6f, 48f * i + 24f)
+            val filled = minOf(far(seen, p.accentInk.toArgb()), far(seen, p.accent.toArgb()), far(seen, p.shade.toArgb())) <= 24
             assertEquals("row $i", i == 1, filled)
         }
     }

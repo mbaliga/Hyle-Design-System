@@ -35,10 +35,10 @@ val ErrorRed = Color(HyleTokens.Color.colorPaletteSignalDanger)
 val Cyan = Color(HyleTokens.Color.colorPaletteProvenanceCloud)           // alien: from elsewhere
 
 // Light scheme (secondary; the app defaults to dark).
-val LInk = Color(HyleTokens.Color.themeLightPane)
-val LSurface1 = Color(HyleTokens.Color.themeLightGround)
+val LInk = Color(HyleTokens.Color.themeLightGround)
+val LSurface1 = Color(HyleTokens.Color.themeLightPane)
 val LSurface2 = Color(HyleTokens.Color.themeLightControl)
-val LViolet = Color(HyleTokens.Color.themeLightAccentInk)
+val LViolet = Color(HyleTokens.Color.themeLightAccent)
 val LOutline = Color(HyleTokens.Color.themeLightLine)
 val LHairline = Color(0x1F2F3238)   // near-black text @ ~12% — crisp 1dp edges on light
 val LTextHigh = Color(HyleTokens.Color.themeLightInk)

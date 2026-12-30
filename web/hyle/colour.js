@@ -25,21 +25,28 @@ export function apart(a, b) {
     return Math.min(...['normal', 'protan', 'deutan'].map((v) => { const p = oklab(seenAs(a, v)), q = oklab(seenAs(b, v)); return 100 * Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }));
 }
 const shift = (h, d, k = 1) => { const [L, a, b] = oklab(h); return unlab(Math.max(0, Math.min(1, L + d)), a * k, b * k); };
-/** One colour in, a readable set out: 4.5:1 for words on it and in it, 3:1 for the fill against the ground. */
+/**
+ * One colour in, a readable set out. On a dark ground the fill is the colour itself, lit from above: a bright top edge and
+ * a deep foot. On a light ground the fill is the same colour taken down until white can be read on it, because a pale fill
+ * cannot stand on white by itself.
+ */
 export function accentRamp(accent, theme) {
-    const ground = theme === 'dark' ? '#212128' : '#e9e9ed', dir = theme === 'dark' ? 0.02 : -0.02;
+    const dark = theme === 'dark', ground = dark ? '#212128' : '#e9e9ed', dir = dark ? 0.02 : -0.02;
     // Each step is measured from where it began: stepping from the last rounded colour gets stuck at black.
     let base = accent;
-    for (let i = 1; i <= 40 && contrast(base, theme === 'dark' ? '#07070a' : '#ffffff') < (theme === 'dark' ? 3 : 1.25); i++)
+    for (let i = 1; dark && i <= 40 && contrast(base, '#07070a') < 3; i++)
         base = shift(accent, dir * i);
     let ink = base;
     for (let i = 1; i <= 40 && contrast(ink, ground) < 4.5; i++)
         ink = shift(base, dir * i);
-    const on = contrast('#07070a', base) >= contrast('#ffffff', base) ? '#07070a' : '#ffffff';
-    let lit = shift(base, 0.06), sh = shift(base, -0.07);
+    if (!dark)
+        base = ink;
+    const on = dark && contrast('#07070a', base) >= contrast('#ffffff', base) ? '#07070a' : '#ffffff';
+    let lit = shift(base, dark ? 0.06 : 0.045), sh = shift(base, dark ? -0.07 : -0.12);
     for (let i = 0; i < 10 && contrast(on, sh) < 4.5; i++)
         sh = shift(sh, 0.01);
     for (let i = 0; i < 10 && contrast(on, lit) < 4.5; i++)
         lit = shift(lit, -0.01);
-    return { base, lit, shade: sh, on, ink };
+    // Only the last few pixels at the edges, where no words are.
+    return { base, lit, shade: sh, top: dark ? shift(base, 0.19, 0.45) : lit, foot: dark ? shift(base, -0.2) : sh, held: contrast(base, dark ? '#07070a' : '#ffffff') < 4.5 ? ink : base, on, ink };
 }

@@ -8,6 +8,10 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
 
 - **Colours change on every screen, with no code change.** Compare a screen before and after. To keep an accent of your
   own, grow a theme and wear it: `HyleTheme("Yours", HyleSpecies.GLASS, "#b0417a").grow()`.
+- **Light screens change most.** The page is white and cards are `#F4F4F6`, on Android as on the web; Android had the two the
+  other way round. A filled button is the deeper violet `#5B45D6` with white words on both; the web had the pale violet.
+- **Web: `hy-change` gives `{ value, label }`.** `value` is the tile's or option's own `value` when it has one, and its
+  words when it does not, so nothing changes until you add values.
 - **Web: import `hyle-design-system/hyle.css`.** `tokens.css` and `themes.css` still exist, now as real files in the
   package. The old paths pointed at files an install never had.
 - **Web: `hyle-design-system` is now the current controls alone.** The older Lit elements moved to
@@ -32,6 +36,14 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   on Android. Felt on no device yet.
 - Failed, empty and waiting screens, `tray()` for places that are empty or full, and `samples/field-notes.json`:
   twelve insect notes for screens and tests.
+- Violet is lit from above wherever it fills a shape, and a violet shape whose work runs on this device has a radium edge.
+  Both on dark only. New roles: `accent-top`, `accent-foot`, `accent-held`, `local-rim`.
+- `hy-cells choice`, `hy-select` and `hy-switch` go with their form: `name`, `value`, `required`, `disabled`, reset.
+- `hy-select` is read aloud option by option, takes `<option>` children, and has Home and End. Menus move by arrow keys.
+- Controls follow changes made from outside: words, options, `disabled`, what is chosen, tiles added or taken away.
+- `hy-capsule` waits until a field is left before calling it wrong.
+- The older knob, dial, fader, slider and joystick have a keyboard and a screen reader name, move when `value` is set in
+  code, and wear the page's theme.
 - `web/` is committed: an install from git or a packed copy works with no build step. `scripts/test-install.mjs` proves it
   in an empty project, and `samples/android-quick-start` does the same for Android.
 - Every typeface in `fonts/` carries its whole licence, and `NOTICE` says which families are not open under the OFL alone.

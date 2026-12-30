@@ -7,6 +7,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 import { html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { KitElement } from '../../kit/kit-element.js';
+import { slide } from '../../kit/slide.js';
 import { SFX, HX, ctx } from '../../kit/kit-runtime.js';
 /**
  * A rotary knob — extracted verbatim from the Tactile Kit. Drag vertically (or
@@ -70,7 +71,19 @@ let HyKnob = class HyKnob extends KitElement {
             rotEl.style.transform = `rotate(${-135 + 270 * t}deg)`;
             this.value = val;
             onChg(val, t);
+            this._say?.();
         };
+        const put = (v) => {
+            const s = Math.floor((v - min) / (max - min) * 20);
+            if (s !== prevS) {
+                prevS = s;
+                SFX.tick();
+                HX.tick();
+            }
+            val = v;
+            render();
+        };
+        this._put = (v) => { val = Math.max(min, Math.min(max, v)); render(); };
         let drag = false, sy = 0, sv = 0;
         el.addEventListener('pointerdown', (e) => {
             drag = true;
@@ -113,6 +126,7 @@ let HyKnob = class HyKnob extends KitElement {
             this._emit('hy-change');
         }, { passive: false });
         render();
+        this._say = slide(el, this, { label: 'Knob', min, max, get: () => val, set: (v) => { put(v); this._emit('hy-input'); }, done: () => this._emit('hy-change') });
     }
     _emit(type) {
         this.dispatchEvent(new CustomEvent(type, { detail: { value: this.value }, bubbles: true, composed: true }));
@@ -148,10 +162,12 @@ let HyKnob = class HyKnob extends KitElement {
       </div>
     `;
     }
-    // Keep the numeric read-out in sync when value is set programmatically.
+    // A value set in code turns it too.
     updated(changed) {
-        if (changed.has('value') && !Number.isNaN(this.value))
+        if (changed.has('value') && !Number.isNaN(this.value)) {
             this._display = Math.round(this.value);
+            this._put?.(this.value);
+        }
     }
 };
 HyKnob.styles = KitElement.kitStyles;

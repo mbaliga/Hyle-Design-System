@@ -1,9 +1,11 @@
+import { HyControl } from './control.js';
 /**
  * <hy-capsule>: a text field. Wraps your own <input>, so forms and autofill work as usual.
  *
  *   <hy-capsule hint="Letters only"><input required pattern="[A-Za-z ]+" placeholder="Name"></hy-capsule>
  *
- * It reads the input's own validity. Set `check` to a function returning a hint to add a rule.
+ * It reads the input's own validity. Set `check` to a function returning a hint to add a rule. Nothing is called wrong
+ * while it is still being typed: that waits until the field is left, and clears the moment it is right.
  */
 export declare class HyCapsule extends HTMLElement {
     check?: (value: string) => string | null;
@@ -11,6 +13,8 @@ export declare class HyCapsule extends HTMLElement {
     private cap;
     private hint;
     private was;
+    private judged;
+    private late;
     connectedCallback(): void;
     get value(): string;
     set value(v: string);
@@ -20,16 +24,25 @@ export declare class HyCapsule extends HTMLElement {
 }
 /**
  * <hy-select>: the badge and arrows stay still and the list runs behind them.
+ *
  *   <hy-select label="Title" options="Mr.,Mrs.,Dr."></hy-select>
- * Short lists stop at their ends; more than eight options loop, four rows either side.
+ *   <hy-select label="Country" name="country" required><option value="in">India</option><option value="np">Nepal</option></hy-select>
+ *
+ * Short lists stop at their ends; more than eight options loop, four rows either side. It goes with its form like a
+ * <select>, and its options, value and disabled can change at any time. Fires hy-change with { value, label }.
  */
-export declare class HySelect extends HTMLElement {
+export declare class HySelect extends HyControl {
+    static observedAttributes: string[];
     private cap;
     private btn;
     private pop;
     private hint;
+    private hear;
     private list;
+    private worth;
     private rows;
+    private wanted;
+    private marked;
     private at;
     private pos;
     private to;
@@ -43,11 +56,26 @@ export declare class HySelect extends HTMLElement {
     private typed;
     private typedAt;
     private wheel;
+    private id_;
+    private seen;
     get loops(): boolean;
     get value(): string;
     set value(v: string);
+    private find;
     connectedCallback(): void;
+    disconnectedCallback(): void;
+    private away;
+    attributeChangedCallback(name: string, _: string | null, now: string | null): void;
+    protected focal(): HTMLButtonElement;
+    protected refuse(): void;
+    formResetCallback(): void;
+    formStateRestoreCallback(was: string): void;
+    /** Marks an empty required choice. Returns true when it can go. */
     report(): boolean;
+    /** Reads the options again, keeping what was chosen if it is still there. */
+    protected refresh(): void;
+    /** Tell a screen reader which option the list is on. */
+    private mark;
     private get h();
     private get row();
     private mod;
@@ -62,14 +90,30 @@ export declare class HySelect extends HTMLElement {
     private paint;
     private key;
 }
-/** <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian. */
-export declare class HySwitch extends HTMLElement {
+/**
+ * <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian.
+ * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on.
+ */
+export declare class HySwitch extends HyControl {
+    static observedAttributes: string[];
     private cap;
+    private words;
+    private first;
+    private seen;
     connectedCallback(): void;
+    /** New words put in the switch move to where its words sit. */
+    private read;
+    attributeChangedCallback(): void;
+    protected focal(): HTMLElement;
+    protected refuse(): void;
+    formResetCallback(): void;
+    formStateRestoreCallback(was: string | null): void;
     get on(): boolean;
     set on(v: boolean);
+    get value(): string;
+    set value(v: string);
     private flip;
-    private settle;
+    protected refresh(): void;
 }
 /** One large question. Resolves true only on the filled answer. */
 export declare function confirmSheet(question: string, yes?: string, no?: string): Promise<boolean>;

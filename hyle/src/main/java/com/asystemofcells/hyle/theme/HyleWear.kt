@@ -24,6 +24,10 @@ data class HyleBody(
     val pressed: Color? = null,
     val ink3: Color? = null,
     val accentInk: Color? = null,
+    /** The bright top and deep foot of a filled shape, and the edge of one whose work runs here. */
+    val accentTop: Color? = null,
+    val accentFoot: Color? = null,
+    val localRim: Color? = null,
 )
 
 val LocalHyleBody = compositionLocalOf { HyleBody() }
@@ -43,21 +47,20 @@ fun HyleVerdict.Grown.wear(dark: Boolean): HyleWorn {
     fun c(k: String) = r.getValue(k)
     // A species with no light ground stays dark, whatever the phone says.
     val night = dark || !theme.species.bothGrounds
-    val body = HyleBody(theme.organism, theme.species.lean, theme.species.moves, maxOf(theme.size, 48).dp, c("pressed"), c("ink-3"), c("accent-ink"))
+    val body = HyleBody(theme.organism, theme.species.lean, theme.species.moves, maxOf(theme.size, 48).dp, c("pressed"), c("ink-3"), c("accent-ink"), c("accent-top"), c("accent-foot"), c("local-rim"))
     if (theme.accent == HyleTheme.HYLE.accent && theme.matter == null && theme.species == HyleSpecies.GLASS) {
         return HyleWorn(if (dark) darkHyleColors() else lightHyleColors(), if (dark) darkHyleRoles() else lightHyleRoles(), body)
     }
-    val ground = if (night) c("ground") else c("pane")
+    val ground = c("ground")
     val ink = c("ink").compositeOver(ground)
-    // On a light ground the fill is the accent in words, as in Hyle's own light set.
-    val fill = if (night) c("accent") else c("accent-ink")
+    val fill = c("accent")
     val ramp = deriveRamp(fill, night)
     val colors = HyleColors(
-        ink = ground, raised = if (night) c("pane") else c("ground"), inset = c("control"),
+        ink = ground, raised = c("pane"), inset = c("control"),
         outline = c("line"), hairline = ink.copy(alpha = 0.14f),
         textHigh = ink, textMid = c("ink-2").compositeOver(ground), textDisabled = ink.copy(alpha = 0.32f).compositeOver(ground),
-        violet = fill, violetHover = if (night) c("accent-lit") else ramp.hover, violetPressed = if (night) c("accent-shade") else ramp.pressed,
-        violetDim = ramp.dim, onViolet = if (night) c("on-accent") else onColorFor(fill),
+        violet = fill, violetHover = c("accent-lit"), violetPressed = c("accent-shade"),
+        violetDim = ramp.dim, onViolet = c("on-accent"),
         success = if (night) Success else c("ok-ink"), warning = if (night) Warning else c("signal-ink"), error = if (night) ErrorRed else c("signal-ink"),
         cyan = if (night) Cyan else c("cloud-ink"),
     )

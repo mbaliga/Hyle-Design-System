@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow, type Grown, type Theme, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
-import { define, still } from './style.js';
+import { LIT, ON, define, still } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -25,7 +25,7 @@ export function setAccent(hex: string | null) {
   const root = document.documentElement, id = 'hy-accent';
   document.getElementById(id)?.remove();
   if (hex) {
-    const roles = (th: 'dark' | 'light') => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
+    const roles = (th: 'dark' | 'light') => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
     const s = document.createElement('style');
     s.id = id;
     s.textContent = `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`;
@@ -38,7 +38,7 @@ export function setAccent(hex: string | null) {
 export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
   const own: [string, string | number][] = [['size', `${g.theme.size}px`], ['lean', g.lean], ['moves', g.moves], ['loops', g.moves > 1 ? 'running' : 'paused'], ['organism', g.theme.organism], ['wash-focus', `${g[th].accent}60`]];
   if (g.theme.face) own.push(['face', g.theme.face]);
-  if (id) own.push(['fill-body', `url(#hy-body-${id})`], ['fill-lit', `url(#hy-lit-${id})`]);
+  if (id) own.push(['fill-body', `url(#hy-body-${id})`], ['fill-lit', `url(#hy-lit-${id})`], ['fill-on', `url(#hy-on-${id})`]);
   return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
 }
 
@@ -58,11 +58,11 @@ export function wearTheme(theme: Partial<Theme> | null, on: HTMLElement = docume
     const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
     s.textContent = `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`;
     document.head.append(s);
-    // A gradient takes its colours where it stands, so each theme brings its own two.
+    // A gradient takes its colours where it stands, so each theme brings its own three.
     const f = document.createElement('div');
     f.id = `hy-fills-${id}`; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     const stop = (at: number, k: string) => `<stop offset="${at}" style="stop-color:var(--hy-${k})"/>`;
-    f.innerHTML = `<svg width="0" height="0"><defs><linearGradient id="hy-body-${id}" x1="0" y1="0" x2=".25" y2="1">${stop(0, 'pressed')}${stop(0.55, 'control')}${stop(1, 'pane')}</linearGradient><linearGradient id="hy-lit-${id}" x1="0" y1="0" x2=".3" y2="1">${stop(0, 'accent-lit')}${stop(0.5, 'accent')}${stop(1, 'accent-shade')}</linearGradient></defs></svg>`;
+    f.innerHTML = `<svg width="0" height="0"><defs><linearGradient id="hy-body-${id}" x1="0" y1="0" x2=".25" y2="1">${stop(0, 'pressed')}${stop(0.55, 'control')}${stop(1, 'pane')}</linearGradient><linearGradient id="hy-lit-${id}" x1="0" y1="0" x2=".22" y2="1">${LIT.map(([at, k]) => stop(at, k)).join('')}</linearGradient><linearGradient id="hy-on-${id}" x1="0" y1="0" x2=".22" y2="1">${ON.map(([at, k]) => stop(at, k)).join('')}</linearGradient></defs></svg>`;
     (on === document.documentElement ? document.body : on).prepend(f);
   } else delete on.dataset.wears;
   document.dispatchEvent(new CustomEvent('hy-worn'));

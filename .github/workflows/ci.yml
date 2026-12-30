@@ -78,6 +78,8 @@ jobs:
         run: node scripts/build-voice.mjs --check
       - name: Web parts
         run: node scripts/test-hyle.mjs && node scripts/build-vectors.mjs --check
+      - name: Controls in Chrome, by keyboard, form and screen reader
+        run: node scripts/test-controls.mjs
       - name: Page is current
         run: node scripts/build-page.mjs --check
       - name: README and licences are true
@@ -88,6 +90,8 @@ jobs:
       - run: npm ci
       - name: Web files are current
         run: npm run web:build -- --check
+      - name: The older samples answer the keyboard and wear a theme
+        run: node scripts/test-samples.mjs
       - name: Generated tokens match their source
         run: npm run tokens:build && git diff --exit-code -- hyle apple
       - name: Types

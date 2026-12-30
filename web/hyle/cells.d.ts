@@ -1,21 +1,9 @@
-/**
- * <hy-cells>: buttons as one tissue. Put real <button>s inside.
- *
- *   <hy-cells><button data-form="primary">Publish</button></hy-cells>
- *   <hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button></hy-cells>
- *
- * data-act    send | back | copy | join | reduce | find | share | keep | remove
- *             the body shows what the press will do, in squares and circles (a button on its own)
- * data-form   primary | more | open | dormant   (none: acts now)
- * data-where  local | cloud                     where the work will run, said before the press
- * choice      one | any                         the chosen tile is filled, its name set in contrast
- * shape       square | capsule                  the outside. Without it, a choice is a capsule and actions are square
- * size        large                             64 high in place of 48
- * organism    another tissue from the same rule, one per app
- *
- * Fires hy-change with { value } from a choice, hy-pick with { value } from a menu.
- */
-export declare class HyCells extends HTMLElement {
+import { HyControl } from './control.js';
+export declare class HyCells extends HyControl {
+    static observedAttributes: string[];
+    private seen?;
+    private first;
+    private slept;
     private svg;
     private shift;
     private acting;
@@ -35,15 +23,28 @@ export declare class HyCells extends HTMLElement {
     connectedCallback(): void;
     private reworn;
     disconnectedCallback(): void;
-    /** Call after adding or removing buttons. */
+    attributeChangedCallback(): void;
+    protected refresh(): void;
+    protected focal(): HTMLButtonElement | undefined;
+    protected refuse(): void;
+    formResetCallback(): void;
+    formStateRestoreCallback(was: string | FormData): void;
+    private noticed;
+    /** Reads the buttons again. It runs by itself when they change. */
     dress(): void;
+    private get picked();
+    private tally;
+    /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
     get value(): string;
-    set value(name: string);
+    set value(v: string);
+    get values(): string[];
+    set values(v: string[]);
     private deed;
     /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
     private perform;
     private dead;
     private choose;
+    private tell;
     private act;
     private key;
     /** The bud divides into the choices it held. */

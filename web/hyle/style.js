@@ -1,3 +1,6 @@
+/** How a violet shape is lit: a bright top, the colour itself where the words sit, a deep foot. A chosen tile keeps its light lower. */
+export const LIT = [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']];
+export const ON = [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']];
 /** One stylesheet for every element here. Colours are roles (--hy-*) from tokens/theme.json, never values. */
 export const css = `
 @property --hy-t { syntax: '<number>'; inherits: true; initial-value: 0; }
@@ -29,7 +32,10 @@ hy-cells > svg path.body.open { stroke-opacity: .85; }
 hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
 hy-cells > svg path.loose { fill: none; stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; }
 hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > svg path.rim { fill: none; stroke-opacity: .8; }
-hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-accent-ink); } hy-cells > svg path.tile.dormant { fill: none; }
+hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); }
+/* Violet whose work runs on this device has a radium edge. The role is clear on light, where nothing can glow. */
+hy-cells > svg path.local:where(.body.primary, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
+hy-cells > svg path.tile.dormant, hy-cells > svg path.tile.dormant.on { fill: none; }
 hy-cells > svg path.join { fill: var(--hy-control); stroke: none; }
 hy-cells > svg path.body.focus, hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile.on ~ path.ring { stroke: var(--hy-ink); }
 hy-cells { --cell: var(--hy-size, 48px); } hy-cells[size="large"] { --cell: calc(var(--hy-size, 48px) * 4 / 3); }
@@ -43,6 +49,8 @@ hy-cells > button:hover { color: var(--hy-ink); }
 hy-cells > button[data-form="primary"] { color: var(--hy-on-accent); }
 hy-cells > button[data-form="dormant"] { color: var(--hy-ink-3); cursor: default; }
 hy-cells > button > b { font-weight: inherit; }
+hy-cells > button:disabled, hy-cells > button[aria-disabled="true"], hy-cells[disabled] > button { color: var(--hy-ink-3); cursor: default; } hy-cells > button:is(:disabled, [aria-disabled="true"]):is([aria-checked="true"], [aria-pressed="true"]), hy-cells[disabled] > button:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--hy-ink); text-decoration: underline; text-underline-offset: .3em; }
+hy-cells[data-needed] > svg path.rim { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 7 5; }
 hy-cells > button[aria-checked="true"], hy-cells > button[aria-pressed="true"] { color: var(--hy-ground); font-weight: 600; }
 hy-cells > button[aria-checked="true"] > hy-light, hy-cells > button[aria-pressed="true"] > hy-light { background: var(--color-palette-matter-black-silicon); border-radius: 50%; box-shadow: 0 0 0 4px var(--color-palette-matter-black-silicon); }
 hy-cells > button.unborn, hy-cells > button[data-split] > * { opacity: 0; transition: none; }
@@ -80,10 +88,12 @@ hy-select .hint { right: calc(var(--h) * 1.05); }
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
 hy-select .it { position: absolute; inset: 0 0 auto; display: flex; align-items: center; padding: 0 calc(var(--h) * 1.1) 0 calc(var(--h) * 1.08); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
-hy-select .it.ph { color: var(--hy-ink-3); }
+hy-select .it.ph { color: var(--hy-ink-3); } hy-select > option { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
+hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
 hy-switch { display: block; } hy-switch .hy-cap { cursor: pointer; user-select: none; -webkit-user-select: none; }
+hy-switch [aria-disabled="true"] { cursor: default; color: var(--hy-ink-3); } hy-switch [aria-disabled="true"] > .hy-disc { opacity: .45; }
 hy-switch .name { position: absolute; inset: 0 calc(var(--h) * 1.05) 0 calc(var(--h) * 1.08); display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hy-disc { --d: calc(var(--h) * .85); position: absolute; right: calc((var(--h) - var(--d)) / 2); top: calc((var(--h) - var(--d)) / 2); width: var(--d); height: var(--d); border-radius: 50%; background: var(--hy-off); box-shadow: inset 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); }
 .hy-disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 99px; background: #fff; box-shadow: 0 calc(var(--d) * .06) calc(var(--d) * .12) rgba(0,0,0,.3); transform: rotate(90deg); transition: transform var(--duration-turn, 180ms) cubic-bezier(.2,.8,.2,1); }
@@ -109,7 +119,7 @@ dialog.hy-sheet[open] { display: flex; flex-direction: column; align-items: cent
 dialog.hy-sheet::backdrop { background: rgba(7,7,10,.6); }
 dialog.hy-sheet p { flex: 1; display: grid; place-items: center; text-align: center; max-width: 420px; margin: 0; font-size: 26px; line-height: 1.32; }
 dialog.hy-sheet button { width: 100%; max-width: 420px; border: 0; font: inherit; font-size: 21px; cursor: pointer; border-radius: 14px; outline: 0; }
-dialog.hy-sheet .go { height: 76px; background: linear-gradient(168deg, var(--hy-accent-lit), var(--hy-accent) 45%, var(--hy-accent-shade)); color: var(--hy-on-accent); } dialog.hy-sheet .back { height: 60px; background: none; color: var(--hy-ink); }
+dialog.hy-sheet .go { height: 76px; background: linear-gradient(168deg, var(--hy-accent-top), var(--hy-accent-lit) 20%, var(--hy-accent) 62%, var(--hy-accent-shade) 84%, var(--hy-accent-foot)); color: var(--hy-on-accent); } dialog.hy-sheet .back { height: 60px; background: none; color: var(--hy-ink); }
 .hy-kbd dialog.hy-sheet button:focus-visible { outline: 2px solid var(--hy-accent-ink); outline-offset: 3px; }
 @media (min-width: 761px) { dialog.hy-sheet { background: var(--hy-pane); width: 400px; height: 484px; margin: auto; padding: 0 22px 18px; border-radius: 32px; box-shadow: var(--shadow-lg); } }
 @keyframes hy-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -136,7 +146,7 @@ export function wear() {
     defs.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     defs.innerHTML = `<svg width="0" height="0"><defs>
     <linearGradient id="hy-body" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" style="stop-color:var(--hy-pressed)"/><stop offset=".55" style="stop-color:var(--hy-control)"/><stop offset="1" style="stop-color:var(--hy-pane)"/></linearGradient>
-    <linearGradient id="hy-lit" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" style="stop-color:var(--hy-accent-lit)"/><stop offset=".5" style="stop-color:var(--hy-accent)"/><stop offset="1" style="stop-color:var(--hy-accent-shade)"/></linearGradient>
+    ${[['lit', LIT], ['on', ON]].map(([k, v]) => `<linearGradient id="hy-${k}" x1="0" y1="0" x2=".22" y2="1">${v.map(([at, c]) => `<stop offset="${at}" style="stop-color:var(--hy-${c})"/>`).join('')}</linearGradient>`).join('')}
     <radialGradient id="hy-glow-local"><stop offset=".3" style="stop-color:var(--color-provenance-native);stop-opacity:.75"/><stop offset="1" style="stop-color:var(--color-provenance-native);stop-opacity:0"/></radialGradient>
     <radialGradient id="hy-glow-cloud"><stop offset=".3" style="stop-color:var(--color-provenance-cloud);stop-opacity:.65"/><stop offset="1" style="stop-color:var(--color-provenance-cloud);stop-opacity:0"/></radialGradient>
   </defs></svg>`;

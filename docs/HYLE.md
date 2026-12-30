@@ -22,7 +22,11 @@ Neutrals: Black silicon `#07070A` (dark ground), Wafer, Die, Pad, Scribe, Silico
 ground). Void `#000000` is for pixels that are off.
 
 - The form comes first. Any of these must still read in greyscale.
-- Violet is never flat on a press: it runs from lit to shaded, so it has a direction like everything else.
+- Violet is never flat where it fills a shape: on dark it has a bright top, its own colour where the words sit, and a deep
+  foot. On light it is the deeper violet `#5B45D6` with white words, because the pale one cannot stand on white (3.3:1).
+- Radium lights an edge or a number for one reason only: made here. A violet shape whose work runs on this device has a
+  radium edge (`data-where="local"`, `--hy-local-rim`), and a number counted on this device is radium (`--hy-local-ink`).
+  Dark only. On light the edge is clear and the number is a dark olive, because light cannot glow on white.
 - On a light ground radium and alien sit inside a dark mark. Alone on white they are 1.3:1 and 1.7:1.
 - Words reach 4.5:1, edges 3:1, every pair of colours stays 10 apart (OKLab x100) in ordinary, protan and
   deutan vision. `npm run tokens:check` fails otherwise.
@@ -93,7 +97,7 @@ Seams come from a hash of the organism and the two names (FNV-1a into mulberry32
 Height 48 (64 large), gap 2 and where the name sits are fixed. Test vectors are in `scripts/test-hyle.mjs`; a port that
 disagrees with them is wrong.
 
-The chosen tile is filled with the accent in ink, `--hy-accent-ink`, and its name is set in the ground colour, 4.5:1 or
+The chosen tile is filled with the accent, lit from above, and its name is set in the ground colour, 4.5:1 or
 better for any accent. Nothing is underlined and nothing swells. The fill is found by lightness alone. Screen readers get
 `aria-checked` or `aria-pressed`.
 
@@ -112,6 +116,12 @@ in all, no further than a quarter of the height, before any work starts. Never u
 | `share` | what is shared | one outlet for each way out; they become the menu | any menu |
 | `keep` | what holds | a disc held inside | save, lock |
 | `remove` | what stays | a disc bitten out of it | delete, clear |
+
+**In a form, by keyboard, and read aloud.** A choice, a select and a switch go with their form like the plain ones: `name`,
+`required`, `disabled`, a reset, and a tile's `value` in place of its words. Something needed and empty is shown where it
+is, and the first one takes focus. Arrows move a choice, a select and a menu; Home and End go to the ends; Escape leaves
+things as they were. A screen reader hears each option of a select as it passes. Words, options and `disabled` can change
+at any time and the shape follows. An address being typed is not called wrong until the field is left.
 
 They come in opposites: send and back, copy and join, keep and remove, reduce and share. Filled is the one thing to do,
 dashed is asleep, a disc or ring beside the word says where the work will run.
@@ -179,7 +189,7 @@ web (`src/hyle/theming.ts`) and on Android (`HyleTheme.kt`). Four are in `themes
 | It says | It decides | If left out |
 |---|---|---|
 | `species` | how far seams lean, how much may move, the grounds, from the table above | must be said |
-| `accent` | press this: its lit, shaded and word forms, and what reads on it | must be said |
+| `accent` | press this: its light from above, its word form, its deeper form on light, and what reads on it | must be said |
 | `matter` | the hue of every neutral, by the same lightness steps as Hyle's own | Hyle's silicon |
 | `size` | the height of a control, 40 to 64; Android draws none under 48 | 48 |
 | `face` | the typeface of the interface | the page's own |

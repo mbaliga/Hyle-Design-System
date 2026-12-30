@@ -41,6 +41,6 @@ class HyleThemeTest {
         assertTrue(says("""{"name":"A","species":"wood","accent":"#8e7bff"}""").startsWith("species"))
         assertTrue(says("""{"name":"A","species":"glass","accent":"violet"}""").startsWith("accent"))
         assertTrue(says("""{"name":"A","species":"glass","accent":"#8e7bff","size":12}""").startsWith("size"))
-        assertTrue(says("""{"name":"A","species":"glass","accent":"#ffffff"}""").startsWith("accent: cannot be told from"))
+        assertTrue(says("""{"name":"A","species":"glass","accent":"#775f0d"}""").startsWith("accent: cannot be told from"))
     }
 }

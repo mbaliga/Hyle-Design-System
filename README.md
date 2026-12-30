@@ -195,7 +195,8 @@ scripts/build-web.mjs` compiles them into `web/`, which is committed.
 | Light and dark | `hy-theme` |
 
 The older **Lit** elements read the same tokens. They are samples: material studies to look at and borrow from, not
-controls to ship. The tactile ones answer to a pointer only, with no keyboard or screen reader support yet.
+controls to ship. The knob, dial, fader, slider and joystick answer the arrow keys and say their value to a screen reader,
+and all the tactile ones wear the page's theme. They do not go with a form.
 
 | Samples | Elements |
 | --- | --- |

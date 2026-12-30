@@ -7,9 +7,9 @@ The next improvements, in the order they are planned. A box is ticked when the c
 - [x] A tested web quick start with styles included.
 - [x] A tested Android quick start with the current version.
 - [x] Complete licence texts for every typeface.
-- [ ] Screen reader support for the select control.
-- [ ] Keyboard support for tactile controls.
-- [ ] Form support for choices and switches.
-- [ ] Web controls that follow live changes.
-- [ ] One light theme across web and Android.
+- [x] Screen reader support for the select control.
+- [x] Keyboard support for tactile controls.
+- [x] Form support for choices and switches.
+- [x] Web controls that follow live changes.
+- [x] One light theme across web and Android.
 - [ ] Versioned releases with upgrade notes.

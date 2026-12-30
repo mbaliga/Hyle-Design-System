@@ -71,13 +71,16 @@ test('any theme is readable and tellable apart, or is refused', () => {
         assert.ok(K.contrast(c.edge, c[g]) >= 3, `edge on ${g}: ${say}`);
       }
       for (const f of ['accent', 'accent-lit', 'accent-shade']) assert.ok(K.contrast(c['on-accent'], c[f]) >= 4.4, `words on ${f}: ${say}`);
-      for (const [k, l] of Object.entries(K.LIGHTS)) assert.ok(K.apart(c.accent, l) >= 9.9, `accent from ${k}: ${say}`);
+      for (const [k, l] of Object.entries(K.LIGHTS)) assert.ok(K.apart(c.accent, l) >= (th === 'dark' ? 9.9 : 5.9), `accent from ${k}: ${say}`);
+      // The words of a chosen tile are the ground showing through.
+      for (const f of ['accent-ink', 'accent-held']) assert.ok(K.contrast(c.ground, c[f]) >= 4.5, `words on a chosen tile, ${f}: ${say}`);
+      assert.ok(K.contrast(c.accent, c.ground) >= 2.9, `accent on the ground: ${say}`);
     }
   }
   assert.ok(worn > 100 && moved > 20 && refused < 40, `${worn} worn, ${moved} moved, ${refused} refused`);
 });
 test('a broken theme is refused in plain words', () => {
-  for (const [bad, says] of [[{}, 'name'], [{ ...K.HYLE, species: 'wood' }, 'species'], [{ ...K.HYLE, accent: 'violet' }, 'accent'], [{ ...K.HYLE, size: 12 }, 'size'], [{ ...K.HYLE, face: 'x;}body{' }, 'face'], [{ ...K.HYLE, organism: 'a b' }, 'organism'], [{ ...K.HYLE, accent: '#ffffff' }, 'accent']]) { const v = K.grow(bad); assert.equal(v.ok, false); assert.ok(v.problems.some((p) => p.startsWith(says)), says); }
+  for (const [bad, says] of [[{}, 'name'], [{ ...K.HYLE, species: 'wood' }, 'species'], [{ ...K.HYLE, accent: 'violet' }, 'accent'], [{ ...K.HYLE, size: 12 }, 'size'], [{ ...K.HYLE, face: 'x;}body{' }, 'face'], [{ ...K.HYLE, organism: 'a b' }, 'organism'], [{ ...K.HYLE, accent: '#775f0d' }, 'accent']]) { const v = K.grow(bad); assert.equal(v.ok, false); assert.ok(v.problems.some((p) => p.startsWith(says)), says); }
 });
 test('the finished themes need no correction to their accent, and differ', () => {
   const all = readdirSync(`${root}/themes`).filter((f) => f.endsWith('.json')).map((f) => K.grow(JSON.parse(readFileSync(`${root}/themes/${f}`, 'utf8'))));

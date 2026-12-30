@@ -2,6 +2,7 @@ package com.asystemofcells.hyle.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.asystemofcells.hyle.tokens.HyleTokens
 
 /**
  * The full Hyle palette as a *runtime* value rather than compile-time constants,
@@ -50,10 +51,13 @@ fun darkHyleColors(accent: Color = DefaultAccent): HyleColors {
     )
 }
 
-/** Light palette. The default violet maps to its darker light-mode variant. */
+/** Light palette, the same as the web's. The default violet maps to its deeper light-mode form, with white words. */
 fun lightHyleColors(accent: Color = DefaultAccent): HyleColors {
     val baseAccent = if (accent == Violet) LViolet else accent
-    val ramp = deriveRamp(baseAccent, dark = false)
+    val derived = deriveRamp(baseAccent, dark = false)
+    val ramp = if (accent == Violet) {
+        AccentRamp(LViolet, Color(HyleTokens.Color.themeLightAccentLit), Color(HyleTokens.Color.themeLightAccentShade), derived.dim, Color(HyleTokens.Color.themeLightOnAccent))
+    } else derived
     return HyleColors(
         ink = LInk, raised = LSurface1, inset = LSurface2, outline = LOutline, hairline = LHairline,
         textHigh = LTextHigh, textMid = LTextMid, textDisabled = LTextDisabled,

@@ -8,6 +8,7 @@ import { html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { KitElement } from '../../kit/kit-element.js';
 import { ctx } from '../../kit/kit-runtime.js';
+import { slide } from '../../kit/slide.js';
 /**
  * A vertical channel fader — extracted verbatim from the Tactile Kit's Faders
  * section (line 727). Drag the cap along its slot to set a level; the numeric
@@ -41,7 +42,10 @@ let HyFader = class HyFader extends KitElement {
             cap.style.top = (1 - val) * travel + 'px';
             this.value = val * 100;
             onChg(val * 100);
+            this._say?.();
         };
+        this._put = (v) => { val = Math.max(0, Math.min(1, v / 100)); render(); };
+        this._say = slide(wrap, this, { label: 'Fader', min: 0, max: 100, vertical: true, get: () => val * 100, set: (v) => { this._put(v); this._emit('hy-input'); }, done: () => this._emit('hy-change') });
         const fromE = (e) => {
             const slot = wrap.querySelector('.vf-slot'), r = slot.getBoundingClientRect();
             val = Math.max(0, Math.min(1, 1 - ((e.touches ? e.touches[0] : e).clientY - r.top) / (r.height - CAP_H)));
@@ -85,10 +89,12 @@ let HyFader = class HyFader extends KitElement {
       </div>
     `;
     }
-    // Keep the numeric read-out in sync when value is set programmatically.
+    // A value set in code moves the cap too.
     updated(changed) {
-        if (changed.has('value') && !Number.isNaN(this.value))
+        if (changed.has('value') && !Number.isNaN(this.value)) {
             this._display = Math.round(this.value);
+            this._put?.(this.value);
+        }
     }
 };
 HyFader.styles = KitElement.kitStyles;

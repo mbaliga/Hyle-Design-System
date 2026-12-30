@@ -70,11 +70,11 @@ internal object ThemeGrowth {
     private val SURFACES = listOf("ground", "pane", "control", "pressed", "line", "edge", "badge")
     private val INKS = listOf("ink", "ink-2", "ink-3")
     private val WORDS = listOf("local-ink", "cloud-ink", "signal-ink", "ok-ink")
-    private val ACCENTS = listOf("accent", "accent-lit", "accent-shade", "on-accent", "accent-ink")
-    private val ORDER = SURFACES + INKS + ACCENTS + WORDS
+    private val ACCENTS = listOf("accent", "accent-lit", "accent-shade", "accent-top", "accent-foot", "accent-held", "on-accent", "accent-ink")
+    private val ORDER = SURFACES + INKS + ACCENTS + WORDS + "local-rim"
     private fun own(s: String) = ORDER.zip(s.split(' ')).toMap()
-    private val DARK = own("#07070a #16161a #212128 #2c2c34 #3a3a44 #74747f #34343d #ece8e4eb #ece8e4ad #ece8e48f #8e7bff #a593ff #7867e6 #07070a #a593ff #ccec75 #3ed4ff #ff7a47 #4fc486")
-    private val LIGHT = own("#ffffff #f4f4f6 #e9e9ed #dcdce2 #cfcfd7 #7c7c87 #ffffff #17171c #4d4d57 #65656f #8e7bff #a593ff #7867e6 #07070a #5b45d6 #4a5f00 #00617d #b23400 #1a6e43")
+    private val DARK = own("#07070a #16161a #212128 #2c2c34 #3a3a44 #74747f #34343d #ece8e4eb #ece8e4ad #ece8e48f #8e7bff #a593ff #7867e6 #cfc6ff #4b36c4 #8e7bff #07070a #a593ff #ccec75 #3ed4ff #ff7a47 #4fc486 #ccec75")
+    private val LIGHT = own("#ffffff #f4f4f6 #e9e9ed #dcdce2 #cfcfd7 #7c7c87 #ffffff #17171c #4d4d57 #65656f #5b45d6 #6a55e0 #38249e #6a55e0 #38249e #5b45d6 #ffffff #5b45d6 #4a5f00 #00617d #b23400 #1a6e43 #ccec7500")
 
     // ── colour ────────────────────────────────────────────────────────────────
 
@@ -114,28 +114,28 @@ internal object ThemeGrowth {
         100 * hyp(p[0] - q[0], p[1] - q[1], p[2] - q[2])
     }
     private fun hyp(x: Double, y: Double, z: Double) = kotlin.math.sqrt(x * x + y * y + z * z)
-    private fun shift(h: String, d: Double): String { val (l, a, b) = oklab(h); return unlab((l + d).coerceIn(0.0, 1.0), a, b) }
+    private fun shift(h: String, d: Double, k: Double = 1.0): String { val (l, a, b) = oklab(h); return unlab((l + d).coerceIn(0.0, 1.0), a * k, b * k) }
 
-    private class Ramp(val base: String, val lit: String, val shade: String, val on: String, val ink: String)
-    private fun ramp(accent: String, dark: Boolean): Ramp {
+    class Ramp(val base: String, val lit: String, val shade: String, val top: String, val foot: String, val on: String, val ink: String)
+    /** On dark the fill is the colour itself, lit from above. On light it is taken down until white can be read on it. */
+    fun ramp(accent: String, dark: Boolean): Ramp {
         val ground = if (dark) "#212128" else "#e9e9ed"
         val dir = if (dark) 0.02 else -0.02
-        val page = if (dark) "#07070a" else "#ffffff"
-        val least = if (dark) 3.0 else 1.25
         var base = accent
         var i = 1
-        while (i <= 40 && contrast(base, page) < least) base = shift(accent, dir * i++)
+        while (dark && i <= 40 && contrast(base, "#07070a") < 3.0) base = shift(accent, dir * i++)
         var ink = base
         i = 1
         while (i <= 40 && contrast(ink, ground) < 4.5) ink = shift(base, dir * i++)
-        val on = if (contrast("#07070a", base) >= contrast("#ffffff", base)) "#07070a" else "#ffffff"
-        var lit = shift(base, 0.06)
-        var shade = shift(base, -0.07)
+        if (!dark) base = ink
+        val on = if (dark && contrast("#07070a", base) >= contrast("#ffffff", base)) "#07070a" else "#ffffff"
+        var lit = shift(base, if (dark) 0.06 else 0.045)
+        var shade = shift(base, if (dark) -0.07 else -0.12)
         i = 0
         while (i++ < 10 && contrast(on, shade) < 4.5) shade = shift(shade, 0.01)
         i = 0
         while (i++ < 10 && contrast(on, lit) < 4.5) lit = shift(lit, -0.01)
-        return Ramp(base, lit, shade, on, ink)
+        return Ramp(base, lit, shade, if (dark) shift(base, 0.19, 0.45) else lit, if (dark) shift(base, -0.2) else shade, on, ink)
     }
 
     // ── growing ───────────────────────────────────────────────────────────────
@@ -149,8 +149,8 @@ internal object ThemeGrowth {
         var gap = Double.POSITIVE_INFINITY
         for (dark in listOf(true, false)) {
             val r = ramp(accent, dark)
-            // The fill has to stand ten away. In words and in a chosen cell it sits in a square, so six is enough there.
-            for ((k, v) in LIGHTS) for (d in listOf(apart(r.base, v), apart(r.ink, v) + 4)) if (d < gap) { gap = d; light = k }
+            // The fill has to stand ten away on dark. In words, in a chosen cell and on light it sits in a square, so six is enough.
+            for ((k, v) in LIGHTS) for (d in if (dark) listOf(apart(r.base, v), apart(r.ink, v) + 4) else listOf(apart(r.ink, v) + 4)) if (d < gap) { gap = d; light = k }
         }
         return light to gap
     }
@@ -215,10 +215,11 @@ internal object ThemeGrowth {
         }
         for (k in WORDS) out[k] = until(own.getValue(k), under, 4.5, up)
         if (accent == DARK["accent"]) for (k in ACCENTS) out[k] = own.getValue(k)
-        else { val r = ramp(accent, up); out["accent"] = r.base; out["accent-lit"] = r.lit; out["accent-shade"] = r.shade; out["on-accent"] = r.on; out["accent-ink"] = r.ink }
+        else { val r = ramp(accent, up); out["accent"] = r.base; out["accent-lit"] = r.lit; out["accent-shade"] = r.shade; out["accent-top"] = r.top; out["accent-foot"] = r.foot; out["on-accent"] = r.on; out["accent-ink"] = r.ink }
         out["accent-ink"] = until(out.getValue("accent-ink"), under, 4.5, up)
-        val th = if (dark) "dark" else "light"
-        if (dark == up && out["accent"] != accent) changes += HyleThemeChange("accent, $th", accent, out.getValue("accent"), "could not be seen on the $th ground")
+        out["accent-held"] = out.getValue(if (contrast(out.getValue("accent"), out.getValue("ground")) < 4.5) "accent-ink" else "accent")
+        out["local-rim"] = own.getValue("local-rim")
+        if (dark && out["accent"] != accent) changes += HyleThemeChange("accent, dark", accent, out.getValue("accent"), "could not be seen on the dark ground")
         return ORDER.associateWith { out.getValue(it) }
     }
 

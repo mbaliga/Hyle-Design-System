@@ -136,10 +136,14 @@ public enum HyleTokens {
         public static let themeDarkAccent = HyleRGBA(argb: 0xFF8E7BFF)
         public static let themeDarkAccentLit = HyleRGBA(argb: 0xFFA593FF)
         public static let themeDarkAccentShade = HyleRGBA(argb: 0xFF7867E6)
+        public static let themeDarkAccentTop = HyleRGBA(argb: 0xFFCFC6FF)
+        public static let themeDarkAccentFoot = HyleRGBA(argb: 0xFF4B36C4)
+        public static let themeDarkAccentHeld = HyleRGBA(argb: 0xFF8E7BFF)
         public static let themeDarkOnAccent = HyleRGBA(argb: 0xFF07070A)
         public static let themeDarkAccentInk = HyleRGBA(argb: 0xFFA593FF)
         public static let themeDarkMark = HyleRGBA(argb: 0xFF07070A)
         public static let themeDarkLocalInk = HyleRGBA(argb: 0xFFCCEC75)
+        public static let themeDarkLocalRim = HyleRGBA(argb: 0xFFCCEC75)
         public static let themeDarkCloudInk = HyleRGBA(argb: 0xFF3ED4FF)
         public static let themeDarkSignal = HyleRGBA(argb: 0xFFFF5C20)
         public static let themeDarkSignalInk = HyleRGBA(argb: 0xFFFF7A47)
@@ -159,13 +163,17 @@ public enum HyleTokens {
         public static let themeLightInk = HyleRGBA(argb: 0xFF17171C)
         public static let themeLightInk2 = HyleRGBA(argb: 0xFF4D4D57)
         public static let themeLightInk3 = HyleRGBA(argb: 0xFF65656F)
-        public static let themeLightAccent = HyleRGBA(argb: 0xFF8E7BFF)
-        public static let themeLightAccentLit = HyleRGBA(argb: 0xFFA593FF)
-        public static let themeLightAccentShade = HyleRGBA(argb: 0xFF7867E6)
-        public static let themeLightOnAccent = HyleRGBA(argb: 0xFF07070A)
+        public static let themeLightAccent = HyleRGBA(argb: 0xFF5B45D6)
+        public static let themeLightAccentLit = HyleRGBA(argb: 0xFF6A55E0)
+        public static let themeLightAccentShade = HyleRGBA(argb: 0xFF38249E)
+        public static let themeLightAccentTop = HyleRGBA(argb: 0xFF6A55E0)
+        public static let themeLightAccentFoot = HyleRGBA(argb: 0xFF38249E)
+        public static let themeLightAccentHeld = HyleRGBA(argb: 0xFF5B45D6)
+        public static let themeLightOnAccent = HyleRGBA(argb: 0xFFFFFFFF)
         public static let themeLightAccentInk = HyleRGBA(argb: 0xFF5B45D6)
         public static let themeLightMark = HyleRGBA(argb: 0xFF07070A)
         public static let themeLightLocalInk = HyleRGBA(argb: 0xFF4A5F00)
+        public static let themeLightLocalRim = HyleRGBA(argb: 0x00CCEC75)
         public static let themeLightCloudInk = HyleRGBA(argb: 0xFF00617D)
         public static let themeLightSignal = HyleRGBA(argb: 0xFFFF5C20)
         public static let themeLightSignalInk = HyleRGBA(argb: 0xFFB23400)
@@ -253,10 +261,14 @@ public enum HyleTokens {
             ("themeDarkAccent", themeDarkAccent),
             ("themeDarkAccentLit", themeDarkAccentLit),
             ("themeDarkAccentShade", themeDarkAccentShade),
+            ("themeDarkAccentTop", themeDarkAccentTop),
+            ("themeDarkAccentFoot", themeDarkAccentFoot),
+            ("themeDarkAccentHeld", themeDarkAccentHeld),
             ("themeDarkOnAccent", themeDarkOnAccent),
             ("themeDarkAccentInk", themeDarkAccentInk),
             ("themeDarkMark", themeDarkMark),
             ("themeDarkLocalInk", themeDarkLocalInk),
+            ("themeDarkLocalRim", themeDarkLocalRim),
             ("themeDarkCloudInk", themeDarkCloudInk),
             ("themeDarkSignal", themeDarkSignal),
             ("themeDarkSignalInk", themeDarkSignalInk),
@@ -279,10 +291,14 @@ public enum HyleTokens {
             ("themeLightAccent", themeLightAccent),
             ("themeLightAccentLit", themeLightAccentLit),
             ("themeLightAccentShade", themeLightAccentShade),
+            ("themeLightAccentTop", themeLightAccentTop),
+            ("themeLightAccentFoot", themeLightAccentFoot),
+            ("themeLightAccentHeld", themeLightAccentHeld),
             ("themeLightOnAccent", themeLightOnAccent),
             ("themeLightAccentInk", themeLightAccentInk),
             ("themeLightMark", themeLightMark),
             ("themeLightLocalInk", themeLightLocalInk),
+            ("themeLightLocalRim", themeLightLocalRim),
             ("themeLightCloudInk", themeLightCloudInk),
             ("themeLightSignal", themeLightSignal),
             ("themeLightSignalInk", themeLightSignalInk),
