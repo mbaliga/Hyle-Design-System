@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the controls say by themselves. An app translates one by giving its own string the same name in values-xx. -->
+<resources>
+    <string name="hyle_on">On</string>
+    <string name="hyle_off">Off</string>
+    <string name="hyle_needed">Needed</string>
+    <string name="hyle_not_accepted">Not accepted</string>
+    <string name="hyle_select">Select</string>
+    <string name="hyle_working">Working</string>
+    <string name="hyle_open">Open</string>
+    <string name="hyle_closed">Closed</string>
+    <string name="hyle_needs_you">needs you</string>
+    <string name="hyle_on_device">on-device</string>
+    <string name="hyle_cloud">cloud</string>
+    <string name="hyle_network">network</string>
+    <string name="hyle_dark">Dark</string>
+    <string name="hyle_light">Light</string>
+    <string name="hyle_dark_theme">Dark theme</string>
+    <string name="hyle_light_theme">Light theme</string>
+    <string name="hyle_use_dark">use dark</string>
+    <string name="hyle_use_light">use light</string>
+    <string name="hyle_follow_phone">Follow the phone</string>
+</resources>

@@ -35,6 +35,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.tokens.HyleTokens
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
+import com.asystemofcells.hyle.theme.LocalHyleBody
 
 /**
  * The flat disc + white pill toggle (owner's pick from the round-toggle study, 2026-11-20:
@@ -71,6 +74,7 @@ fun HyleDiscToggle(
     description: String? = null,
 ) {
     val haptics = rememberHyleHaptics()
+    val said = stringResource(if (checked) R.string.hyle_on else R.string.hyle_off)
     DiscFace(
         on = checked, offTone = offTone, enabled = enabled,
         modifier = modifier
@@ -92,7 +96,7 @@ fun HyleDiscToggle(
             )
             .semantics {
                 if (description != null) contentDescription = description
-                stateDescription = if (checked) "On" else "Off"
+                stateDescription = said
             },
     )
 }
@@ -111,7 +115,7 @@ private fun DiscFace(
     val fill = if (on) DiscOn else offColor(offTone)
     Canvas(
         modifier
-            .size(HyleControlHeight)
+            .size(LocalHyleBody.current.field)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
     ) { drawDisc(fill, angle) }
 }

@@ -33,7 +33,8 @@ export function setSound(on) {
     catch { /* private window */ }
     if (on)
         wake();
-    document.dispatchEvent(new CustomEvent('hy-sound', { detail: { on } }));
+    if (typeof document !== 'undefined')
+        document.dispatchEvent(new CustomEvent('hy-sound', { detail: { on } }));
 }
 export const touchOn = () => touch;
 export function setTouch(on) { touch = on; }

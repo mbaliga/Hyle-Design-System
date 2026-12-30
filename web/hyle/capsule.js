@@ -22,6 +22,14 @@ function show(cap, glyph, wash) {
         delete cap.dataset.wash;
 }
 let uid = 0;
+/** A message that does not fit beside the value goes under it. */
+function fit(cap, hint) {
+    cap.removeAttribute('data-below');
+    if (cap.dataset.glyph !== 'alert' || (hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1))
+        return;
+    cap.setAttribute('data-below', '');
+    cap.style.setProperty('--said', `${hint.offsetHeight}px`);
+}
 /** The badge, the hint and whatever else is Hyle's own, as nodes to add beside what the page put there. */
 const parts = (html) => { const t = document.createElement('template'); t.innerHTML = html.replace(/>\s+</g, '><'); return Array.from(t.content.children); };
 /** Which hints a field already had, with ours added or taken away. */
@@ -39,12 +47,17 @@ const describe = (el, id, on) => {
  *
  *   <hy-capsule hint="Letters only"><input required pattern="[A-Za-z ]+" placeholder="Name"></hy-capsule>
  *
- * It reads the input's own validity. Set `check` to a function returning a hint to add a rule. Nothing is called wrong
- * while it is still being typed: that waits until the field is left, and clears the moment it is right. The input stays
+ * It reads the input's own validity, setCustomValidity included. Set `check` to a function returning a hint to add a rule;
+ * the form waits for that rule too. `hint` is said in place of the browser's own words. Nothing is called wrong while it is
+ * still being typed: that waits until the field is left, and clears the moment it is right. The input stays
  * where it was put, and can be replaced or added later.
  */
 export class HyCapsule extends Base {
-    check;
+    rule;
+    get check() { return this.rule; }
+    set check(f) { this.rule = f; this.settle(); }
+    mine = '';
+    fitted = '';
     input = null;
     hint;
     was = 'dot';
@@ -64,12 +77,14 @@ export class HyCapsule extends Base {
                 this.settle(); });
             for (const e of ['input', 'focusin', 'focusout'])
                 this.addEventListener(e, () => this.settle());
+            this.addEventListener('animationstart', (e) => { if (e.target === this.input && /^hy-(right|wrong)$/.test(e.animationName))
+                this.settle(); });
             this.addEventListener('invalid', (e) => {
                 const i = this.input;
                 if (e.target !== i || !i)
                     return;
                 e.preventDefault();
-                this.report();
+                this.settle(true);
                 if (Array.from(i.form?.elements ?? []).find((x) => x.localName !== 'fieldset' && x.matches(':invalid')) === i)
                     i.focus();
             }, true);
@@ -102,9 +117,27 @@ export class HyCapsule extends Base {
         return;
     } this.input.value = v; if (!v)
         this.judged = false; this.settle(); }
+    /** What the field has to say now: the page's own message first, then `check`, then the browser's rules. */
+    fault(i) {
+        const v = i.value, theirs = i.validity.customError && i.validationMessage !== this.mine;
+        if (!theirs) {
+            const own = (v && this.rule?.(v)) || '';
+            if (own !== this.mine) {
+                this.mine = own;
+                i.setCustomValidity(own);
+            }
+        }
+        if (i.validity.customError)
+            return i.validationMessage;
+        if (i.validity.valid || i.disabled)
+            return null;
+        if (!v && !i.validity.badInput && i.validity.valueMissing)
+            return this.judged ? this.getAttribute('needed') ?? words.needed : null;
+        return this.getAttribute('hint') ?? (i.validationMessage || words.dead);
+    }
     /** Marks an empty required field too. Returns true when the field can go. */
     report() { if (!this.input)
-        return true; this.settle(true); return this.input.getAttribute('aria-invalid') !== 'true'; }
+        return true; this.settle(true); return this.input.validity.valid || this.input.disabled; }
     settle(strict = false) {
         const i = this.input, hint = this.hint;
         if (!i || !hint)
@@ -113,12 +146,8 @@ export class HyCapsule extends Base {
         this.toggleAttribute('data-held', focus);
         if (strict)
             this.judged = true;
-        const ruled = !!this.check || !!i.pattern || i.type === 'email' || i.type === 'url';
-        let wrong = null;
-        if (v)
-            wrong = this.check?.(v) ?? (i.validity.valid ? null : this.getAttribute('hint') ?? i.validationMessage);
-        else if (this.judged && i.required && !i.disabled)
-            wrong = this.getAttribute('needed') ?? words.needed;
+        const ruled = !!this.rule || !!i.pattern || i.type === 'email' || i.type === 'url';
+        let wrong = this.fault(i);
         if (wrong && !focus)
             this.judged = true;
         else if (!wrong && (v || !focus))
@@ -137,6 +166,11 @@ export class HyCapsule extends Base {
         // The words stay while they fade; a screen reader is told when they come.
         if (wrong && hint.textContent !== wrong)
             hint.textContent = wrong;
+        const now = wrong ? `${wrong}|${this.offsetWidth}` : '';
+        if (now !== this.fitted) {
+            this.fitted = now;
+            fit(this, hint);
+        }
         i.setAttribute('aria-invalid', String(!!wrong));
         describe(i, hint.id, !!wrong);
         const g = this.dataset.glyph;
@@ -195,6 +229,7 @@ export class HySelect extends HyControl {
         return 0; const i = this.worth.indexOf(v); return Math.max(0, i >= 0 ? i : this.list.indexOf(v, 1)); }
     connectedCallback() {
         wear(this.getRootNode());
+        document.addEventListener('hy-words', this.reword);
         if (this.cap) {
             this.refresh();
             return;
@@ -270,7 +305,8 @@ export class HySelect extends HyControl {
             this.kick();
         } }, { passive: false });
     }
-    disconnectedCallback() { this.seen?.disconnect(); document.removeEventListener('pointerdown', this.away, true); if (this.open)
+    reword = () => this.refresh();
+    disconnectedCallback() { this.seen?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open)
         this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
     away = (ev) => { if (this.open && !ev.composedPath().includes(this))
         this.hide(this.near(), false); };
@@ -286,7 +322,7 @@ export class HySelect extends HyControl {
     formStateRestoreCallback(was) { this.value = was; }
     /** Marks an empty required choice. Returns true when it can go. */
     report() { if (!this.cap || this.value || !this.required || this.disabled)
-        return true; show(this.cap, 'alert', 'signal'); this.hint.textContent = this.getAttribute('hint') ?? words.needed; this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.hint.id, true); return false; }
+        return true; show(this.cap, 'alert', 'signal'); this.hint.textContent = this.lack; fit(this.cap, this.hint); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.hint.id, true); return false; }
     /** Reads the options again, keeping what was chosen if it is still there. */
     refresh() {
         if (!this.cap)
@@ -344,6 +380,7 @@ export class HySelect extends HyControl {
         this.btn.removeAttribute('aria-invalid');
         describe(this.btn, this.hint.id, false);
         show(this.cap, this.disabled ? 'off' : this.value || !this.required ? 'dot' : 'star', null);
+        this.cap.removeAttribute('data-below');
         this.carry(this.value || null, this.required && !this.value);
     }
     show() {
@@ -486,19 +523,18 @@ export class HySelect extends HyControl {
  * were put; a <label> or `label` names it when it has none.
  */
 export class HySwitch extends HyControl {
-    static observedAttributes = ['on', 'disabled', 'required', 'value', 'name', 'label'];
+    static observedAttributes = ['on', 'disabled', 'required', 'value', 'name', 'label', 'hint'];
     own;
     first = false;
     ro;
     connectedCallback() {
         wear(this.getRootNode());
         if (!this.own) {
-            this.own = parts(`${BADGE}<span class="hy-disc" aria-hidden="true"><i></i></span>`);
+            this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
             this.first = this.on;
             this.dataset.glyph = 'dot';
             if (!this.hasAttribute('role'))
                 this.setAttribute('role', 'switch');
-            this.style.setProperty('--c', 'var(--hy-wash-ok)');
             this.addEventListener('click', () => this.flip());
             this.addEventListener('keydown', (e) => { if (e.target === this && (e.key === ' ' || e.key === 'Enter')) {
                 e.preventDefault();
@@ -517,8 +553,10 @@ export class HySwitch extends HyControl {
         if (p.parentNode !== this)
             this.append(p); }
     attributeChangedCallback() { this.refresh(); }
-    focal() { return null; }
-    refuse() { this.setAttribute('aria-invalid', 'true'); this.dataset.glyph = 'star'; }
+    focal() { return this; }
+    refuse() { const hint = this.own[1]; show(this, 'alert', 'signal'); hint.textContent = this.lack; fit(this, hint); this.setAttribute('aria-invalid', 'true'); describe(this, hint.id, true); }
+    /** The page's own words in it. */
+    get says() { return Array.from(this.childNodes).filter((n) => !this.own.includes(n)).map((n) => n.textContent).join('').trim(); }
     formResetCallback() { this.on = this.first; }
     formStateRestoreCallback(was) { this.on = was !== null; }
     get on() { return this.hasAttribute('on'); }
@@ -526,11 +564,11 @@ export class HySwitch extends HyControl {
     get value() { return this.getAttribute('value') ?? 'on'; }
     set value(v) { this.setAttribute('value', v); }
     flip() { if (this.disabled)
-        return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value, label: this.textContent.trim() } })); }
+        return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value, label: this.says } })); }
     refresh() {
         if (!this.own)
             return;
-        const name = this.getAttribute('label') ?? (this.textContent.trim() ? '' : this.said());
+        const name = this.getAttribute('label') ?? (this.says ? '' : this.said());
         if (name)
             this.setAttribute('aria-label', name);
         else
@@ -538,20 +576,26 @@ export class HySwitch extends HyControl {
         this.setAttribute('aria-checked', String(this.on));
         this.setAttribute('aria-disabled', String(this.disabled));
         this.tabIndex = this.disabled ? -1 : 0;
-        this.dataset.glyph = this.disabled ? 'off' : 'dot';
-        this.carry(this.on ? this.value : null, this.required && !this.on);
-        if (this.on || !this.required)
-            this.removeAttribute('aria-invalid');
-        if (this.on)
-            this.dataset.wash = 'ok';
+        if (this.required)
+            this.setAttribute('aria-required', 'true');
         else
-            delete this.dataset.wash;
+            this.removeAttribute('aria-required');
+        show(this, this.disabled ? 'off' : this.required && !this.on ? 'star' : 'dot', this.on ? 'ok' : null);
+        if (this.on)
+            this.reach();
+        this.carry(this.on ? this.value : null, this.required && !this.on);
+        this.removeAttribute('aria-invalid');
+        this.removeAttribute('data-below');
+        describe(this, this.own[1].id, false);
     }
     /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
-    reach() { const w = this.offsetWidth, h = this.offsetHeight; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, h / 2)) * 100 || 20)); }
+    reach() { if (!this.on)
+        return; const w = this.offsetWidth, h = this.offsetHeight; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, h / 2)) * 100 || 20)); }
 }
 /** One large question. Resolves true only on the filled answer. */
 export function confirmSheet(question, yes = words.yes, no = words.no) {
+    if (typeof document === 'undefined')
+        return Promise.resolve(false);
     return new Promise((done) => {
         wear(document);
         const d = document.createElement('dialog');

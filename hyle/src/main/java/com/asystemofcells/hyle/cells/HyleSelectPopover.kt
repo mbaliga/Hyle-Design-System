@@ -88,7 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.asystemofcells.hyle.component.HyleFieldText
+import com.asystemofcells.hyle.component.hyleFieldText
 import com.asystemofcells.hyle.component.hyleFieldHeight
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Job
@@ -97,6 +97,10 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.error as semanticsError
 
 /**
  * The keyboard focus ring: shown only while the keyboard (Tab) is driving, never after a touch or click,
@@ -135,9 +139,12 @@ internal fun HyleSelectField(
     placeholder: String,
     looped: Boolean,
     optionPainter: (@Composable (Int) -> Painter?)?,
+    enabled: Boolean,
+    error: String?,
 ) {
     val c = LocalHyleColors.current
     val density = LocalDensity.current
+    val needed = stringResource(R.string.hyle_needed)
     val scope = rememberCoroutineScope()
     val labels = remember(options, placeholder) { listOf(placeholder) + options }
     val n = labels.size
@@ -183,7 +190,7 @@ internal fun HyleSelectField(
     }
 
     fun open() {
-        if (shown || closing) return
+        if (shown || closing || !enabled) return
         pos = committed.toFloat(); targetIdx = committed
         shown = true
         scope.launch { openT.snapTo(0f); openT.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
@@ -192,11 +199,16 @@ internal fun HyleSelectField(
     // The closed field.
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val ring = keyboardFocusRing(focused, c.violet)
+    val ring = keyboardFocusRing(focused && enabled, c.violet)
     val hasPictures = optionPainter != null
     val closedFlag = if (committed > 0) optionPainter?.invoke(committed) else null
-    val closedGlyph = if (committed == 0 && mandatory) FieldGlyph.Star else FieldGlyph.Dot
-    val closedPaint = rememberCapsuleAnim(capsulePaint(c, closedGlyph, CapsuleWash.None, chevrons = true, flag = closedFlag, ring = ring))
+    val closedGlyph = when {
+        !enabled -> FieldGlyph.Off
+        error != null -> FieldGlyph.Alert
+        committed == 0 && mandatory -> FieldGlyph.Star
+        else -> FieldGlyph.Dot
+    }
+    val closedPaint = rememberCapsuleAnim(capsulePaint(c, closedGlyph, if (error != null) CapsuleWash.Error else CapsuleWash.None, enabled = enabled, chevrons = true, flag = closedFlag, ring = ring))
 
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
@@ -206,18 +218,19 @@ internal fun HyleSelectField(
                 .height(tall)
                 .onSizeChanged { widthPx = it.width }
                 .hyleContainer(closedPaint)
-                .clickable(interactionSource = interaction, indication = null, role = Role.DropdownList) { open() }
+                .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.DropdownList) { open() }
                 .semantics {
                     contentDescription = label
-                    stateDescription = value.ifEmpty { placeholder }
+                    stateDescription = value.ifEmpty { if (mandatory) "$placeholder, $needed" else placeholder }
+                    if (error != null) semanticsError(error)
                 }
                 .padding(start = tall * FieldGeometry.TEXT_START_H, end = tall * 1.1f),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 value.ifEmpty { placeholder },
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText),
-                color = if (value.isEmpty()) c.textMid else c.textHigh,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()),
+                color = if (!enabled) c.textDisabled else if (value.isEmpty()) c.textMid else c.textHigh,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -246,6 +259,14 @@ internal fun HyleSelectField(
                     )
                 }
             }
+        }
+        if (error != null) {
+            Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textHigh,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}.padding(top = 6.dp, start = tall * FieldGeometry.TEXT_START_H),
+            )
         }
     }
 }
@@ -389,7 +410,7 @@ private fun PopoverBody(
             ) {
                 Text(
                     labels[idx],
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()),
                     color = if (idx == 0) c.textMid else c.textHigh,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

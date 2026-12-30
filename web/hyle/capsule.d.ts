@@ -5,12 +5,17 @@ import { Base } from './style.js';
  *
  *   <hy-capsule hint="Letters only"><input required pattern="[A-Za-z ]+" placeholder="Name"></hy-capsule>
  *
- * It reads the input's own validity. Set `check` to a function returning a hint to add a rule. Nothing is called wrong
- * while it is still being typed: that waits until the field is left, and clears the moment it is right. The input stays
+ * It reads the input's own validity, setCustomValidity included. Set `check` to a function returning a hint to add a rule;
+ * the form waits for that rule too. `hint` is said in place of the browser's own words. Nothing is called wrong while it is
+ * still being typed: that waits until the field is left, and clears the moment it is right. The input stays
  * where it was put, and can be replaced or added later.
  */
 export declare class HyCapsule extends Base {
-    check?: (value: string) => string | null;
+    private rule?;
+    get check(): ((value: string) => string | null) | undefined;
+    set check(f: ((value: string) => string | null) | undefined);
+    private mine;
+    private fitted;
     private input;
     private hint?;
     private was;
@@ -24,6 +29,8 @@ export declare class HyCapsule extends Base {
     private adopt;
     get value(): string;
     set value(v: string);
+    /** What the field has to say now: the page's own message first, then `check`, then the browser's rules. */
+    private fault;
     /** Marks an empty required field too. Returns true when the field can go. */
     report(): boolean;
     settle(strict?: boolean): void;
@@ -71,6 +78,7 @@ export declare class HySelect extends HyControl {
     set value(v: string);
     private find;
     connectedCallback(): void;
+    private reword;
     disconnectedCallback(): void;
     private away;
     private chosen;
@@ -116,8 +124,10 @@ export declare class HySwitch extends HyControl {
     /** New words put in the switch may have swept the badge and the disc out. */
     private whole;
     attributeChangedCallback(): void;
-    protected focal(): null;
+    protected focal(): this;
     protected refuse(): void;
+    /** The page's own words in it. */
+    private get says();
     formResetCallback(): void;
     formStateRestoreCallback(was: string | null): void;
     get on(): boolean;

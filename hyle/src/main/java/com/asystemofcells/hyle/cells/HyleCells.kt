@@ -90,6 +90,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 
 /** One cell of a group. [source] and [needsYou] put a light before the name: a disc, a ring or a broken ring. */
 @Immutable
@@ -423,12 +425,23 @@ private fun Tissue(
                 key(i) {
                     val live = cell.enabled && !working
                     val said = listOfNotNull(
-                        cell.source?.let { HyleProvenanceText.spoken(it, null, false).lowercase() }, if (cell.needsYou) "needs you" else null,
+                        when (cell.source) {
+                            HyleProvenanceSource.ON_DEVICE -> stringResource(R.string.hyle_on_device)
+                            HyleProvenanceSource.CLOUD -> stringResource(R.string.hyle_cloud)
+                            HyleProvenanceSource.NETWORK -> stringResource(R.string.hyle_network)
+                            null -> null
+                        },
+                        if (cell.needsYou) stringResource(R.string.hyle_needs_you) else null,
                     )
+                    val state = when {
+                        working -> stringResource(R.string.hyle_working)
+                        opened != null -> stringResource(if (opened) R.string.hyle_open else R.string.hyle_closed)
+                        else -> null
+                    }
                     val name = Modifier.semantics {
                         text = AnnotatedString(cell.label)
                         if (said.isNotEmpty()) contentDescription = (listOf(cell.label) + said).joinToString(", ")
-                        if (working) stateDescription = "Working" else if (opened != null) stateDescription = if (opened) "Open" else "Closed"
+                        if (state != null) stateDescription = state
                     }
                     val hit = when (use) {
                         is Use.Press -> Modifier.clickable(touch[i], null, live, role = if (opened != null) Role.DropdownList else Role.Button) { press(i) }

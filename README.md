@@ -60,13 +60,18 @@ What to know before you build with them:
 
 - **Your nodes stay yours.** A control adds its own drawing beside what you put in it and moves nothing, so React, Vue and
   the rest can go on changing it. Values, options, words and `disabled` can change at any time.
-- **Forms.** `name`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's own.
+- **Forms.** `name`, `value`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's
+  own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. A field shows what
+  `setCustomValidity` says.
 - **Narrow screens.** A group that does not fit stands up by itself; a long word ends in an ellipsis.
 - **Right to left** follows `dir`.
-- **A strict content policy** needs no exception: `script-src 'self'; style-src 'self'` is enough.
+- **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put
+  `data-hy-strict` on `<html>` and the browser logs nothing either.
 - **Shadow roots.** A control inside one dresses it.
 - **On a server** the package loads and does nothing. The controls start in the browser.
-- **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`.
+- **Light and dark can meet.** `data-theme` on any part of a page changes that part.
+- **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`, at any
+  time. On Android they are string resources whose names start with `hyle_`.
 
 Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
 `hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.

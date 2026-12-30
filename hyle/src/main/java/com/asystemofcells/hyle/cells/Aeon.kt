@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import com.asystemofcells.hyle.component.HyleFieldText
+import com.asystemofcells.hyle.component.hyleFieldText
 import com.asystemofcells.hyle.component.hyleFieldHeight
 import com.asystemofcells.hyle.component.resolve
 import com.asystemofcells.hyle.tokens.HyleTokens
@@ -87,6 +87,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.cos
 import kotlin.math.sin
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * The Aeon component layer, built from the owner's Figma exports (geometry
@@ -175,7 +177,7 @@ fun HyleTitle(text: String, modifier: Modifier = Modifier) {
 internal fun HyleLabelRow(label: String) {
     val c = LocalHyleColors.current
     Row(modifier = Modifier.clearAndSetSemantics {}.padding(start = FIELD_MIN_HEIGHT * 0.04f, bottom = FIELD_MIN_HEIGHT * 0.16f)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText), color = c.textHigh.copy(alpha = 0.8f))
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()), color = c.textHigh.copy(alpha = 0.8f))
     }
 }
 
@@ -210,6 +212,7 @@ internal fun capsulePaint(
             else -> FieldGeometry.WASH_FOCUS
         },
         badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
+        edge = Color(if (light) HyleTokens.Color.themeLightEdge else HyleTokens.Color.themeDarkEdge),
         glyph = glyph,
         glyphColor = when (glyph) {
             FieldGlyph.Alert -> Color(HyleTokens.Color.colorPaletteSignalDanger)
@@ -219,7 +222,7 @@ internal fun capsulePaint(
         },
         flag = flag,
         chevrons = chevrons,
-        chevron = if (light) Color(0xFFDDDDDD) else Color(0xFF6A6A6A),
+        chevron = c.textMid,
         ring = ring,
     )
 }
@@ -298,15 +301,17 @@ fun HyleField(
     val hintT by animateFloatAsState(if (error != null) 1f else 0f, tween(320), label = "hyleFieldHint")
     val lastError = remember { arrayOfNulls<String>(1) }
     if (error != null) lastError[0] = error
-    val textSize = HyleFieldText
-    val hintSize = HyleFieldText * (FieldGeometry.HINT_H / FieldGeometry.TEXT_H)
+    val textSize = hyleFieldText()
+    val hintSize = textSize * (FieldGeometry.HINT_H / FieldGeometry.TEXT_H)
     val tall = hyleFieldHeight()
     // A message too long for the space beside the value goes under the field, whole.
     var cut by remember(error, tall) { mutableStateOf(false) }
+    val needed = stringResource(R.string.hyle_needed)
+    val refused = stringResource(R.string.hyle_not_accepted)
     // On the field itself, where a screen reader lands.
     val told = Modifier.semantics {
-        if (error != null) semanticsError(error) else if (isError) semanticsError("Not accepted")
-        if (mandatory && value.isEmpty()) stateDescription = "Needed"
+        if (error != null) semanticsError(error) else if (isError) semanticsError(refused)
+        if (mandatory && value.isEmpty()) stateDescription = needed
     }
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
@@ -399,7 +404,8 @@ fun HyleField(
  * ([looped], on by default past nine items) wraps round. The row in the frame is the choice. Tap a row, tap the
  * frame, or press Enter to confirm; tap outside or press Back/Escape to cancel. The first row is [placeholder]
  * (choosing it clears the value: [onSelect] gets -1). [optionPainter] puts a small round picture (e.g. a flag)
- * beside each option; the focused one grows into the badge.
+ * beside each option; the focused one grows into the badge. [error] is said on the control and stands under it; a list
+ * that is not [enabled] does not open.
  */
 @Composable
 fun HyleDropdownField(
@@ -409,10 +415,12 @@ fun HyleDropdownField(
     label: String,
     modifier: Modifier = Modifier,
     mandatory: Boolean = false,
-    placeholder: String = "Select",
+    placeholder: String = stringResource(R.string.hyle_select),
     looped: Boolean = options.size > 9,
     optionPainter: (@Composable (Int) -> Painter?)? = null,
-) = HyleSelectField(value, options, onSelect, label, modifier, mandatory, placeholder, looped, optionPainter)
+    enabled: Boolean = true,
+    error: String? = null,
+) = HyleSelectField(value, options, onSelect, label, modifier, mandatory, placeholder, looped, optionPainter, enabled, error)
 
 /**
  * Aeon button (Buttons sheet). [HyleButtonStyle.CLASSIC] (default): 6dp corners, 40dp tall;

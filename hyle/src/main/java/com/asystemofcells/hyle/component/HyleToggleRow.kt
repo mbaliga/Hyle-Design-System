@@ -36,6 +36,8 @@ import com.asystemofcells.hyle.cells.keyboardFocusRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.tokens.HyleTokens
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * A settings row: the field capsule with a dot, a label and the disc toggle (owner's `fields` SVG,
@@ -60,10 +62,12 @@ fun HyleToggleRow(
         wash = if (checked && enabled) (if (light) Color(HyleTokens.Color.themeLightWashOk) else c.success.copy(alpha = 0.34f)) else null,
         washReachH = FieldGeometry.WASH_ROW_REACH_H,
         badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
+        edge = Color(if (light) HyleTokens.Color.themeLightEdge else HyleTokens.Color.themeDarkEdge),
         glyph = FieldGlyph.Dot,
         ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, c.violet),
     ))
     val tall = hyleFieldHeight()
+    val said = stringResource(if (checked) R.string.hyle_on else R.string.hyle_off)
     val haptics = rememberHyleHaptics()
     Box(
         modifier = modifier
@@ -81,7 +85,7 @@ fun HyleToggleRow(
                     )
                 } else Modifier,
             )
-            .semantics { stateDescription = if (checked) "On" else "Off" },
+            .semantics { stateDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -95,7 +99,7 @@ fun HyleToggleRow(
         ) {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()),
                 color = if (enabled) c.textHigh else c.textDisabled,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,

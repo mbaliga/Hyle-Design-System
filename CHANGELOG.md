@@ -46,6 +46,13 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
 - The web controls leave the page's own nodes where they are, so React and Vue can go on changing them. They load on a server,
   work under a strict content policy and inside a shadow root, follow `dir="rtl"`, and keep their state visible in forced
   colours. The words Hyle says itself are in `words`.
+- A field, a switch and a choice that hold a form back always show why and say it. `hy-switch required` is enforced, a
+  field's `check` is part of its validity, and a long message goes under the field.
+- `hy-cells` takes a `value` before its tiles are there, says when work starts, ends and fails, and leaves a lone button's
+  `type` alone, so in a form it submits.
+- `data-theme` on a part of a page gives that part its own light. `words` can change at any time.
+- Android: a list can be `enabled = false` and carry an `error`, the words the fields, lists, switches, cell controls and theme switch say are string resources, and a theme's
+  `size` reaches fields, lists and switch rows.
 - A group that does not fit stands up by itself (`foldable` is no longer needed). A menu stays on the screen.
 - `hy-mitosis`: a region that stalled or died is a real button, reached by keyboard and named to a screen reader.
 - Android fields, lists and switch rows grow with the phone's text size, say their name, that they are needed and what is

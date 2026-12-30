@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.cells.FieldGeometry
+import com.asystemofcells.hyle.theme.LocalHyleBody
 
 /**
  * The one height every Hyle form control shares: `cells.HyleField` (its minimum height, which is
@@ -22,11 +23,13 @@ import com.asystemofcells.hyle.cells.FieldGeometry
 val HyleControlHeight: Dp = 40.dp
 
 /** Words in a field, a list or a switch row. They grow with the text size the person has set on the phone. */
-internal val HyleFieldText: TextUnit = (40f * FieldGeometry.TEXT_H).sp
+@Composable
+internal fun hyleFieldText(): TextUnit = maxOf(HyleControlHeight.value * FieldGeometry.TEXT_H, LocalHyleBody.current.field.value * 0.35f).sp
 
-/** The control height at that text size: as drawn at the usual one, taller when the words are, so nothing is cut. */
+/** The height of those controls at that text size: as drawn at the usual one, taller when the words are, so nothing is cut. */
 @Composable
 internal fun hyleFieldHeight(): Dp {
-    val grown = with(LocalDensity.current) { HyleFieldText.toDp() } / (HyleControlHeight * FieldGeometry.TEXT_H)
-    return HyleControlHeight * grown.coerceAtLeast(1f)
+    val text = hyleFieldText()
+    val grown = with(LocalDensity.current) { text.toDp() }.value / text.value
+    return LocalHyleBody.current.field * grown.coerceAtLeast(1f)
 }

@@ -52,6 +52,8 @@ internal class FieldPaint(
     val washReachH: Float = 0f,
     /** Fill of the status badge, the dropdown disc and the dot. */
     val badge: Color = Color.White,
+    /** The line round the dot, strong enough to find the field by. */
+    val edge: Color? = null,
     val glyph: FieldGlyph = FieldGlyph.None,
     val glyphColor: Color = Color.Unspecified,
     /** Round flag drawn in place of the dot (only with [FieldGlyph.Dot]). */
@@ -157,8 +159,8 @@ internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) 
     val r = h / 2f
     val rtl = layoutDirection == LayoutDirection.Rtl
     val left = Offset(if (rtl) width - r else r, r)
-    if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
-    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
+    if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, p.edge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
+    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, p.edge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
 
     if (p.chevrons) {
         val right = Offset(if (rtl) r else width - r, r)
@@ -177,7 +179,7 @@ internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) 
 }
 
 /** One badge glyph at [alpha] and [scale] (about the badge centre); the white disc is drawn for the status glyphs. */
-private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, badge: Color, c: Offset, s: Float, alpha: Float, scale: Float) {
+private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, badge: Color, edge: Color?, c: Offset, s: Float, alpha: Float, scale: Float) {
     if (g == FieldGlyph.None || alpha <= 0.001f) return
     val k = s * scale
     when (g) {
@@ -187,12 +189,14 @@ private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, bad
             drawCircle(Color.Black.copy(alpha = 0.14f * alpha), FieldGeometry.FLAG_R * k, c, style = Stroke(width = 2f * k))
         } else {
             drawCircle(badge.copy(alpha = alpha), FieldGeometry.DOT_R * k, c)
+            if (edge != null) drawCircle(edge.copy(alpha = alpha), FieldGeometry.DOT_R * k, c, style = Stroke(width = max(density, 6f * k)))
         }
         FieldGlyph.Off -> {
             // Disabled: a horizontal capsule with rounded ends where the dot would be.
             val w = 130f * k
             val hh = 45.33f * k
             drawRoundRect(badge.copy(alpha = alpha), Offset(c.x - w / 2f, c.y - hh / 2f), Size(w, hh), CornerRadius(hh / 2f))
+            if (edge != null) drawRoundRect(edge.copy(alpha = alpha), Offset(c.x - w / 2f, c.y - hh / 2f), Size(w, hh), CornerRadius(hh / 2f), style = Stroke(width = max(density, 6f * k)))
         }
         FieldGlyph.Alert -> {
             // A smaller filled circle (85 units) with a white mark, scaled .625 from the old badge version.
@@ -255,7 +259,7 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
         }
     }
     return FieldPaint(
-        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge,
+        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge, edge = target.edge,
         glyph = shown, glyphColor = shownColor, flag = shownFlag,
         chevrons = target.chevrons, chevron = target.chevron, rim = target.rim, ring = target.ring,
         washT = washT, washAlpha = washA,

@@ -1,13 +1,21 @@
 /** What an element extends. On a server there is no HTMLElement: the file still loads there, and the elements start in the browser. */
 export const Base = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement) as typeof HTMLElement;
 
-/** Every word Hyle says by itself. Set your own before or after the page is up: `Object.assign(words, { needed: 'Requis' })`. */
-export const words = {
+const SAID = {
   local: 'On this device', cloud: 'Elsewhere', open: 'Needs you', dead: 'Did not work',
   needed: 'Needed', select: 'Select', choose: 'Choose', yes: 'Yes', no: 'No',
   dark: 'Dark', light: 'Light', toLight: 'Dark. Press for light.', toDark: 'Light. Press for dark.', system: 'Follow the system',
-  loading: 'Loading', stalled: 'Still waiting. Try again', failed: 'Did not load. Try again', whole: 'Loaded',
+  working: 'Working', done: 'Done', loading: 'Loading', stalled: 'Still waiting. Try again', failed: 'Did not load. Try again', whole: 'Loaded',
 };
+let telling = false;
+/** Every word Hyle says by itself. Set your own at any time, `Object.assign(words, { needed: 'Requis' })`, and what is on the page follows. */
+export const words: typeof SAID = new Proxy(SAID, {
+  set(all, k, v) {
+    (all as Record<string | symbol, string>)[k] = v;
+    if (!telling && typeof document !== 'undefined') { telling = true; queueMicrotask(() => { telling = false; document.dispatchEvent(new CustomEvent('hy-words')); }); }
+    return true;
+  },
+});
 
 type Stop = [number, string];
 /** How a shape is lit, always from above: a violet one has a bright top, its own colour where the words sit and a deep foot. A chosen tile keeps its light lower. */
@@ -20,6 +28,7 @@ const FILLS: Record<string, [number, Stop[]]> = {
 export const fills = (id = ''): string => Object.entries(FILLS).flatMap(([k, [lean, stops]]) => ['', '-col'].map((col) => `<linearGradient id="hy-${k}${col}${id}" x1="0" y1="0" ${col ? `x2="1" y2="${lean}"` : `x2="${lean}" y2="1"`}>${stops.map(([at, c]) => `<stop offset="${at}" class="hy-at-${c}"/>`).join('')}</linearGradient>`)).join('');
 /** Points every fill at one theme's gradients. */
 export const filled = (id: string): [string, string][] => Object.keys(FILLS).flatMap((k) => ['', '-col'].map((col): [string, string] => [`fill-${k}${col}`, `url(#hy-${k}${col}${id})`]));
+const pointed = (id: string) => filled(id).map(([k, v]) => `--hy-${k}: ${v};`).join(' ');
 
 const STOPS = [...new Set(Object.values(FILLS).flatMap(([, stops]) => stops.map(([, c]) => c)))].map((c) => `.hy-at-${c} { stop-color: var(--hy-${c}); }`).join(' ');
 
@@ -30,6 +39,8 @@ hy-cells, hy-capsule, hy-select, hy-switch, hy-theme, hy-light, hy-mitosis, hy-s
 hy-cells, hy-cells *, hy-capsule, hy-capsule *, hy-select *, hy-switch, hy-switch *, hy-theme * { box-sizing: border-box; }
 :where(hy-cells, hy-capsule, hy-select, hy-switch, hy-theme)[hidden] { display: none !important; }
 .hy-defs { position: absolute; width: 0; height: 0; overflow: hidden; } ${STOPS} .hy-at-native { stop-color: var(--color-provenance-native); } .hy-at-cloud { stop-color: var(--color-provenance-cloud); }
+/* A gradient takes its colours where it stands, so each ground has its own: a dark part of a light page is lit as dark. */
+[data-theme="dark"] { ${pointed('-dark')} } [data-theme="light"] { ${pointed('-light')} }
 /* The ring round what has focus is drawn from the first key until a pointer is used. */
 :root { --hy-ring: 0px; } .hy-kbd { --hy-ring: 2px; }
 
@@ -79,6 +90,7 @@ hy-cells > button:hover { color: var(--hy-ink); }
 hy-cells > button[data-form="primary"] { color: var(--hy-on-accent); }
 hy-cells > button[data-form="dormant"] { color: var(--hy-ink-3); cursor: default; }
 hy-cells > button:disabled, hy-cells > button[aria-disabled="true"], hy-cells[disabled] > button { color: var(--hy-ink-3); cursor: default; } hy-cells > button:is(:disabled, [aria-disabled="true"]):is([aria-checked="true"], [aria-pressed="true"]), hy-cells[disabled] > button:is([aria-checked="true"], [aria-pressed="true"]) { color: var(--hy-ink); text-decoration: underline; text-underline-offset: .3em; }
+hy-cells > .hint { position: absolute; top: calc(100% + 7px); inset-inline-start: 0; width: max-content; font-size: 13px; line-height: 1.2; color: var(--hy-ink); } hy-cells[data-needed] { margin-bottom: 30px; } hy-cells:not([data-needed]) > .hint { display: none; }
 hy-cells[data-needed] > svg path.rim { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 2; stroke-dasharray: 7 5; }
 hy-cells > button[aria-checked="true"], hy-cells > button[aria-pressed="true"] { color: var(--hy-ground); font-weight: 600; }
 hy-cells > button[aria-checked="true"] > hy-light, hy-cells > button[aria-pressed="true"] > hy-light { background: var(--color-palette-matter-black-silicon); border-radius: 50%; box-shadow: 0 0 0 4px var(--color-palette-matter-black-silicon); }
@@ -96,7 +108,10 @@ hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; 
 :is(.hy-cap, hy-capsule, hy-switch) .badge > g { opacity: 0; transform: scale(.75); transition: opacity 240ms, transform 240ms; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="dot"] .dot, :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="off"] .off, :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"] .alert, :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="check"] .check, :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="star"] .star { opacity: 1; transform: none; }
 :is(.hy-cap, hy-capsule, hy-switch) .plain { fill: var(--hy-badge); }
-:is(.hy-cap, hy-capsule, hy-switch) .dot .plain { stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 5; }
+:is(.hy-cap, hy-capsule, hy-switch) :is(.dot, .off) .plain { stroke: var(--hy-edge); stroke-width: 6; }
+/* Tells the field when what the page put in it becomes right or wrong, however that came about. */
+@keyframes hy-right { from { outline-color: transparent; } } @keyframes hy-wrong { from { outline-color: transparent; } }
+hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:invalid { animation: hy-wrong 1ms !important; }
 :is(.hy-cap, hy-capsule, hy-switch) .alert circle.bg { fill: var(--hy-signal); } :is(.hy-cap, hy-capsule, hy-switch) .check circle.bg { fill: var(--hy-ok); transition: fill 320ms; }
 :is(.hy-cap, hy-capsule, hy-switch) .mk { fill: var(--color-palette-matter-black-silicon); stroke: none; } :is(.hy-cap, hy-capsule, hy-switch) .check path { stroke: var(--color-palette-matter-black-silicon); fill: none; stroke-width: 14; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-held] .check circle.bg { fill: var(--hy-accent); }
@@ -106,7 +121,9 @@ hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; 
 :is(.hy-cap, hy-capsule, hy-switch) input:disabled { color: var(--hy-ink-3); -webkit-text-fill-color: var(--hy-ink-3); opacity: 1; }
 :is(.hy-cap, hy-capsule, hy-switch) .hint { position: absolute; inset-inline-end: calc(var(--h) * .42); top: 50%; max-width: 46%; font-size: 13px; line-height: 1.2; text-align: end; color: var(--hy-ink); opacity: 0; transform: translate(8px, -50%); transition: opacity 320ms, transform 320ms; pointer-events: none; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"] .hint { opacity: 1; transform: translate(0, -50%); }
-:is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"] input { padding-inline-end: 50%; }
+:is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"]:not([data-below]) :is(input, .value) { padding-inline-end: 50%; }
+/* A message with no room beside the value goes under the field, whole. */
+:is(.hy-cap, hy-capsule, hy-switch)[data-below] { margin-bottom: calc(var(--said, 16px) + 13px); } :is(.hy-cap, hy-capsule, hy-switch)[data-below] .hint { top: calc(100% + 7px); inset-inline: calc(var(--h) * .5) 0; max-width: none; text-align: start; transform: none; }
 :is(.hy-cap, hy-capsule, hy-switch):has(:focus-visible), :is(.hy-cap, hy-capsule, hy-switch):focus-visible, .hy-round:focus-visible { outline: var(--hy-ring) solid var(--hy-accent-ink); outline-offset: 2px; }
 :is(.hy-cap, hy-capsule, hy-switch):dir(rtl) { --from: calc(100% - var(--h) / 2); }
 
@@ -114,7 +131,7 @@ hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; 
 hy-select .hy-cap { cursor: pointer; } hy-select .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 hy-select { display: block; } hy-select .chev { position: absolute; inset-inline-end: calc(var(--h) * .22); top: calc(var(--h) * .22); width: calc(var(--h) * .56); height: calc(var(--h) * .56); z-index: 2; pointer-events: none; }
 hy-select .chev path { fill: var(--hy-ink-2); }
-hy-select .hint { inset-inline-end: calc(var(--h) * 1.05); }
+hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.05); }
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
 hy-select .it { position: absolute; inset: 0 0 auto; display: flex; align-items: center; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
@@ -123,6 +140,7 @@ hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden;
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
 hy-switch { line-height: var(--h); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
+hy-switch[data-glyph="alert"] { padding-inline-end: 50%; } hy-switch .hint { inset-inline-end: calc(var(--h) * 1.05); white-space: normal; } hy-switch[data-below] { overflow: visible; padding-inline-end: calc(var(--h) * 1.05); }
 hy-switch[aria-disabled="true"] { cursor: default; color: var(--hy-ink-3); } hy-switch[aria-disabled="true"] > .hy-disc { opacity: .45; }
 .hy-disc { --d: calc(var(--h) * .85); position: absolute; inset-inline-end: calc((var(--h) - var(--d)) / 2); top: calc((var(--h) - var(--d)) / 2); width: var(--d); height: var(--d); border-radius: 50%; background: var(--hy-off); box-shadow: inset 0 calc(var(--d) * .083) calc(var(--d) * .167) rgba(0,0,0,.25); }
 .hy-disc i { position: absolute; left: 50%; top: 50%; width: calc(var(--d) * .167); height: calc(var(--d) * .917); margin: calc(var(--d) * -.4585) 0 0 calc(var(--d) * -.0835); border-radius: 99px; background: #fff; box-shadow: 0 calc(var(--d) * .06) calc(var(--d) * .12) rgba(0,0,0,.3); transform: rotate(90deg); transition: transform var(--duration-turn, 180ms) cubic-bezier(.2,.8,.2,1); }
@@ -183,15 +201,24 @@ export function dress(id: string, text: string | null, first = false): void {
   const old = strict.get(id);
   if (old) { document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== old); strict.delete(id); }
   if (text === null) return;
-  const s = document.createElement('style');
-  s.id = id; s.textContent = text;
-  if (first) document.head.prepend(s); else document.head.append(s);
-  if (s.sheet) return;
-  s.remove();
+  if (!document.documentElement.hasAttribute('data-hy-strict')) {
+    const s = document.createElement('style');
+    s.id = id; s.textContent = text;
+    if (first) document.head.prepend(s); else document.head.append(s);
+    if (s.sheet) return;
+    s.remove();
+  }
   const c = worn(text);
   strict.set(id, c); document.adoptedStyleSheets = first ? [c, ...document.adoptedStyleSheets] : [...document.adoptedStyleSheets, c];
 }
 
+/** One ground's gradients, in a box of that ground. */
+export const lamps = (th: 'dark' | 'light', id = ''): HTMLElement => {
+  const d = document.createElement('div');
+  d.className = 'hy-defs'; d.dataset.theme = th; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = `<svg width="0" height="0"><defs>${fills(`${id}-${th}`)}</defs></svg>`;
+  return d;
+};
 /** The gradients, where the shapes that use them can find them. */
 const defs = (): HTMLElement => {
   const d = document.createElement('div');
@@ -211,7 +238,7 @@ export function wear(at?: Node): void {
   if (!done) {
     done = true;
     dress('hy-style', css, true);
-    const add = () => document.body.prepend(defs());
+    const add = () => document.body.prepend(defs(), lamps('dark'), lamps('light'));
     if (document.body) add(); else addEventListener('DOMContentLoaded', add);
     const root = document.documentElement;
     root.classList.add('hy-kbd');

@@ -8,7 +8,7 @@ export declare abstract class HyControl extends Base {
     protected readonly inside: ElementInternals;
     private off;
     constructor();
-    /** The part that takes focus. */
+    /** The part that takes focus: something in it, or the control itself. */
     protected abstract focal(): HTMLElement | null | undefined;
     /** Show that this is needed and still empty. */
     protected abstract refuse(): void;
@@ -28,6 +28,8 @@ export declare abstract class HyControl extends Base {
     checkValidity(): boolean;
     reportValidity(): boolean;
     focus(o?: FocusOptions): void;
+    /** What is said when it is needed and empty: `hint`, or the word for it. */
+    protected get lack(): string;
     /** What a <label> says of it. */
     protected said(): string;
     formDisabledCallback(off: boolean): void;

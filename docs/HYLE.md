@@ -28,7 +28,7 @@ ground). Void `#000000` is for pixels that are off.
   radium edge (`data-where="local"`, `--hy-local-rim`), and a number counted on this device is radium (`--hy-local-ink`).
   Dark only. On light the edge is clear and the number is a dark olive, because light cannot glow on white.
 - On a light ground radium and alien sit inside a dark mark. Alone on white they are 1.3:1 and 1.7:1.
-- Words reach 4.5:1, edges 3:1, every pair of colours stays 10 apart (OKLab x100) in ordinary, protan and
+- Words reach 4.5:1, the edge of a field's badge 3:1, every pair of colours stays 10 apart (OKLab x100) in ordinary, protan and
   deutan vision. `npm run tokens:check` fails otherwise.
 - An accent can be changed. Its lit, shaded and word forms are worked out from it (`setAccent`,
   `deriveRamp`). Radium, alien, carnelian and olivine never change with it.

@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow, type Grown, type ThemeFile, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
-import { Base, define, dress, filled, fills, still, words } from './style.js';
+import { Base, define, dress, filled, lamps, still, words } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -12,6 +12,7 @@ let mode: Mode = 'auto';
 
 /** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
 export function setMode(m: Mode, keep = true) {
+  if (typeof document === 'undefined') return;
   mode = m;
   if (keep) try { if (m === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch { /* private window */ }
   const now = m === 'auto' ? sys() : m, root = document.documentElement;
@@ -22,10 +23,11 @@ export const getMode = () => mode;
 
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
 export function setAccent(hex: string | null) {
+  if (typeof document === 'undefined') return;
   const root = document.documentElement;
   if (!hex) dress('hy-accent', null); else {
     const roles = (th: 'dark' | 'light') => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
-    dress('hy-accent', `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`);
+    dress('hy-accent', `[data-theme="dark"][data-theme]{${roles('dark')}}[data-theme="light"][data-theme]{${roles('light')}}`);
   }
   root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
 }
@@ -34,7 +36,7 @@ export function setAccent(hex: string | null) {
 export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
   const own: [string, string | number][] = [['size', `${g.theme.size}px`], ['lean', g.lean], ['moves', g.moves], ['loops', g.moves > 1 ? 'running' : 'paused'], ['organism', g.theme.organism], ['wash-focus', `${g[th].accent}60`]];
   if (g.theme.face) own.push(['face', g.theme.face]);
-  if (id) own.push(...filled(`-${id}`));
+  if (id) own.push(...filled(`-${id}-${th}`));
   return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
 }
 
@@ -42,19 +44,18 @@ export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
  * Put a theme on the page, or on one part of it. A theme that cannot be worn changes nothing and says why.
  * `wearTheme(null)` takes it off again. Parts can wear their own theme inside a page that wears another.
  */
-export function wearTheme(theme: ThemeFile | null, on: HTMLElement = document.documentElement): Verdict | null {
+export function wearTheme(theme: ThemeFile | null, on?: HTMLElement): Verdict | null {
   const v = theme ? grow(theme) : null;
-  if (v && !v.ok) return v;
+  if ((v && !v.ok) || typeof document === 'undefined') return v;
+  const root = document.documentElement; on ??= root;
   const id = (on.dataset.wears ??= `w${Math.random().toString(36).slice(2, 8)}`), mine = `[data-wears="${id}"]`;
-  document.getElementById(`hy-fills-${id}`)?.remove();
+  document.querySelectorAll(`.hy-defs[data-for="${id}"]`).forEach((x) => x.remove());
   if (v) {
-    const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
+    // The part itself, a part of it on the other ground, and the box its own gradients stand in.
+    const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine},${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
     dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
     // A gradient takes its colours where it stands, so each theme brings its own.
-    const f = document.createElement('div');
-    f.id = `hy-fills-${id}`; f.className = 'hy-defs'; f.setAttribute('aria-hidden', 'true');
-    f.innerHTML = `<svg width="0" height="0"><defs>${fills(`-${id}`)}</defs></svg>`;
-    (on === document.documentElement ? document.body : on).prepend(f);
+    for (const th of ['dark', 'light'] as const) { const f = lamps(th, `-${id}`); f.dataset.for = id; (on === root ? document.body : on).prepend(f); }
   } else { dress(`hy-worn-${id}`, null); delete on.dataset.wears; }
   document.dispatchEvent(new CustomEvent('hy-worn'));
   document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
@@ -69,9 +70,9 @@ export class HyTheme extends Base {
   private hold = -1;
   private raf = 0;
   private paint?: () => void;
-  disconnectedCallback() { if (this.paint) document.removeEventListener('hy-theme', this.paint); cancelAnimationFrame(this.raf); }
+  disconnectedCallback() { if (this.paint) document.removeEventListener('hy-theme', this.paint); if (this.paint) document.removeEventListener('hy-words', this.paint); cancelAnimationFrame(this.raf); }
   connectedCallback() {
-    if (this.paint) { document.addEventListener('hy-theme', this.paint); this.paint(); return; }
+    if (this.paint) { document.addEventListener('hy-theme', this.paint); document.addEventListener('hy-words', this.paint); this.paint(); return; }
     this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
     const [sky, auto] = Array.from(this.querySelectorAll('button'));
@@ -87,7 +88,7 @@ export class HyTheme extends Base {
       auto.setAttribute('aria-pressed', String(getMode() === 'auto'));
       this.fuse(getMode() === 'auto' ? 1 : 0);
     };
-    document.addEventListener('hy-theme', paint);
+    document.addEventListener('hy-theme', paint); document.addEventListener('hy-words', paint);
     paint();
   }
   private fuse(to: number) {

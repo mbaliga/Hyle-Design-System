@@ -278,7 +278,7 @@ $$('#absence figure').forEach((fig) => {
     for (const [k, r] of Object.entries(at)) $(`[data-k="${k}"]`, shot).style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
     m.start(at, { quiet: true });
     for (let i = 0; i < 4; i++) { await wait(i ? 260 : 380); if (me !== run) return; m.stage(); }
-    if (hold) { shot.classList.add('press'); shot.onclick = () => { shot.onclick = null; shot.classList.remove('press'); land(m, me); }; return; }
+    if (hold) { const b = document.createElement('button'); b.type = 'button'; b.className = 'press'; b.setAttribute('aria-label', 'Waiting. Let the notes arrive'); b.onclick = () => { b.remove(); land(m, me); }; shot.append(b); return; }
     await wait(500); land(m, me);
   }
   async function land(m, me) { for (const k of Object.keys(parts)) { if (me !== run) return; $(`[data-k="${k}"]`, shot).classList.add('on'); m.land(k); await wait(110); } }

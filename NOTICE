@@ -19,16 +19,20 @@ own folder, and `LICENSE-NOTE.txt` there says what it is built on:
 HyleClassic and HyleDecoPro are not open under the OFL alone. `page/fonts/` holds web copies of Hyle Deco and Hyle Grotesk
 Classic under the same terms. The npm package and the Android library contain no fonts.
 
-**Third-party runtime dependencies (Gradle `hyle`/`hyle-probe`/`crash-recovery` modules, and the
-npm packages behind the Storybook/web tooling in `package.json`) are not yet scanned by an
-automated license-report gate in this repository**, unlike `android-ide-core` and
-`Android-IDE-Studio` (which both run `com.github.jk1.dependency-license-report` against
-`config/allowed-licenses.json` in CI). This file is filed honestly without a fabricated dependency
-list — a follow-up should either wire the same license-report plugin into this repo's Gradle
-build (and, separately, an npm-side license checker for `package.json`) and regenerate this file
-from real scan output, or hand-audit the current dependency set. Until then, treat this NOTICE as
-covering only the first-party code/license split above, not a complete third-party attribution
-list.
+**What an install brings with it.** Nothing below is copied into this repository or into its packages; each comes from its
+own project, under its own licence.
+
+| Package | Brings | Licence |
+| --- | --- | --- |
+| npm `hyle-design-system` | nothing | |
+| npm, for `hyle-design-system/samples` only (optional) | lit | BSD-3-Clause |
+| | chroma-js | BSD-3-Clause and Apache-2.0 |
+| | iwanthue | MIT |
+| Maven `com.asystemofcells:hyle` | AndroidX Compose UI, UI Graphics and Material 3 | Apache-2.0 |
+| | Kotlin standard library and coroutines | Apache-2.0 |
+
+The tools that build and test this repository (Storybook, Style Dictionary, Vite, TypeScript, Robolectric, JUnit) are not
+part of any package.
 
 **`hyle/src/main/res/drawable-nodpi/hyle_flag_*.webp` are NOT covered by the Apache-2.0 grant above.** They are
 128px renders of circle-flags 2.8.3 (https://github.com/HatScripts/circle-flags), used under the MIT licence:

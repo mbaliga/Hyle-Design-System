@@ -7,7 +7,9 @@ import { voice } from './voice.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'data-form', 'data-where', 'data-act', 'data-menu', 'value', 'type'];
 const keep = (e: Element, k: string, v: string) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
-const worth = (b: HTMLButtonElement) => b.getAttribute('value') ?? b.dataset.name ?? '';
+const named = (b: HTMLButtonElement) => b.textContent!.trim().replace(/\s+/g, ' ');
+const worth = (b: HTMLButtonElement) => b.getAttribute('value') ?? named(b);
+let uid = 0;
 
 // Many can arrive at once. They are measured together and then drawn together, so the page is laid out a few times, not once each.
 const queue = new Set<HyCells>();
@@ -39,18 +41,22 @@ function flush() {
  * size        large                             64 high in place of 48
  * organism    another tissue from the same rule, one per app
  *
- * A choice goes with its form: name, required and disabled work as on a <select>, and a tile's `value` is sent in place
- * of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
+ * A button on its own is the button you wrote: in a form it submits, unless its type says otherwise. A choice goes with its
+ * form: name, required and disabled work as on a <select>, `value` can be set before its tiles are there, and a tile's own
+ * `value` is sent in place of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
  * button stays where it was put. A group that does not fit draws in, and then stands up.
  *
  * Fires hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
  * be "value=Label".
  */
 export class HyCells extends HyControl {
-  static observedAttributes = ['choice', 'label', 'shape', 'size', 'organism', 'variance', 'required', 'name', 'disabled'];
+  static observedAttributes = ['choice', 'label', 'shape', 'size', 'organism', 'variance', 'required', 'name', 'disabled', 'value', 'hint'];
   private svg!: SVGSVGElement;
   private seen?: MutationObserver;
   private first: string[] = [];
+  private wanted?: string[];
+  private hint?: HTMLElement;
+  private hear?: HTMLElement;
   private slept = new WeakSet<HTMLButtonElement>();
   private shift: number[] = [];
   private acting = 0;
@@ -82,9 +88,12 @@ export class HyCells extends HyControl {
     this.ro?.observe(this);
     if (this.parentElement) this.ro?.observe(this.parentElement);
     document.addEventListener('hy-worn', this.later);
+    document.addEventListener('hy-words', this.reword);
     this.later();
+    this.kick(); // it may have been taken away in the middle of something
   }
-  disconnectedCallback() { this.shutMenu?.(); this.ro?.disconnect(); document.removeEventListener('hy-worn', this.later); cancelAnimationFrame(this.raf); this.raf = 0; }
+  private reword = () => this.refresh();
+  disconnectedCallback() { this.shutMenu?.(); this.ro?.disconnect(); document.removeEventListener('hy-worn', this.later); document.removeEventListener('hy-words', this.reword); cancelAnimationFrame(this.raf); this.raf = 0; }
 
   private begin() {
     this.ready = true;
@@ -130,17 +139,31 @@ export class HyCells extends HyControl {
     this.style.cssText = `left:${left - own.left}px;right:auto`;
   }
 
-  attributeChangedCallback() { this.refresh(); }
+  attributeChangedCallback(k: string, _: string | null, v: string | null) { if (k === 'value') this.value = v ?? ''; else this.refresh(); }
   protected refresh() { if (this.ready) { this.dress(); this.later(); } }
   protected focal() { return this.cells.find((b) => b.tabIndex >= 0 && !b.matches(':disabled')); }
-  protected refuse() { if (this.hasAttribute('choice')) { this.setAttribute('data-needed', ''); this.setAttribute('aria-invalid', 'true'); } }
-  formResetCallback() { this.values = this.first; }
+  protected refuse() {
+    if (!this.hasAttribute('choice')) return;
+    if (!this.hint) { this.hint = document.createElement('span'); this.hint.className = 'hint'; this.hint.id = `hy-need-${++uid}`; this.hint.setAttribute('aria-live', 'polite'); }
+    if (this.hint.parentNode !== this) this.append(this.hint);
+    this.hint.textContent = this.lack;
+    this.setAttribute('data-needed', ''); this.setAttribute('aria-describedby', this.hint.id);
+    if (this.getAttribute('choice') === 'one') this.setAttribute('aria-invalid', 'true');
+  }
+  /** Said to a screen reader, and shown to nobody. */
+  private say(t: string) {
+    if (!this.hear) { this.hear = document.createElement('span'); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); }
+    if (this.hear.parentNode !== this) this.append(this.hear);
+    this.hear.textContent = `${named(this.cells[0])}. ${t}`;
+  }
+  formResetCallback() { this.values = this.first; this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); this.removeAttribute('aria-describedby'); }
   formStateRestoreCallback(was: string | FormData) { this.values = typeof was === 'string' ? [was] : was.getAll(this.name).map(String); }
 
   private noticed(all: MutationRecord[]) {
     if (this.svg.parentNode !== this) this.prepend(this.svg); // everything in it was replaced
     // Someone else marked a tile: in a choice of one, the others give way.
     const told = this.getAttribute('choice') === 'one' ? all.filter((r) => r.attributeName === 'aria-checked').map((r) => r.target as HTMLButtonElement).reverse().find((b) => b.getAttribute('aria-checked') === 'true') : undefined;
+    if (told) this.wanted = undefined;
     if (told && this.cells.some((b) => b !== told && b.getAttribute('aria-checked') === 'true')) this.choose(this.cells.indexOf(told), false);
     this.refresh();
   }
@@ -148,6 +171,7 @@ export class HyCells extends HyControl {
   /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
   dress() {
     const one = this.getAttribute('choice') === 'one', any = this.getAttribute('choice') === 'any', cells = this.cells;
+    this.take();
     if (!this.classList.contains('hy-menu')) { if (one) keep(this, 'role', 'radiogroup'); else if (cells.length > 1) keep(this, 'role', 'group'); }
     const label = this.getAttribute('label') ?? (this.hasAttribute('choice') ? this.said() : '');
     if (label) keep(this, 'aria-label', label);
@@ -155,14 +179,14 @@ export class HyCells extends HyControl {
     const chosen = cells.findIndex((x) => x.getAttribute('aria-checked') === 'true'), start = chosen >= 0 ? chosen : cells.findIndex((x) => !x.matches(':disabled'));
     cells.forEach((b, i) => {
       this.seen?.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMED });
-      if (!b.hasAttribute('type')) b.type = 'button';
+      if (!b.hasAttribute('type') && (one || any || b.dataset.form === 'more')) b.type = 'button';
       let light = b.querySelector(':scope > hy-light');
       const mark = this.died && i === 0 ? 'dead' : b.dataset.form === 'open' ? 'open' : b.dataset.where;
       if (!mark) light?.remove(); else {
         if (!light) { light = document.createElement('hy-light'); b.prepend(light); }
         keep(light, 'kind', mark); keep(light, 'label', words[mark as 'open'] ?? '');
       }
-      const name = b.textContent!.trim().replace(/\s+/g, ' ');
+      const name = named(b);
       if (b.dataset.name !== name) b.dataset.name = name;
       if (b.dataset.form === 'dormant' || this.disabled) { if (!b.hasAttribute('aria-disabled')) { this.slept.add(b); b.setAttribute('aria-disabled', 'true'); } } else if (this.slept.delete(b)) b.removeAttribute('aria-disabled');
       if (b.dataset.form === 'more') { keep(b, 'aria-haspopup', 'menu'); if (!b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
@@ -179,17 +203,21 @@ export class HyCells extends HyControl {
     let sent: string | FormData | null = on.length ? worth(on[0]) : null;
     if (this.getAttribute('choice') === 'any') { sent = new FormData(); for (const b of on) if (this.name) sent.append(this.name, worth(b)); }
     this.carry(sent, missing);
-    if (!missing) { this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); }
+    if (!missing && this.hasAttribute('data-needed')) { this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); this.removeAttribute('aria-describedby'); }
   }
 
   /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
   get value(): string { return this.values[0] ?? ''; }
-  set value(v: string) { const i = this.cells.findIndex((b) => worth(b) === v || b.dataset.name === v); if (i >= 0 || !v) this.choose(i, false); }
+  set value(v: string) { this.values = v ? (this.getAttribute('choice') === 'any' ? v.split(',') : [v]) : []; }
   get values(): string[] { return this.picked.map(worth); }
-  set values(v: string[]) {
-    if (this.getAttribute('choice') !== 'any') { this.choose(this.cells.findIndex((b) => v.includes(worth(b))), false); return; }
-    for (const b of this.cells) keep(b, 'aria-pressed', String(v.includes(worth(b))));
-    this.tally(); this.kick();
+  set values(v: string[]) { this.wanted = v.map(String); if (this.ready) { this.dress(); this.kick(); } }
+  /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
+  private take() {
+    const v = this.wanted, cells = this.cells, is = (b: HTMLButtonElement, x: string) => worth(b) === x || named(b) === x;
+    if (!v || !this.hasAttribute('choice')) return;
+    if (this.getAttribute('choice') === 'any') for (const b of cells) keep(b, 'aria-pressed', String(v.some((x) => is(b, x))));
+    else { const i = cells.findIndex((b) => v.some((x) => is(b, x))); cells.forEach((b, j) => keep(b, 'aria-checked', String(i === j))); if (i >= 0) this.wanted = undefined; }
+    if (v.every((x) => cells.some((b) => is(b, x)))) this.wanted = undefined;
   }
 
   private deed(b: HTMLButtonElement): Act | undefined { return (b.dataset.act as Act | undefined) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
@@ -206,6 +234,7 @@ export class HyCells extends HyControl {
   private dead(i: number) { return this.working || this.asleep(this.cells[i]); }
 
   private choose(i: number, tell = true) {
+    this.wanted = undefined;
     this.cells.forEach((b, j) => { keep(b, 'aria-checked', String(i === j)); b.tabIndex = j === Math.max(0, i) ? 0 : -1; });
     this.tally(); this.kick();
     if (tell) this.tell(this.cells[i]);
@@ -216,7 +245,7 @@ export class HyCells extends HyControl {
   private act(i: number) {
     const b = this.cells[i], mode = this.getAttribute('choice');
     if (mode === 'one') { if (b.getAttribute('aria-checked') !== 'true') { voice('detent', { step: i }); this.choose(i); } return; }
-    if (mode === 'any') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); voice(on ? 'toggle-on' : 'toggle-off'); this.tally(); this.kick(); this.tell(b, on); return; }
+    if (mode === 'any') { this.wanted = undefined; const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); voice(on ? 'toggle-on' : 'toggle-off'); this.tally(); this.kick(); this.tell(b, on); return; }
     if (b.dataset.form === 'more') { this.perform(b); this.menu(b); return; }
     if (this.working) return; // the button's own handler has started the work, and the work shows itself
     if (this.died) { this.died = false; this.refresh(); }
@@ -250,7 +279,7 @@ export class HyCells extends HyControl {
     m.setAttribute('mute', '');
     for (const t of (b.dataset.menu ?? '').split(',')) {
       const [, v, l] = /^(?:([^=]*)=)?([^]*)$/.exec(t.trim())!, x = document.createElement('button');
-      x.textContent = l; if (v !== undefined) x.value = v;
+      x.type = 'button'; x.textContent = l; if (v !== undefined) x.value = v;
       x.setAttribute('role', 'menuitem'); x.tabIndex = -1; m.append(x);
     }
     b.setAttribute('aria-expanded', 'true');
@@ -258,7 +287,7 @@ export class HyCells extends HyControl {
     queue.add(m); flush();
     m.grow(0.1);
     voice('cell-divides');
-    const out = (e: Event) => { if (!this.contains(e.target as Node)) this.shutMenu?.(); };
+    const out = (e: Event) => { if (!e.composedPath().includes(this)) this.shutMenu?.(); };
     this.shutMenu = () => { this.shutMenu = undefined; m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
     addEventListener('pointerdown', out, true);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target as Element).closest('button'); if (c) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
@@ -287,9 +316,10 @@ export class HyCells extends HyControl {
     if (this.died) { this.died = false; this.refresh(); }
     this.perform(b);
     b.setAttribute('aria-busy', 'true');
+    this.say(words.working);
     voice(b.dataset.where === 'cloud' ? 'leaves-device' : 'work-begins');
     this.kick();
-    try { const r = await job; voice('done'); return r; } catch (x) { voice('failed'); this.died = true; throw x; } finally { this.working = false; b.removeAttribute('aria-busy'); this.refresh(); this.kick(); }
+    try { const r = await job; voice('done'); this.say(words.done); return r; } catch (x) { voice('failed'); this.say(words.dead); this.died = true; throw x; } finally { this.working = false; b.removeAttribute('aria-busy'); this.refresh(); this.kick(); }
   }
 
   private kick() { if (!this.raf && this.isConnected) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.frame(t)); } }

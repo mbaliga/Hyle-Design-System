@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow } from './theming.js';
 import { neck } from './membrane.js';
-import { Base, define, dress, filled, fills, still, words } from './style.js';
+import { Base, define, dress, filled, lamps, still, words } from './style.js';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 const KEY = 'hyle-mode';
 const recall = () => { try {
@@ -15,6 +15,8 @@ catch {
 let mode = 'auto';
 /** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
 export function setMode(m, keep = true) {
+    if (typeof document === 'undefined')
+        return;
     mode = m;
     if (keep)
         try {
@@ -33,12 +35,14 @@ export function setMode(m, keep = true) {
 export const getMode = () => mode;
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
 export function setAccent(hex) {
+    if (typeof document === 'undefined')
+        return;
     const root = document.documentElement;
     if (!hex)
         dress('hy-accent', null);
     else {
         const roles = (th) => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
-        dress('hy-accent', `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`);
+        dress('hy-accent', `[data-theme="dark"][data-theme]{${roles('dark')}}[data-theme="light"][data-theme]{${roles('light')}}`);
     }
     root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
 }
@@ -48,29 +52,31 @@ export function themeRoles(g, th, id = '') {
     if (g.theme.face)
         own.push(['face', g.theme.face]);
     if (id)
-        own.push(...filled(`-${id}`));
+        own.push(...filled(`-${id}-${th}`));
     return [...Object.entries(g[th]), ...own].map(([k, v]) => `--hy-${k}:${v};`).join('');
 }
 /**
  * Put a theme on the page, or on one part of it. A theme that cannot be worn changes nothing and says why.
  * `wearTheme(null)` takes it off again. Parts can wear their own theme inside a page that wears another.
  */
-export function wearTheme(theme, on = document.documentElement) {
+export function wearTheme(theme, on) {
     const v = theme ? grow(theme) : null;
-    if (v && !v.ok)
+    if ((v && !v.ok) || typeof document === 'undefined')
         return v;
+    const root = document.documentElement;
+    on ??= root;
     const id = (on.dataset.wears ??= `w${Math.random().toString(36).slice(2, 8)}`), mine = `[data-wears="${id}"]`;
-    document.getElementById(`hy-fills-${id}`)?.remove();
+    document.querySelectorAll(`.hy-defs[data-for="${id}"]`).forEach((x) => x.remove());
     if (v) {
-        const at = (th) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
+        // The part itself, a part of it on the other ground, and the box its own gradients stand in.
+        const at = (th) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine},${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
         dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
         // A gradient takes its colours where it stands, so each theme brings its own.
-        const f = document.createElement('div');
-        f.id = `hy-fills-${id}`;
-        f.className = 'hy-defs';
-        f.setAttribute('aria-hidden', 'true');
-        f.innerHTML = `<svg width="0" height="0"><defs>${fills(`-${id}`)}</defs></svg>`;
-        (on === document.documentElement ? document.body : on).prepend(f);
+        for (const th of ['dark', 'light']) {
+            const f = lamps(th, `-${id}`);
+            f.dataset.for = id;
+            (on === root ? document.body : on).prepend(f);
+        }
     }
     else {
         dress(`hy-worn-${id}`, null);
@@ -89,10 +95,12 @@ export class HyTheme extends Base {
     raf = 0;
     paint;
     disconnectedCallback() { if (this.paint)
-        document.removeEventListener('hy-theme', this.paint); cancelAnimationFrame(this.raf); }
+        document.removeEventListener('hy-theme', this.paint); if (this.paint)
+        document.removeEventListener('hy-words', this.paint); cancelAnimationFrame(this.raf); }
     connectedCallback() {
         if (this.paint) {
             document.addEventListener('hy-theme', this.paint);
+            document.addEventListener('hy-words', this.paint);
             this.paint();
             return;
         }
@@ -113,6 +121,7 @@ export class HyTheme extends Base {
             this.fuse(getMode() === 'auto' ? 1 : 0);
         };
         document.addEventListener('hy-theme', paint);
+        document.addEventListener('hy-words', paint);
         paint();
     }
     fuse(to) {

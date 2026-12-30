@@ -30,7 +30,12 @@ export class HyControl extends Base {
     get willValidate() { return this.inside.willValidate; }
     checkValidity() { return this.inside.checkValidity(); }
     reportValidity() { return this.inside.reportValidity(); }
-    focus(o) { this.focal()?.focus(o); }
+    focus(o) { const at = this.focal(); if (at === this)
+        super.focus(o);
+    else
+        at?.focus(o); }
+    /** What is said when it is needed and empty: `hint`, or the word for it. */
+    get lack() { return this.getAttribute('hint') ?? words.needed; }
     /** What a <label> says of it. */
     said() { return Array.from(this.inside.labels, (l) => l.innerText.trim()).filter(Boolean).join(' '); }
     formDisabledCallback(off) { this.off = off; this.refresh(); }
@@ -38,9 +43,11 @@ export class HyControl extends Base {
     carry(value, missing) {
         const at = this.focal();
         this.inside.setFormValue(value);
-        if (missing && at)
-            this.inside.setValidity({ valueMissing: true }, this.getAttribute('hint') ?? words.needed, at);
-        else
+        if (!missing)
             this.inside.setValidity({});
+        else if (at && at !== this)
+            this.inside.setValidity({ valueMissing: true }, this.lack, at);
+        else
+            this.inside.setValidity({ valueMissing: true }, this.lack);
     }
 }

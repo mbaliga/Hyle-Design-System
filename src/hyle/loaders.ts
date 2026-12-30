@@ -94,6 +94,7 @@ export class HyMitosis extends Base {
   private paint() { this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
 
   start(regions: Record<string, Region>, opt: { quiet?: boolean } = {}) {
+    if (!Object.keys(regions).length) { if (this.root) this.clear(); return; }
     this.map = regions; this.quiet = !!opt.quiet; this.W = this.offsetWidth; this.H = this.offsetHeight; this.paint(); this.frames = 0;
     const d = Math.min(devicePixelRatio || 1, 2); this.c.width = Math.round(this.W * d); this.c.height = Math.round(this.H * d); this.g.setTransform(d, 0, 0, d, 0, 0);
     let n = 0;

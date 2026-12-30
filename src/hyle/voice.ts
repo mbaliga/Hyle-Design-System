@@ -34,7 +34,7 @@ export function setSound(on: boolean) {
   sound = on;
   try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* private window */ }
   if (on) wake();
-  document.dispatchEvent(new CustomEvent('hy-sound', { detail: { on } }));
+  if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('hy-sound', { detail: { on } }));
 }
 export const touchOn = () => touch;
 export function setTouch(on: boolean) { touch = on; }

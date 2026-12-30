@@ -151,6 +151,11 @@ export class HyMitosis extends Base {
     get busy() { return Object.values(this.st).some((s) => s.s !== 'done'); }
     paint() { this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
     start(regions, opt = {}) {
+        if (!Object.keys(regions).length) {
+            if (this.root)
+                this.clear();
+            return;
+        }
         this.map = regions;
         this.quiet = !!opt.quiet;
         this.W = this.offsetWidth;

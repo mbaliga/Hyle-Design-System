@@ -20,7 +20,7 @@ export abstract class HyControl extends Base {
     });
   }
 
-  /** The part that takes focus. */
+  /** The part that takes focus: something in it, or the control itself. */
   protected abstract focal(): HTMLElement | null | undefined;
   /** Show that this is needed and still empty. */
   protected abstract refuse(): void;
@@ -40,7 +40,10 @@ export abstract class HyControl extends Base {
   get willValidate(): boolean { return this.inside.willValidate; }
   checkValidity(): boolean { return this.inside.checkValidity(); }
   reportValidity(): boolean { return this.inside.reportValidity(); }
-  override focus(o?: FocusOptions): void { this.focal()?.focus(o); }
+  override focus(o?: FocusOptions): void { const at = this.focal(); if (at === this) super.focus(o); else at?.focus(o); }
+
+  /** What is said when it is needed and empty: `hint`, or the word for it. */
+  protected get lack(): string { return this.getAttribute('hint') ?? words.needed; }
 
   /** What a <label> says of it. */
   protected said(): string { return Array.from(this.inside.labels, (l) => (l as HTMLElement).innerText.trim()).filter(Boolean).join(' '); }
@@ -51,6 +54,7 @@ export abstract class HyControl extends Base {
   protected carry(value: string | FormData | null, missing: boolean): void {
     const at = this.focal();
     this.inside.setFormValue(value);
-    if (missing && at) this.inside.setValidity({ valueMissing: true }, this.getAttribute('hint') ?? words.needed, at); else this.inside.setValidity({});
+    if (!missing) this.inside.setValidity({});
+    else if (at && at !== this) this.inside.setValidity({ valueMissing: true }, this.lack, at); else this.inside.setValidity({ valueMissing: true }, this.lack);
   }
 }

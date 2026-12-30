@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.theme.LocalHyleBody
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 
 /** Who decides the theme: a hand, or the phone. */
 enum class HyleThemeMode {
@@ -100,6 +102,9 @@ fun HyleThemeSwitch(
         rememberInfiniteTransition(label = "clock").animateFloat(-27f, 27f, infiniteRepeatable(tween(900, easing = EaseInOut), RepeatMode.Reverse), label = "swing").value
     } else 0f
 
+    val says = stringResource(if (dark) R.string.hyle_dark_theme else R.string.hyle_light_theme)
+    val turns = stringResource(if (dark) R.string.hyle_use_light else R.string.hyle_use_dark)
+    val follow = stringResource(R.string.hyle_follow_phone)
     val skyTouch = remember { MutableInteractionSource() }
     val autoTouch = remember { MutableInteractionSource() }
     val skyRing = keyboardFocusRing(skyTouch.collectIsFocusedAsState().value, p.accentInk)
@@ -144,16 +149,16 @@ fun HyleThemeSwitch(
                     body(a, p.local, 24f, 0.75f)
                     body(a + 180f, Color.White, 18f, 0.4f)
                 }
-                .clickable(skyTouch, null, role = Role.Button, onClickLabel = if (dark) "use light" else "use dark") {
+                .clickable(skyTouch, null, role = Role.Button, onClickLabel = turns) {
                     haptics.play(HyleEvent.TOGGLE_ON); onModeChange(mode.pressed(systemDark))
                 }
-                .semantics { contentDescription = if (dark) "Dark theme" else "Light theme" }
+                .semantics { contentDescription = says }
                 .then(ring(skyRing))
                 .padding(start = (44f * U).dp, end = 14.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
-                if (dark) "Dark" else "Light", Modifier.clearAndSetSemantics {}, color = p.ink, maxLines = 1,
+                stringResource(if (dark) R.string.hyle_dark else R.string.hyle_light), Modifier.clearAndSetSemantics {}, color = p.ink, maxLines = 1,
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
             )
         }
@@ -163,7 +168,7 @@ fun HyleThemeSwitch(
                 .clip(CircleShape)
                 .background(p.pane)
                 .toggleable(auto, autoTouch, null, role = Role.Switch) { haptics.play(HyleEvent.DETENT); onModeChange(mode.autoPressed(systemDark)) }
-                .semantics { contentDescription = "Follow the phone" }
+                .semantics { contentDescription = follow }
                 .then(ring(autoRing))
                 .drawBehind {
                     // A pendulum, 28 of the web's 44 units wide, drawn in a 40-unit box.

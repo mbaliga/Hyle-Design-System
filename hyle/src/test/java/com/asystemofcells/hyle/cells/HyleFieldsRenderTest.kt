@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,6 +28,10 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.component.HyleToggleRow
+import com.asystemofcells.hyle.theme.HyleSpecies
+import com.asystemofcells.hyle.theme.HyleTheme
+import com.asystemofcells.hyle.theme.HyleVerdict
+import com.asystemofcells.hyle.theme.HyleWear
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
 import com.asystemofcells.hyle.theme.darkHyleColors
@@ -96,6 +101,27 @@ class HyleFieldsRenderTest {
         compose.runOnIdle { words = "Keep everything you collect on this device and never send any of it elsewhere" }
         compose.waitForIdle()
         assertTrue("$one to ${tall()}", tall() > one)
+    }
+
+    @Test fun aListSaysThatItIsNeededWrongOrOff() {
+        var error by mutableStateOf<String?>(null)
+        var on by mutableStateOf(true)
+        show { HyleDropdownField("", listOf("Beetles"), {}, label = "Order", mandatory = true, enabled = on, error = error) }
+        val list = compose.onNodeWithContentDescription("Order")
+        list.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Select, Needed"))
+        compose.runOnIdle { error = "Pick one" }
+        list.assert(SemanticsMatcher.expectValue(SemanticsProperties.Error, "Pick one"))
+        compose.runOnIdle { on = false }
+        list.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled))
+    }
+
+    @Test fun aWornThemesSizeReachesFields() {
+        var size by mutableIntStateOf(40)
+        compose.setContent { HyleWear(HyleTheme("T", HyleSpecies.GLASS, "#8e7bff", size = size).grow() as HyleVerdict.Grown) { Box(Modifier.width(320.dp).testTag("all")) { HyleField("Mira", {}) } } }
+        val small = tall()
+        compose.runOnIdle { size = 64 }
+        compose.waitForIdle()
+        assertTrue("$small to ${tall()}", tall() > small * 1.4f)
     }
 
     @Test fun aListSaysItsRowsAndWhichIsChosen() {

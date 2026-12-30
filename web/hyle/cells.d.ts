@@ -14,8 +14,9 @@ import { HyControl } from './control.js';
  * size        large                             64 high in place of 48
  * organism    another tissue from the same rule, one per app
  *
- * A choice goes with its form: name, required and disabled work as on a <select>, and a tile's `value` is sent in place
- * of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
+ * A button on its own is the button you wrote: in a form it submits, unless its type says otherwise. A choice goes with its
+ * form: name, required and disabled work as on a <select>, `value` can be set before its tiles are there, and a tile's own
+ * `value` is sent in place of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
  * button stays where it was put. A group that does not fit draws in, and then stands up.
  *
  * Fires hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
@@ -26,6 +27,9 @@ export declare class HyCells extends HyControl {
     private svg;
     private seen?;
     private first;
+    private wanted?;
+    private hint?;
+    private hear?;
     private slept;
     private shift;
     private acting;
@@ -48,6 +52,7 @@ export declare class HyCells extends HyControl {
     get cells(): HTMLButtonElement[];
     get many(): boolean;
     connectedCallback(): void;
+    private reword;
     disconnectedCallback(): void;
     private begin;
     private later;
@@ -55,10 +60,12 @@ export declare class HyCells extends HyControl {
     look(): void;
     /** A menu opens under the start of its button, never off the side of the screen, and above when there is more room there. */
     place(): void;
-    attributeChangedCallback(): void;
+    attributeChangedCallback(k: string, _: string | null, v: string | null): void;
     protected refresh(): void;
     protected focal(): HTMLButtonElement | undefined;
     protected refuse(): void;
+    /** Said to a screen reader, and shown to nobody. */
+    private say;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
     private noticed;
@@ -71,6 +78,8 @@ export declare class HyCells extends HyControl {
     set value(v: string);
     get values(): string[];
     set values(v: string[]);
+    /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
+    private take;
     private deed;
     /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
     private perform;

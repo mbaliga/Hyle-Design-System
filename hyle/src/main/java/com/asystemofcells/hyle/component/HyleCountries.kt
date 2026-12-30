@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.asystemofcells.hyle.R
 import com.asystemofcells.hyle.cells.HyleDropdownField
+import androidx.compose.ui.res.stringResource
 
 /**
  * One country: ISO 3166-1 alpha-2 [code] (Kosovo uses the common "XK"), its English [name] and a round flag
@@ -231,7 +232,7 @@ fun HyleCountryField(
     label: String,
     modifier: Modifier = Modifier,
     mandatory: Boolean = false,
-    placeholder: String = "Select",
+    placeholder: String = stringResource(R.string.hyle_select),
 ) {
     val list = HyleCountries.all
     HyleDropdownField(

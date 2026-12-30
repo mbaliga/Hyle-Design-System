@@ -20,6 +20,8 @@ data class HyleBody(
     /** 3 the whole field, 2 a loop, 1 one transition, 0 still. */
     val moves: Int = HyleSpecies.GLASS.moves,
     val height: Dp = 48.dp,
+    /** Height of a field, a list and a switch row: 40, or what the worn theme's size makes it, as on the web. */
+    val field: Dp = 40.dp,
     /** Null until a theme is worn; then the top of a cell's own light, the third ink, and the accent in words. */
     val pressed: Color? = null,
     val ink3: Color? = null,
@@ -47,7 +49,7 @@ fun HyleVerdict.Grown.wear(dark: Boolean): HyleWorn {
     fun c(k: String) = r.getValue(k)
     // A species with no light ground stays dark, whatever the phone says.
     val night = dark || !theme.species.bothGrounds
-    val body = HyleBody(theme.organism, theme.species.lean, theme.species.moves, maxOf(theme.size, 48).dp, c("pressed"), c("ink-3"), c("accent-ink"), c("accent-top"), c("accent-foot"), c("local-rim"))
+    val body = HyleBody(theme.organism, theme.species.lean, theme.species.moves, maxOf(theme.size, 48).dp, (theme.size * 13 / 12f).dp, c("pressed"), c("ink-3"), c("accent-ink"), c("accent-top"), c("accent-foot"), c("local-rim"))
     if (theme.accent == HyleTheme.HYLE.accent && theme.matter == null && theme.species == HyleSpecies.GLASS) {
         return HyleWorn(if (dark) darkHyleColors() else lightHyleColors(), if (dark) darkHyleRoles() else lightHyleRoles(), body)
     }
