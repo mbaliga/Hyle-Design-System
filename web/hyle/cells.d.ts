@@ -42,13 +42,13 @@ export declare class HyCells extends HyControl {
     private working;
     private jobs;
     private died;
-    private raf;
     private last;
     private ro?;
     private ready;
     private shutMenu?;
     /** The button a menu came out of. */
     private from?;
+    get opened(): boolean;
     /** Too wide for its place, as last measured. */
     over: boolean;
     get cells(): HTMLButtonElement[];
@@ -57,6 +57,8 @@ export declare class HyCells extends HyControl {
     private reword;
     disconnectedCallback(): void;
     private begin;
+    private get size();
+    private fitted;
     private later;
     loosen(how: 'data-tight' | 'data-col' | null): void;
     look(): void;
@@ -78,6 +80,9 @@ export declare class HyCells extends HyControl {
     dress(): void;
     /** Tab stops at the chosen tile, or at the first that can be reached when that one is off. */
     private rove;
+    private mode;
+    /** A chosen tile can be written either way, and `choice` can change. What is kept is the one that is right for it. */
+    private sort;
     private get picked();
     private tally;
     /** The chosen tile's `value`, or its words. For a choice of any, `values` has them all. */
@@ -104,7 +109,8 @@ export declare class HyCells extends HyControl {
     /** A lone cell divides while a promise runs, then closes. Nothing else can be pressed until it does. If the promise fails, the button says so until the next press. */
     work<T>(job: Promise<T>): Promise<T>;
     private kick;
-    private frame;
+    /** One frame of whatever is moving. Returns true while there is more to come. */
+    step(now: number): boolean;
     /** `col`: a column is the same tissue with its two directions swapped. `turn`: right to left, seen in a mirror. */
     private put;
     private marks;

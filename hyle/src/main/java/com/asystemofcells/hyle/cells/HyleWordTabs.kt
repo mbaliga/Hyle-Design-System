@@ -3,6 +3,7 @@ package com.asystemofcells.hyle.cells
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,12 +14,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -49,16 +54,22 @@ fun HyleWordTabs(
     ) {
         labels.forEachIndexed { i, label ->
             val on = i == selected
+            val interaction = remember { MutableInteractionSource() }
+            val focused by interaction.collectIsFocusedAsState()
+            val ring = keyboardFocusRing(focused, c.violet)
             Box(
                 Modifier
                     .semantics { this.selected = on }
                     .heightIn(min = 48.dp)
                     .clickable(
                         role = Role.Tab,
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = interaction,
                         indication = null,
                         onClick = { haptics.tap(); onSelect(i) },
                     )
+                    .drawBehind {
+                        ring?.let { drawRoundRect(it, Offset(4.dp.toPx(), 6.dp.toPx()), Size(size.width - 8.dp.toPx(), size.height - 12.dp.toPx()), CornerRadius(8.dp.toPx()), Stroke(2.dp.toPx())) }
+                    }
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {

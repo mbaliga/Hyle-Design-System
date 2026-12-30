@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
@@ -37,6 +38,8 @@ import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.R
 import androidx.compose.ui.res.stringResource
+import com.asystemofcells.hyle.cells.keyboardFocusRing
+import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleBody
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -77,9 +80,12 @@ fun HyleDiscToggle(
     description: String? = null,
 ) {
     val haptics = rememberHyleHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, LocalHyleColors.current.violet)
     val said = stringResource(if (checked) R.string.hyle_on else R.string.hyle_off)
     DiscFace(
-        on = checked, offTone = offTone, enabled = enabled,
+        on = checked, offTone = offTone, enabled = enabled, ring = ring,
         modifier = modifier
             // Interactive only when a callback is given. A display-only disc inside a row that is
             // itself the switch must not claim the Switch role too, or a screen reader finds two.
@@ -89,7 +95,7 @@ fun HyleDiscToggle(
                         value = checked,
                         enabled = enabled,
                         role = Role.Switch,
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = interaction,
                         indication = null,
                         onValueChange = { haptics.tap(); onCheckedChange.invoke(it) },
                     )
@@ -109,6 +115,7 @@ private fun DiscFace(
     on: Boolean,
     offTone: HyleDiscOff,
     enabled: Boolean,
+    ring: Color?,
     modifier: Modifier,
 ) {
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
@@ -122,6 +129,7 @@ private fun DiscFace(
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
     ) {
         drawDisc(fill, angle)
+        ring?.let { drawCircle(it, 30f * size.minDimension / 64f, style = Stroke(2f * density)) }
         // Off, where off is the bad outcome: a broken ring as well as the colour.
         if (!on && offTone == HyleDiscOff.Negative) {
             val u = size.minDimension / 64f

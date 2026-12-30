@@ -605,6 +605,8 @@ private fun DrawScope.drawCells(
     val dash = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
     val broken = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f)))
     val focus = Stroke(2f)
+    // Round a violet button the ring stands off, because violet on violet cannot be seen.
+    fun halo(path: Path) { drawPath(path, p.ink, style = Stroke(8f)); drawPath(path, p.ground, style = Stroke(4f)) }
     withTransform({
         translate((w / 2 * (1 - f)).toFloat(), (h / 2 * (1 - f)).toFloat())
         scale(f, f, Offset.Zero)
@@ -622,8 +624,9 @@ private fun DrawScope.drawCells(
                     PartKind.HELD -> drawPath(path, if (primary) p.onAccent else p.ink3)
                     PartKind.LOOSE -> drawPath(path, p.signal, alpha = a, style = Stroke(1.5f))
                     PartKind.BODY, PartKind.PART -> {
+                        if (primary && ring[0] && part.kind == PartKind.BODY) halo(path)
                         drawPath(path, if (primary) p.glad(path) else p.body(path))
-                        if (part.kind == PartKind.BODY && ring[0]) drawPath(path, p.accentInk, style = focus)
+                        if (part.kind == PartKind.BODY && ring[0] && !primary) drawPath(path, p.accentInk, style = focus)
                         else if (failed && part.kind == PartKind.BODY) drawPath(path, p.signal, style = broken)
                         else if (primary && part.kind == PartKind.BODY) localRim(path, p, first)
                         else if (!primary) drawPath(path, edge, alpha = 0.55f, style = Stroke(1f))
@@ -636,11 +639,12 @@ private fun DrawScope.drawCells(
         val line = HyleTissue.frame(st.now, h, shape, unit, st.left)
         val outer = line.line.toPath()
         if (lone && split < 0.02) {
+            if (first.enabled && primary && ring[0]) halo(outer)
             if (first.enabled) drawPath(outer, if (primary) p.glad(outer) else p.body(outer))
             // A break in the outline: it needs you.
             val nick = line.length.toFloat().let { PathEffect.dashPathEffect(floatArrayOf(it - 11f, 11f), it * 0.8f) }
             when {
-                ring[0] -> drawPath(outer, p.accentInk, style = focus)
+                ring[0] && !primary -> drawPath(outer, p.accentInk, style = focus)
                 !first.enabled -> drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f, pathEffect = dash))
                 failed -> drawPath(outer, p.signal, style = broken)
                 first.needsYou -> drawPath(outer, edge, alpha = 0.85f, style = Stroke(1f, pathEffect = nick))
@@ -666,7 +670,7 @@ private fun DrawScope.drawCells(
                 primary -> drawPath(path, p.glad(path, at.col))
                 else -> drawPath(path, p.body(path, at.col))
             }
-            if (one && ring.getOrElse(i) { false }) { lit = path; chosen = on(i) }
+            if (one && ring.getOrElse(i) { false }) { lit = path; chosen = on(i) || primary }
         }
         if (lone) for (x in listOf(0.27, 0.73)) {
             val c = Offset((w * x).toFloat(), (h / 2).toFloat())

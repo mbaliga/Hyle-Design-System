@@ -60,7 +60,7 @@ export class HyCapsule extends Base {
     const was = Object.getOwnPropertyDescriptor(i, 'value') ?? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
     Object.defineProperty(i, 'value', { configurable: true, enumerable: was.enumerable, get() { return was.get!.call(i); }, set: (v) => { was.set!.call(i, v); if (this.input === i) this.settle(); } });
   }
-  private watched?: HTMLInputElement;
+  private watched?: HTMLInputElement; private heeded?: HTMLInputElement;
   private mine = '';
   private fitted = '';
   private input: HTMLInputElement | null = null;
@@ -101,6 +101,7 @@ export class HyCapsule extends Base {
     const i = this.querySelector('input');
     if (i !== this.input) { this.input = i; this.judged = false; if (i && this.late !== null) { i.value = this.late; this.late = null; } }
     if (i) this.watch(i);
+    if (i && this.heeded !== i) { this.heeded = i; const set = i.setCustomValidity; i.setCustomValidity = (m) => { set.call(i, m); if (this.input === i) this.settle(); }; } // the browser says nothing when one message takes the place of another
     if (i) this.seen!.observe(i, { attributes: true, attributeFilter: ['disabled', 'required', 'type', 'pattern', 'value', 'min', 'max', 'minlength', 'maxlength'] });
     this.settle();
   }
@@ -110,7 +111,7 @@ export class HyCapsule extends Base {
   /** What the field has to say now: the page's own message first, then `check`, then the browser's rules. */
   private fault(i: HTMLInputElement): string | null {
     const v = i.value, theirs = i.validity.customError && i.validationMessage !== this.mine;
-    if (!theirs) { const own = (v && this.rule?.(v)) || ''; if (own !== this.mine) { this.mine = own; i.setCustomValidity(own); } }
+    if (!theirs) { const own = (v && this.rule?.(v)) || ''; if (own !== this.mine) { this.mine = own; HTMLInputElement.prototype.setCustomValidity.call(i, own); } }
     if (i.validity.customError) return i.validationMessage;
     if (i.validity.valid || i.disabled) return null;
     if (!v && !i.validity.badInput && i.validity.valueMissing) return this.judged ? this.getAttribute('needed') ?? words.needed : null;
@@ -364,7 +365,10 @@ export class HySwitch extends HyControl {
   private whole() { for (const p of this.own!) if (p.parentNode !== this) this.append(p); }
   attributeChangedCallback() { this.refresh(); }
   protected focal() { return this; }
-  protected refuse() { const hint = this.own![1]; show(this, 'alert', 'signal'); hint.textContent = this.lack; fit(this, hint); this.setAttribute('aria-invalid', 'true'); describe(this, hint.id, true); }
+  protected refuse() { const hint = this.own![1]; show(this, 'alert', 'signal'); hint.textContent = this.lack; fit(this, hint);
+    // Beside the words only if they keep their lines.
+    if (!this.hasAttribute('data-below')) { const h = this.offsetHeight; this.setAttribute('data-below', ''); if (this.offsetHeight < h) this.style.setProperty('--said', `${hint.offsetHeight}px`); else this.removeAttribute('data-below'); }
+    this.setAttribute('aria-invalid', 'true'); describe(this, hint.id, true); }
   /** The page's own words in it. */
   private get says() { return Array.from(this.childNodes).filter((n) => !this.own!.includes(n as HTMLElement)).map((n) => n.textContent).join('').trim(); }
   formResetCallback() { this.on = this.first; }
@@ -388,7 +392,7 @@ export class HySwitch extends HyControl {
     this.removeAttribute('aria-invalid'); this.removeAttribute('data-below'); describe(this, this.own[1].id, false);
   }
   /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
-  private reach() { if (!this.on) return; const w = this.offsetWidth, h = this.offsetHeight; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, h / 2)) * 100 || 20)); }
+  private reach() { if (!this.on) return; const w = this.offsetWidth, h = this.own![0].getBoundingClientRect().height; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, this.offsetHeight - h / 2)) * 100 || 20)); }
 }
 
 /** One large question. Resolves true only on the filled answer. */

@@ -81,7 +81,7 @@ own `input` and `change`.
 | Element | Attributes | Properties and methods | Events |
 | --- | --- | --- | --- |
 | `hy-cells` | `choice="one\|any"`, `name`, `value`, `required`, `disabled`, `label`, `hint`, `shape="square\|capsule"`, `size="large"`, `fill`, `mute`, `organism` | `value`, `values`, `checkValidity()`, `work(promise)` | `hy-change` `{ value, label, on }` · `hy-pick` `{ value, label }` from a menu |
-| a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"`, `value`, `aria-checked="true"`, `disabled` | | `click` |
+| a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"`, `value`, `aria-checked="true"` if it starts chosen (or `aria-pressed` in a choice of `any`), `disabled` | | `click` |
 | `hy-capsule` | `hint`, `needed`; everything else goes on your `<input>` | `value`, `check`, `report()`, `settle()` | your input's own |
 | `hy-select` | `options="A,B"` or `<option>`s, `name`, `value`, `required`, `disabled`, `label`, `placeholder`, `hint` | `value`, `checkValidity()`, `report()` | `hy-change` `{ value, label }` |
 | `hy-switch` | `on`, `loss`, `name`, `value`, `required`, `disabled`, `label`, `hint` | `on`, `checked`, `checkValidity()` | `hy-change` `{ on, value, label }` |

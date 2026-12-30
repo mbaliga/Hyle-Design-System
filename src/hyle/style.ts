@@ -83,7 +83,8 @@ hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: v
 hy-cells > svg path.local:where(.body.primary, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
 hy-cells > svg path.tile.dormant, hy-cells > svg path.tile.dormant.on { fill: none; }
 hy-cells > svg path.join { fill: var(--hy-control); stroke: none; }
-hy-cells > svg path.body.focus, hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile.on ~ path.ring { stroke: var(--hy-ink); }
+hy-cells > svg path.gap { fill: none; stroke: var(--hy-ground); stroke-opacity: 1; stroke-width: 4; } hy-cells > svg path.gap.out { stroke: var(--hy-ink); stroke-width: 8; }
+hy-cells > svg path.body.focus:not(.primary), hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile:is(.on, .primary) ~ path.ring { stroke: var(--hy-ink); }
 hy-cells { --cell: var(--hy-size, 48px); } hy-cells[size="large"] { --cell: calc(var(--hy-size, 48px) * 4 / 3); }
 hy-cells > button { position: relative; display: block; flex: 0 1 auto; height: var(--cell); line-height: var(--cell); min-width: 52px; max-width: 100%; margin: 0; padding: 0 calc(var(--cell) * .42); overflow: hidden; text-overflow: ellipsis; text-align: center; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
 hy-cells > button > hy-light { margin-inline-end: 9px; } hy-cells[data-loose] > button { flex: 0 0 auto; }
@@ -107,7 +108,7 @@ hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; 
 
 /* Capsule: one silhouette for fields, choices and switches. All sizes hang off --h. */
 :is(.hy-cap, hy-capsule, hy-switch) { --h: calc(var(--hy-size, 48px) * 13 / 12); --reach: 55; --from: calc(var(--h) / 2); position: relative; display: block; height: var(--h); border-radius: 999px; background: var(--hy-pane); color: var(--hy-ink); isolation: isolate; --hy-t: 0; --c: transparent; transition: --hy-t var(--duration-wash, 640ms) cubic-bezier(.22,.7,.2,1); font-size: calc(var(--h) * .35); }
-:is(.hy-cap, hy-capsule, hy-switch)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; background: radial-gradient(circle farthest-corner at var(--from) 50%, var(--c) 0, transparent calc(var(--hy-t) * var(--reach) * 1%)); transition: opacity 360ms; }
+:is(.hy-cap, hy-capsule, hy-switch)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; opacity: 0; background: radial-gradient(circle farthest-corner at var(--from) calc(var(--h) / 2), var(--c) 0, transparent calc(var(--hy-t) * var(--reach) * 1%)); transition: opacity 360ms; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-wash] { --hy-t: 1; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-wash]::before { opacity: 1; transition: opacity 50ms linear; }
 :is(.hy-cap, hy-capsule, hy-switch) .badge { position: absolute; inset-inline-start: 0; top: 0; width: var(--h); height: var(--h); pointer-events: none; z-index: 2; overflow: visible; }
@@ -145,7 +146,7 @@ hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[dat
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
-hy-switch { line-height: var(--h); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow-x: clip; white-space: nowrap; text-overflow: ellipsis; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
+:is(hy-switch, .hy-switch) { height: auto; min-height: var(--h); min-width: 0; border-radius: calc(var(--h) / 2); line-height: 1.25; padding-block: calc((var(--h) - 1.25em) / 2); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow-x: clip; overflow-wrap: anywhere; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
 hy-switch[data-glyph="alert"] { padding-inline-end: 50%; } hy-switch > .hint.hint { white-space: normal; } hy-switch:not([data-below]) > .hint.hint { inset-inline-end: calc(var(--h) * 1.05); max-width: calc(50% - var(--h) * 1.05); } hy-switch[data-below][data-below] { padding-inline-end: calc(var(--h) * 1.05); }
 /* Off, where off is the bad outcome: a broken ring as well as the colour. */
 hy-switch[loss][aria-checked="false"]:not([aria-disabled="true"]) > .hy-disc { outline: 2px dashed var(--hy-signal); outline-offset: 1px; }

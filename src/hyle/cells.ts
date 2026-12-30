@@ -9,6 +9,8 @@ const NAMED = ['disabled', 'aria-disabled', 'aria-checked', 'aria-pressed', 'dat
 const keep = (e: Element, k: string, v: string) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
 const named = (b: HTMLButtonElement) => b.textContent!.trim().replace(/\s+/g, ' ');
 const worth = (b: HTMLButtonElement) => b.getAttribute('value') ?? named(b);
+/** Round a violet button the ring stands off, because violet on violet cannot be seen. */
+const halo = (d: string) => `<path class="gap out" d="${d}"/><path class="gap" d="${d}"/>`;
 let uid = 0;
 
 // Many can arrive at once. They are measured together and then drawn together, so the page is laid out a few times, not once each.
@@ -17,7 +19,7 @@ function flush() {
   const all = Array.from(queue).filter((c) => c.isConnected);
   queue.clear();
   for (const how of [null, 'data-tight', 'data-col'] as const) {
-    const now = all.filter((c) => (how ? c.over : c.many));
+    const now = all.filter((c) => !c.opened && (how ? c.over : c.many)); // an open menu would be measured as part of its group
     now.forEach((c) => c.loosen(how));
     now.forEach((c) => c.look());
   }
@@ -25,6 +27,20 @@ function flush() {
   const ink = all.map((c) => c.plan());
   ink.forEach((f) => f?.());
 }
+
+// Those that move share one frame, for the same reason.
+const moving = new Set<HyCells>();
+let beat = 0;
+function run(now: number) {
+  beat = 0;
+  const all = Array.from(moving); moving.clear();
+  all.forEach((c) => { if (c.step(now)) moving.add(c); });
+  all.map((c) => c.plan()).forEach((ink) => ink?.());
+  if (moving.size && !beat) beat = requestAnimationFrame(run);
+}
+let listening = false;
+/** Words change width when their typeface arrives. */
+function faces() { if (listening) return; listening = true; document.fonts?.addEventListener('loadingdone', () => document.dispatchEvent(new CustomEvent('hy-worn'))); }
 
 /**
  * <hy-cells>: buttons as one tissue. Put real <button>s inside.
@@ -69,13 +85,13 @@ export class HyCells extends HyControl {
   private working = false;
   private jobs = 0;
   private died = false;
-  private raf = 0;
   private last = 0;
   private ro?: ResizeObserver;
   private ready = false;
   private shutMenu?: () => void;
   /** The button a menu came out of. */
   private from?: HTMLButtonElement;
+  get opened(): boolean { return !!this.shutMenu; }
   /** Too wide for its place, as last measured. */
   over = false;
 
@@ -95,7 +111,7 @@ export class HyCells extends HyControl {
     this.kick(); // it may have been taken away in the middle of something
   }
   private reword = () => this.refresh();
-  disconnectedCallback() { this.shutMenu?.(); this.ro?.disconnect(); document.removeEventListener('hy-worn', this.later); document.removeEventListener('hy-words', this.reword); cancelAnimationFrame(this.raf); this.raf = 0; }
+  disconnectedCallback() { this.shutMenu?.(); this.ro?.disconnect(); document.removeEventListener('hy-worn', this.later); document.removeEventListener('hy-words', this.reword); moving.delete(this); }
 
   private begin() {
     this.ready = true;
@@ -118,9 +134,12 @@ export class HyCells extends HyControl {
     this.addEventListener('focusout', () => this.draw());
     this.addEventListener('click', (e) => { const i = at(e); if (i >= 0) this.act(i); });
     this.addEventListener('keydown', (e) => this.key(e));
-    this.ro = new ResizeObserver(this.later);
-    document.fonts?.ready.then(this.later);
+    // Its own fitting is not news, and fitting inside the browser's measuring would make it measure again.
+    this.ro = new ResizeObserver(() => { if (this.size !== this.fitted) requestAnimationFrame(this.later); });
+    faces();
   }
+  private get size() { return `${this.offsetWidth} ${this.offsetHeight} ${this.parentElement?.clientWidth}`; }
+  private fitted = '';
   private later = () => { if (!this.ready) return; if (!queue.size) queueMicrotask(flush); queue.add(this); };
 
   // Fitting. On a narrow screen a row draws in; if that is not enough, it stands up. Called for all of them, step by step.
@@ -167,13 +186,16 @@ export class HyCells extends HyControl {
     if (this.parentElement) this.speak(this.parentElement);
   }
   /** Said to a screen reader, and shown to nobody. */
-  private say(t: string) {
+  private say(t: string, of: string) {
+    const said = `${of}. ${t}`;
+    // A region that arrives with its words in it may not be read. It arrives empty, and the words come after.
+    if (!this.hear) setTimeout(() => { if (this.hear && !this.hear.textContent) this.hear.textContent = said; }, 60);
+    else this.hear.textContent = said;
     if (!this.hear) { this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); }
     if (this.hear.parentNode !== this) this.append(this.hear);
-    this.hear.textContent = `${named(this.cells[0])}. ${t}`;
   }
   private forgive() { if (!this.hasAttribute('data-needed')) return; this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); describe(this, this.hint!.id, false); this.hint!.textContent = ''; }
-  formResetCallback() { this.values = this.first; this.forgive(); }
+  formResetCallback() { const v = this.getAttribute('value'); if (v !== null) this.value = v; else this.values = this.first; this.forgive(); }
   formStateRestoreCallback(was: string | FormData) { this.values = typeof was === 'string' ? [was] : was.getAll(this.name).map(String); }
 
   private noticed(all: MutationRecord[]) {
@@ -188,6 +210,7 @@ export class HyCells extends HyControl {
   /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
   dress() {
     const one = this.getAttribute('choice') === 'one', any = this.getAttribute('choice') === 'any', cells = this.cells;
+    this.sort(one, any);
     this.take();
     if (!this.classList.contains('hy-menu')) { if (one) keep(this, 'role', 'radiogroup'); else if (cells.length > 1) keep(this, 'role', 'group'); }
     const label = this.getAttribute('label') ?? (this.hasAttribute('choice') ? this.said() : '');
@@ -219,7 +242,20 @@ export class HyCells extends HyControl {
     for (const b of all) { const t = b === at ? 0 : -1; if (b.tabIndex !== t) b.tabIndex = t; }
   }
 
-  private get picked() { return this.cells.filter((b) => b.getAttribute('aria-checked') === 'true' || b.getAttribute('aria-pressed') === 'true'); }
+  private mode: string | null = null;
+  /** A chosen tile can be written either way, and `choice` can change. What is kept is the one that is right for it. */
+  private sort(one: boolean, any: boolean) {
+    const now = this.getAttribute('choice'), was = this.mode; this.mode = now;
+    for (const b of this.cells) {
+      if (any && b.hasAttribute('aria-checked')) { keep(b, 'aria-pressed', String(b.getAttribute('aria-checked') === 'true')); b.removeAttribute('aria-checked'); }
+      if (one && b.hasAttribute('aria-pressed')) { if (!b.hasAttribute('aria-checked')) b.setAttribute('aria-checked', b.getAttribute('aria-pressed')!); b.removeAttribute('aria-pressed'); }
+      if (!one && b.getAttribute('role') === 'radio') { b.removeAttribute('role'); b.removeAttribute('tabindex'); }
+      if (was !== now && was && !one && !any) { b.removeAttribute('aria-checked'); b.removeAttribute('aria-pressed'); }
+    }
+    if (was !== now && was && !one && !any) { for (const k of ['aria-required', 'aria-invalid']) this.removeAttribute(k); if (this.cells.length < 2) this.removeAttribute('role'); this.carry(null, false); }
+  }
+
+  private get picked() { const k = this.getAttribute('choice') === 'any' ? 'aria-pressed' : 'aria-checked'; return this.cells.filter((b) => b.getAttribute(k) === 'true'); }
   private tally() {
     if (!this.hasAttribute('choice')) return;
     const on = this.picked.filter((b) => !this.asleep(b)), missing = this.required && !on.length;
@@ -278,6 +314,8 @@ export class HyCells extends HyControl {
 
   private get rtl() { return getComputedStyle(this).direction === 'rtl'; }
   private key(e: KeyboardEvent) {
+    const opens = (e.target as HTMLElement).closest('button');
+    if (opens?.dataset.form === 'more' && !this.shutMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && !this.asleep(opens)) { e.preventDefault(); this.act(this.cells.indexOf(opens)); if (e.key === 'ArrowUp') (document.activeElement?.parentElement as HyCells | null)?.cells?.at(-1)?.focus(); return; }
     if (this.getAttribute('choice') !== 'one') return;
     const cells = this.cells, n = cells.length, at = cells.indexOf(e.target as HTMLButtonElement);
     if (at < 0 || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -315,7 +353,7 @@ export class HyCells extends HyControl {
     const out = (e: Event) => { if (!e.composedPath().includes(this)) this.shutMenu?.(); };
     const left = (e: FocusEvent) => { if (e.relatedTarget && !this.contains(e.relatedTarget as Node)) this.shutMenu?.(); };
     this.addEventListener('focusout', left);
-    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); };
+    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); this.later(); };
     addEventListener('pointerdown', out, true);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target as Element).closest('button'); if (c && !this.asleep(b)) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
     m.addEventListener('keydown', (e) => {
@@ -323,6 +361,7 @@ export class HyCells extends HyControl {
       const to = { ArrowRight: at + ahead, ArrowDown: at + 1, ArrowLeft: at - ahead, ArrowUp: at - 1, Home: 0, End: n - 1 }[e.key];
       if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); // still the press that opened it
       else if (e.key === 'Escape') { e.preventDefault(); this.shutMenu?.(); b.focus(); } else if (e.key === 'Tab') { b.focus(); this.shutMenu?.(); } else if (to !== undefined) { e.preventDefault(); all[(to + n) % n].focus(); }
+      else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { const k = e.key.toLowerCase(); for (let i = 1; i <= n; i++) { const c = all[(at + i) % n]; if (named(c).toLowerCase().startsWith(k)) { c.focus(); break; } } }
       e.stopPropagation();
     });
     this.draw();
@@ -340,20 +379,22 @@ export class HyCells extends HyControl {
   /** A lone cell divides while a promise runs, then closes. Nothing else can be pressed until it does. If the promise fails, the button says so until the next press. */
   async work<T>(job: Promise<T>): Promise<T> {
     const b = this.cells[0];
+    if (!b) return job;
+    const name = named(b);
     this.jobs++; this.working = true;
     if (this.died) { this.died = false; this.refresh(); }
     this.perform(b);
     b.setAttribute('aria-busy', 'true');
-    this.say(words.working);
+    this.say(words.working, name);
     voice(b.dataset.where === 'cloud' ? 'leaves-device' : 'work-begins');
     this.kick();
-    try { const r = await job; voice('done'); this.say(words.done); return r; } catch (x) { voice('failed'); this.say(words.dead); this.died = true; throw x; } finally { this.working = --this.jobs > 0; if (!this.working) b.removeAttribute('aria-busy'); this.refresh(); this.kick(); }
+    try { const r = await job; voice('done'); this.say(words.done, name); return r; } catch (x) { voice('failed'); this.say(words.dead, name); this.died = true; throw x; } finally { this.working = --this.jobs > 0; if (!this.working) b.removeAttribute('aria-busy'); this.refresh(); this.kick(); }
   }
 
-  private kick() { if (!this.raf && this.isConnected) { this.last = performance.now(); this.raf = requestAnimationFrame((t) => this.frame(t)); } }
+  private kick() { if (!this.isConnected || moving.has(this)) return; this.last = performance.now(); moving.add(this); if (!beat) beat = requestAnimationFrame(run); }
 
-  private frame(now: number) {
-    this.raf = 0;
+  /** One frame of whatever is moving. Returns true while there is more to come. */
+  step(now: number): boolean {
     const dt = Math.min(0.05, Math.max(0, now - this.last) / 1000), a = still() ? 1 : 1 - Math.exp(-dt / 0.035), cells = this.cells;
     this.last = now;
     let moving = false;
@@ -369,8 +410,7 @@ export class HyCells extends HyControl {
     if (dv) cells[0]?.setAttribute('data-split', ''); else if (this.dividing < 0.3) cells[0]?.removeAttribute('data-split');
     this.dividing += (dv - this.dividing) * a; if (Math.abs(dv - this.dividing) > 0.01) moving = true; else { this.dividing = dv; if (!dv && !this.working) cells[0]?.removeAttribute('data-split'); }
     if (this.grown < 1) { this.grown = Math.min(1, (now - this.grownAt) / 280); moving = true; if (this.grown > 0.72) cells.forEach((c) => c.classList.remove('unborn')); }
-    this.draw();
-    if (moving) this.raf = requestAnimationFrame((t) => this.frame(t));
+    return moving;
   }
 
   /** `col`: a column is the same tissue with its two directions swapped. `turn`: right to left, seen in a mirror. */
@@ -390,13 +430,15 @@ export class HyCells extends HyControl {
 
   /** Measures now, and hands back the drawing to be done once everything else has been measured. */
   plan(): (() => void) | undefined {
+    this.fitted = this.size;
     const W = this.offsetWidth, H = this.offsetHeight, cells = this.cells;
     if (!this.ready || W < 2 || !cells.length) return undefined;
     const worn = getComputedStyle(this), col = this.hasAttribute('data-col'), turn = !col && worn.direction === 'rtl', w = col ? H : W, h = col ? W : H, lone = cells.length === 1, first = cells[0];
     const deed = lone && this.dividing < 0.02 && this.grown >= 1 ? this.deed(first) : undefined;
     if (deed) {
       const parts = act(deed, W, H, this.acting, (first.dataset.menu ?? ',,').split(',').length), marks = this.marks(first);
-      return () => this.put(parts.map((x) => `<path class="${x.kind} ${marks}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H, false, turn);
+      const glow = /primary/.test(marks) && /focus/.test(marks) ? halo(parts.find((x) => x.kind === 'body')?.d ?? '') : '';
+      return () => this.put(glow + parts.map((x) => `<path class="${x.kind} ${marks}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H, false, turn);
     }
     const lean = parseFloat(worn.getPropertyValue('--hy-lean')), tribe = worn.getPropertyValue('--hy-organism').trim();
     const unit = Math.min(h, first.offsetHeight || 48), said = this.getAttribute('shape') as Shape | null, shape: Shape = said ?? (this.hasAttribute('choice') ? 'capsule' : 'square');
@@ -404,7 +446,7 @@ export class HyCells extends HyControl {
     const { now, left } = stand(w, h, this.grown, this.anchor), line = frame(now, h, shape, unit, left);
     if (lone && this.dividing < 0.02) {
       const nick = first.dataset.form === 'open' && !this.asleep(first) ? ` stroke-dasharray="${(line.length - 11).toFixed(1)} 11" stroke-dashoffset="${(-line.length * 0.2).toFixed(1)}"` : '', marks = this.marks(first);
-      return () => this.put(`<path class="body ${marks}" d="${line.d}"${nick}/>`, W, H, false, turn);
+      return () => this.put(`${/primary/.test(marks) && /focus/.test(marks) ? halo(line.d) : ''}<path class="body ${marks}" d="${line.d}"${nick}/>`, W, H, false, turn);
     }
     const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, shape, unit, organism: this.getAttribute('organism') ?? (tribe || undefined), variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : Number.isNaN(lean) ? undefined : lean, shift: this.shift, grown: this.grown, anchor: this.anchor, dividing: this.dividing });
     let out = `<path class="frame" d="${line.d}"/>`, over = '';

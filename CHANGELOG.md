@@ -56,6 +56,8 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   arrive selected, and `<optgroup>`.
 - Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
   chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- A long switch label wraps. The focus ring stands off a violet button, so it can be seen. A part of a page that wears a theme
+  keeps its own light or dark. Menus open with the arrow keys and find an entry by its first letter.
 - Android: `HyleCellButton(failed = true)`. TalkBack hears that work goes on, that it is done and that it did not work.
 - `data-theme` on a part of a page gives that part its own light. `words` can change at any time.
 - Android: a list can be `enabled = false` and carry an `error`, the words the fields, lists, switches, cell controls and theme switch say are string resources, and a theme's

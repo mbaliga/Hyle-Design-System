@@ -122,9 +122,9 @@ export class HyMitosis extends Base {
   private wipe() { const m = Math.ceil(this.W / 2); this.g.clearRect(0, 0, m, this.H); this.g.clearRect(m, 0, this.W, this.H); }
   stage() { this.wanted = Math.min(this.order.length, this.wanted + 1); this.kick(); }
   land(id: string) { const s = this.st[id]; if (s && s.s !== 'done' && s.s !== 'resolving') { this.unask(id); s.s = 'resolving'; s.t = performance.now(); if (this.divided) while (this.divided < this.order.length) this.divide(performance.now(), true); this.kick(); } }
-  stall(id: string) { this.end(id, 'stalled'); if (!this.quiet) voice('needs-you'); }
-  fail(id: string) { this.end(id, 'dying'); if (!this.quiet) voice('failed'); }
-  private end(id: string, s: State) { while (this.divided < this.order.length) this.divide(performance.now(), true); this.st[id] = { s, t: performance.now() }; this.offer(id); this.tell(); this.kick(); }
+  stall(id: string) { this.end(id, 'stalled'); if (this.st[id] && !this.quiet) voice('needs-you'); }
+  fail(id: string) { this.end(id, 'dying'); if (this.st[id] && !this.quiet) voice('failed'); }
+  private end(id: string, s: State) { if (!this.st[id]) return; while (this.divided < this.order.length) this.divide(performance.now(), true); this.st[id] = { s, t: performance.now() }; this.offer(id); this.tell(); this.kick(); }
   private regrow(id: string) { const now = performance.now(); this.st[id] = { s: 'pending', t: 0, born: this.st[id].s === 'dead' ? now : undefined }; this.unask(id); this.tell(); this.say(words.loading); if (!this.quiet) voice('work-begins'); this.kick(); }
 
   private cell(node: Node, t0: number, from?: [number, number], dur = 260): Cell { const [x, y] = from ?? [node.cx, node.cy]; return { node, x, y, fx: x, fy: y, t0, dur }; }

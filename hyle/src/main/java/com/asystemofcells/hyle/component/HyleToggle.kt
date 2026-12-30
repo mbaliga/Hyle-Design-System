@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asystemofcells.hyle.cells.keyboardRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.tokens.HyleTokens
@@ -107,7 +108,7 @@ fun HyleToggle(
     if (words == null) {
         ToggleTrack(
             checked, enabled,
-            modifier.then(
+            modifier.keyboardRing(interaction, 24.dp).then(
                 if (onCheckedChange != null) {
                     Modifier.toggleable(
                         value = checked, enabled = enabled, role = Role.Switch, indication = null,
@@ -123,6 +124,7 @@ fun HyleToggle(
     Row(
         modifier
             .heightIn(min = 48.dp)
+            .keyboardRing(interaction)
             .then(
                 if (onCheckedChange != null) {
                     Modifier.toggleable(

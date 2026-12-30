@@ -17,6 +17,7 @@ export declare class HyCapsule extends Base {
     /** With a `check`, a value written by the page has to be judged before the form is. The browser says nothing of it, so it is listened for. */
     private watch;
     private watched?;
+    private heeded?;
     private mine;
     private fitted;
     private input;

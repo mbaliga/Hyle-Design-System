@@ -221,11 +221,12 @@ export class HyMitosis extends Base {
                 this.divide(performance.now(), true);
         this.kick();
     } }
-    stall(id) { this.end(id, 'stalled'); if (!this.quiet)
+    stall(id) { this.end(id, 'stalled'); if (this.st[id] && !this.quiet)
         voice('needs-you'); }
-    fail(id) { this.end(id, 'dying'); if (!this.quiet)
+    fail(id) { this.end(id, 'dying'); if (this.st[id] && !this.quiet)
         voice('failed'); }
-    end(id, s) { while (this.divided < this.order.length)
+    end(id, s) { if (!this.st[id])
+        return; while (this.divided < this.order.length)
         this.divide(performance.now(), true); this.st[id] = { s, t: performance.now() }; this.offer(id); this.tell(); this.kick(); }
     regrow(id) { const now = performance.now(); this.st[id] = { s: 'pending', t: 0, born: this.st[id].s === 'dead' ? now : undefined }; this.unask(id); this.tell(); this.say(words.loading); if (!this.quiet)
         voice('work-begins'); this.kick(); }

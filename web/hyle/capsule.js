@@ -75,6 +75,7 @@ export class HyCapsule extends Base {
                 this.settle(); } });
     }
     watched;
+    heeded;
     mine = '';
     fitted = '';
     input = null;
@@ -135,6 +136,12 @@ export class HyCapsule extends Base {
         }
         if (i)
             this.watch(i);
+        if (i && this.heeded !== i) {
+            this.heeded = i;
+            const set = i.setCustomValidity;
+            i.setCustomValidity = (m) => { set.call(i, m); if (this.input === i)
+                this.settle(); };
+        } // the browser says nothing when one message takes the place of another
         if (i)
             this.seen.observe(i, { attributes: true, attributeFilter: ['disabled', 'required', 'type', 'pattern', 'value', 'min', 'max', 'minlength', 'maxlength'] });
         this.settle();
@@ -152,7 +159,7 @@ export class HyCapsule extends Base {
             const own = (v && this.rule?.(v)) || '';
             if (own !== this.mine) {
                 this.mine = own;
-                i.setCustomValidity(own);
+                HTMLInputElement.prototype.setCustomValidity.call(i, own);
             }
         }
         if (i.validity.customError)
@@ -633,7 +640,23 @@ export class HySwitch extends HyControl {
             this.append(p); }
     attributeChangedCallback() { this.refresh(); }
     focal() { return this; }
-    refuse() { const hint = this.own[1]; show(this, 'alert', 'signal'); hint.textContent = this.lack; fit(this, hint); this.setAttribute('aria-invalid', 'true'); describe(this, hint.id, true); }
+    refuse() {
+        const hint = this.own[1];
+        show(this, 'alert', 'signal');
+        hint.textContent = this.lack;
+        fit(this, hint);
+        // Beside the words only if they keep their lines.
+        if (!this.hasAttribute('data-below')) {
+            const h = this.offsetHeight;
+            this.setAttribute('data-below', '');
+            if (this.offsetHeight < h)
+                this.style.setProperty('--said', `${hint.offsetHeight}px`);
+            else
+                this.removeAttribute('data-below');
+        }
+        this.setAttribute('aria-invalid', 'true');
+        describe(this, hint.id, true);
+    }
     /** The page's own words in it. */
     get says() { return Array.from(this.childNodes).filter((n) => !this.own.includes(n)).map((n) => n.textContent).join('').trim(); }
     formResetCallback() { this.on = this.first; }
@@ -668,7 +691,7 @@ export class HySwitch extends HyControl {
     }
     /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
     reach() { if (!this.on)
-        return; const w = this.offsetWidth, h = this.offsetHeight; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, h / 2)) * 100 || 20)); }
+        return; const w = this.offsetWidth, h = this.own[0].getBoundingClientRect().height; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, this.offsetHeight - h / 2)) * 100 || 20)); }
 }
 /** One large question. Resolves true only on the filled answer. */
 export function confirmSheet(question, yes = words.yes, no = words.no) {

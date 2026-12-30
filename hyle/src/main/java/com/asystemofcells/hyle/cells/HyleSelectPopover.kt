@@ -40,7 +40,11 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -111,6 +115,18 @@ import androidx.compose.ui.semantics.error as semanticsError
 internal fun keyboardFocusRing(focused: Boolean, color: Color): Color? {
     val mode = LocalInputModeManager.current
     return if (focused && mode.inputMode == InputMode.Keyboard) color else null
+}
+
+/** That ring round anything pressable, just inside its edge. */
+@Composable
+internal fun Modifier.keyboardRing(source: androidx.compose.foundation.interaction.InteractionSource, radius: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
+    val focused by source.collectIsFocusedAsState()
+    val ring = keyboardFocusRing(focused, LocalHyleColors.current.violet) ?: return this
+    return drawWithContent {
+        drawContent()
+        val w = 2.dp.toPx()
+        drawRoundRect(ring, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(radius.toPx()), Stroke(w))
+    }
 }
 
 // Popover geometry, in pill heights (from the owner's popover states).
@@ -365,8 +381,8 @@ private fun PopoverBody(
                 when (e.key) {
                     Key.DirectionDown -> { onGlide(clampIdx(targetIdx + 1)); true }
                     Key.DirectionUp -> { onGlide(clampIdx(targetIdx - 1)); true }
-                    Key.MoveHome -> { if (!looped) onGlide(0); true }
-                    Key.MoveEnd -> { if (!looped) onGlide(n - 1); true }
+                    Key.MoveHome -> { onGlide(if (looped) targetIdx - targetIdx.mod(n) else 0); true }
+                    Key.MoveEnd -> { onGlide(if (looped) targetIdx - targetIdx.mod(n) + n - 1 else n - 1); true }
                     Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar, Key.Tab -> { onCommit(targetIdx); true }
                     Key.Escape -> { onCancel(); true }
                     else -> false

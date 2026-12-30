@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.asystemofcells.hyle.cells.keyboardRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 
@@ -238,6 +239,7 @@ private fun HyleTreeRowView(
         Modifier
             .fillMaxWidth()
             .height(rowHeight)
+            .keyboardRing(bodyInteraction)
             .semantics(mergeDescendants = true) {
                 contentDescription = hyleTreeSpokenLabel(row)
                 if (row.hasChildren) stateDescription = if (row.expanded) "expanded" else "collapsed"
@@ -267,11 +269,12 @@ private fun HyleTreeRowView(
             // clickability rule — every interactive affordance also has an ordinary tappable
             // path, and here the chevron and the body are two DIFFERENT ordinary taps rather
             // than one gesture standing in for both).
+            val chevronInteraction = remember { MutableInteractionSource() }
             Box(
-                Modifier.width(CHEVRON_SLOT).height(rowHeight).then(
+                Modifier.keyboardRing(chevronInteraction).width(CHEVRON_SLOT).height(rowHeight).then(
                     if (chevronTarget) {
                         Modifier.clickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = chevronInteraction,
                             indication = null,
                         ) { haptics.tap(); onToggleExpand() }
                     } else {
