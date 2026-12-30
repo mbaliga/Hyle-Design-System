@@ -167,7 +167,7 @@ const small = `<!doctype html><meta name="viewport" content="width=device-width"
 <div style="position:absolute;right:10px;top:330px"><hy-cells id="m"><button data-form="more" data-menu="Move to another place,Remove">More</button></hy-cells></div>
 <script>${bundle()}</script><script type="module">${check}
 await wait(100); test('at 320 a choice that does not fit stands up', $('#w').hasAttribute('data-col') && document.documentElement.scrollWidth <= innerWidth);
-$('#m button').click(); await wait(400); const r = $('.hy-menu').getBoundingClientRect(); test(\`at 320 a menu stays on the screen, above its button when there is no room below (\${Math.round(r.left)} to \${Math.round(r.right)}, \${Math.round(r.top)} to \${Math.round(r.bottom)})\`, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && $('.hy-menu').hasAttribute('data-up'));
+for (const face of ['sans-serif', 'serif', 'monospace']) { $('#m').style.setProperty('--hy-face', face); await wait(60); $('#m button').click(); await wait(400); const r = $('.hy-menu').getBoundingClientRect(); test(\`at 320 a menu in \${face} stays on the screen, above its button when there is no room below (\${Math.round(r.left)} to \${Math.round(r.right)}, \${Math.round(r.top)} to \${Math.round(r.bottom)})\`, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && $('.hy-menu').hasAttribute('data-up')); $('#m > button').click(); }
 ${said}</script>`;
 out.push(...await visit(`<!doctype html><body><iframe id="f" width="320" height="400"></iframe><script>document.getElementById('f').srcdoc = ${JSON.stringify(small).replace(/<\//g, '<\\/')};</script>`));
 

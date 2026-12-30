@@ -19,7 +19,7 @@ function flush() {
     now.forEach((c) => c.loosen(how));
     now.forEach((c) => c.look());
   }
-  all.forEach((c) => c.removeAttribute('data-loose'));
+  all.forEach((c) => { c.removeAttribute('data-loose'); c.place(); });
   const ink = all.map((c) => c.plan());
   ink.forEach((f) => f?.());
 }
@@ -111,6 +111,8 @@ export class HyCells extends HyControl {
 
   // Fitting. On a narrow screen a row draws in; if that is not enough, it stands up. Called for all of them, step by step.
   loosen(how: 'data-tight' | 'data-col' | null) {
+    // A menu is measured out of the way, so that it cannot bring up a scroll bar and shift what it is measured against.
+    if (!how && this.classList.contains('hy-menu')) this.style.cssText = 'position:fixed;left:0;right:auto';
     if (!how) { this.removeAttribute('data-col'); this.removeAttribute('data-tight'); this.setAttribute('data-loose', ''); return; }
     if (how === 'data-col') { this.removeAttribute('data-tight'); this.removeAttribute('data-loose'); }
     this.setAttribute(how, '');
@@ -118,6 +120,14 @@ export class HyCells extends HyControl {
   look() {
     const menu = this.classList.contains('hy-menu'), col = this.hasAttribute('data-col');
     this.over = !col && (menu ? this.offsetWidth > document.documentElement.clientWidth - 24 : this.scrollWidth > this.clientWidth + 1);
+  }
+  /** A menu opens under the start of its button, never off the side of the screen, and above when there is more room there. */
+  place() {
+    const host = this.parentElement; if (!host || !this.classList.contains('hy-menu')) return;
+    const own = host.getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
+    const left = Math.max(12, Math.min(this.rtl ? own.right - w : own.left, room - 12 - w));
+    this.toggleAttribute('data-up', own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom);
+    this.style.cssText = `left:${left - own.left}px;right:auto`;
   }
 
   attributeChangedCallback() { this.refresh(); }
@@ -246,14 +256,6 @@ export class HyCells extends HyControl {
     b.setAttribute('aria-expanded', 'true');
     this.append(m);
     queue.add(m); flush();
-    // Never off the side of the screen, nor below it when there is more room above.
-    const top = this.getBoundingClientRect(), room = document.documentElement.clientWidth;
-    m.toggleAttribute('data-up', m.getBoundingClientRect().bottom > innerHeight && top.top > innerHeight - top.bottom);
-    // Twice, because moving it can take a scroll bar away and shift the page.
-    for (let k = 0; k < 2; k++) {
-      const box = m.getBoundingClientRect(), left = this.getBoundingClientRect().left, over = box.right - room + 12, under = 12 - box.left;
-      if (over > 0.5 || under > 0.5) { m.style.left = `${box.left - left + (over > 0.5 ? -Math.min(over, box.left - 12) : under)}px`; m.style.right = 'auto'; }
-    }
     m.grow(0.1);
     voice('cell-divides');
     const out = (e: Event) => { if (!this.contains(e.target as Node)) this.shutMenu?.(); };

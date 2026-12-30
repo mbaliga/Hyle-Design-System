@@ -44,7 +44,7 @@ hy-light[live] .halo { animation: hy-breath var(--duration-pulse, 2400ms) ease-i
 hy-light .halo { transform-box: fill-box; transform-origin: center; }
 
 /* Cells */
-hy-cells { position: relative; display: inline-flex; vertical-align: top; max-width: 100%; touch-action: manipulation; }
+hy-cells { position: relative; display: inline-flex; vertical-align: top; min-width: 0; max-width: 100%; touch-action: manipulation; }
 hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }

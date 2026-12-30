@@ -53,6 +53,8 @@ export declare class HyCells extends HyControl {
     private later;
     loosen(how: 'data-tight' | 'data-col' | null): void;
     look(): void;
+    /** A menu opens under the start of its button, never off the side of the screen, and above when there is more room there. */
+    place(): void;
     attributeChangedCallback(): void;
     protected refresh(): void;
     protected focal(): HTMLButtonElement | undefined;
