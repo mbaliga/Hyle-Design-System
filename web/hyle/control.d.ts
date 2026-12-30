@@ -46,6 +46,12 @@ export declare abstract class HyControl extends Base {
     set required(v: boolean);
     get disabled(): boolean;
     set disabled(v: boolean);
+    /** A fault the page found itself, as on the browser's own: it holds the form back until it is taken away with an empty message. It is shown at once. */
+    setCustomValidity(message: string): void;
+    private custom;
+    private missing;
+    /** Something holds the form back. */
+    protected get faulty(): boolean;
     get validity(): ValidityState;
     get validationMessage(): string;
     get willValidate(): boolean;
@@ -60,8 +66,8 @@ export declare abstract class HyControl extends Base {
     /** A framework hands a control its value before it is in the page, and again whenever its own state changes. A reset then goes back to the last value
      * it gave, not counting those that only repeat what a person chose, and hy-change says what that was, so that the two stay the same. */
     protected led: boolean;
-    /** Tells the page in its own words too, so that a listener on the form hears every control. */
-    protected shout(detail: Record<string, unknown>): void;
+    /** Tells the page in its own words too, so that a listener on the form hears every control. Returns false when the page said no, with preventDefault() on hy-change. */
+    protected shout(detail: Record<string, unknown>): boolean;
     /** What was kept, or what a browser fills in by itself. */
     protected kept(was: unknown): string;
     formAssociatedCallback(form: HTMLFormElement | null): void;

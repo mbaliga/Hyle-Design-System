@@ -86,6 +86,12 @@ export abstract class HyControl extends Base {
   set required(v: boolean) { this.toggleAttribute('required', !!v); }
   get disabled(): boolean { return this.off || this.hasAttribute('disabled'); }
   set disabled(v: boolean) { this.toggleAttribute('disabled', !!v); }
+  /** A fault the page found itself, as on the browser's own: it holds the form back until it is taken away with an empty message. It is shown at once. */
+  setCustomValidity(message: string): void { this.custom = String(message ?? ''); this.refresh(); if (this.custom && this.isConnected) this.refuse(); }
+  private custom = '';
+  private missing = false;
+  /** Something holds the form back. */
+  protected get faulty(): boolean { return this.missing || !!this.custom; }
   get validity(): ValidityState { return this.inside.validity; }
   get validationMessage(): string { return this.inside.validationMessage; }
   get willValidate(): boolean { return this.inside.willValidate; }
@@ -94,7 +100,7 @@ export abstract class HyControl extends Base {
   override focus(o?: FocusOptions): void { const at = this.focal(); if (at === this) super.focus(o); else at?.focus(o); }
 
   /** What is said when it is needed and empty: `hint`, or the word for it. An empty hint is no hint: a page often starts with one. */
-  protected get lack(): string { return this.getAttribute('hint') || words.needed || 'Needed'; }
+  protected get lack(): string { return this.custom || this.getAttribute('hint') || words.needed || 'Needed'; }
 
   /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
   protected said(): string {
@@ -108,10 +114,10 @@ export abstract class HyControl extends Base {
   /** A framework hands a control its value before it is in the page, and again whenever its own state changes. A reset then goes back to the last value
    * it gave, not counting those that only repeat what a person chose, and hy-change says what that was, so that the two stay the same. */
   protected led = false;
-  /** Tells the page in its own words too, so that a listener on the form hears every control. */
-  protected shout(detail: Record<string, unknown>): void {
+  /** Tells the page in its own words too, so that a listener on the form hears every control. Returns false when the page said no, with preventDefault() on hy-change. */
+  protected shout(detail: Record<string, unknown>): boolean {
     for (const n of ['input', 'change']) this.dispatchEvent(new Event(n, { bubbles: true }));
-    this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail }));
+    return this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, cancelable: true, detail }));
   }
 
   /** What was kept, or what a browser fills in by itself. */
@@ -122,9 +128,10 @@ export abstract class HyControl extends Base {
 
   /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
   protected carry(value: string | FormData | null, missing: boolean, state: string): void {
-    const at = this.focal();
+    const at = this.focal(), faults = { valueMissing: missing, customError: !!this.custom };
+    this.missing = missing;
     this.inside.setFormValue(value, `hy:${state}`);
-    if (!missing) this.inside.setValidity({});
-    else if (at && at !== this) this.inside.setValidity({ valueMissing: true }, this.lack, at); else this.inside.setValidity({ valueMissing: true }, this.lack);
+    if (!this.faulty) this.inside.setValidity({});
+    else if (at && at !== this) this.inside.setValidity(faults, this.lack, at); else this.inside.setValidity(faults, this.lack);
   }
 }

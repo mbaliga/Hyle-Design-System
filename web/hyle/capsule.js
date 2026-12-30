@@ -391,7 +391,7 @@ export class HySelect extends HyControl {
     /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */
     get sent() { return this.shut[this.at] ? '' : this.value; }
     /** Marks an empty required choice. Returns true when it can go. */
-    report() { if (!this.cap || this.sent || !this.required || this.disabled)
+    report() { if (!this.cap || !this.faulty || this.disabled)
         return true; this.wrong = true; this.accuse(true); return false; }
     /** It was refused, and says so until something is chosen or the form is reset. */
     wrong = false;
@@ -476,7 +476,7 @@ export class HySelect extends HyControl {
         this.cap.removeAttribute('data-below');
         speak(this.note, null);
         this.carry(this.sent || null, this.required && !this.sent, this.value);
-        if (this.sent || !this.required)
+        if (!this.faulty)
             this.wrong = false;
         else if (this.wrong && !this.disabled && !this.open)
             this.accuse(false);
@@ -565,11 +565,19 @@ export class HySelect extends HyControl {
         this.marked = '';
         document.removeEventListener('pointerdown', this.away, true);
         if (take && this.mod(v) !== this.at) {
+            const was = this.at;
             this.at = this.mod(v);
             this.wanted = this.value;
             this.settle();
-            this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' });
-            voice('commit');
+            if (this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' }))
+                voice('commit');
+            else {
+                this.at = was;
+                this.wanted = this.value;
+                this.to = this.near();
+                this.settle();
+                voice('limit');
+            }
         }
         else if (this.wrong)
             this.settle();
@@ -768,7 +776,8 @@ export class HySwitch extends HyControl {
     else
         this.setAttribute('value', v); }
     flip() { if (this.disabled)
-        return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
+        return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); const on = this.on; if (!this.shout({ on, value: this.value, label: this.says }) && this.on === on)
+        this.toggleAttribute('on'); }
     refresh() {
         if (!this.own)
             return;
@@ -788,7 +797,7 @@ export class HySwitch extends HyControl {
         this.removeAttribute('aria-invalid');
         this.removeAttribute('data-below');
         describe(this, this.own[1].id, false);
-        if (this.on || !this.required)
+        if (!this.faulty)
             this.wrong = false;
         else if (this.wrong && !this.disabled)
             this.refuse();
@@ -814,8 +823,14 @@ export function confirmSheet(question, yes = words.yes, no = words.no) {
         let ok = false;
         go.onclick = () => { ok = true; voice('commit'); d.close(); };
         back.onclick = () => { voice('press'); d.close(); };
-        d.onclose = () => { d.remove(); done(ok); };
+        d.onclose = () => { gone.disconnect(); d.remove(); done(ok); };
         document.body.append(d);
+        // A page that is swapped while the question is open has answered it.
+        const gone = new MutationObserver(() => { if (!d.isConnected) {
+            gone.disconnect();
+            done(false);
+        } });
+        gone.observe(document, { childList: true, subtree: true });
         voice('needs-you');
         d.showModal();
     });

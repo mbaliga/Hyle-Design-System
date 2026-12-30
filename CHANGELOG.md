@@ -56,6 +56,8 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   arrive selected, and `<optgroup>`.
 - Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
   chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- A tile an app hides is not drawn, and no key goes to it. `preventDefault()` on `hy-change` puts an answer back. Choices, lists and switches
+  have `setCustomValidity`. A button in a tight row is never narrower than its longest word.
 - A single button in a choice is filled when it is chosen. A list or a field whose contents are all replaced puts itself back. In React and
   Vue a reset goes back to the value the app gave, and `hy-change` says so when that changes something. A light you put in a button is yours.
 - An open menu or list lies over the whole page, so a dialog or a box that scrolls no longer cuts it off, and it follows its button.

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
@@ -190,7 +191,7 @@ private fun HyleContextMenuRowView(item: HyleContextMenuItem, showKeycaps: Boole
         Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .semantics(mergeDescendants = true) { contentDescription = hyleMenuSpokenLabel(item, showKeycaps) }
+            .semantics(mergeDescendants = true) { contentDescription = hyleMenuSpokenLabel(item, showKeycaps); if (!item.enabled) disabled() }
             .then(
                 if (item.enabled) {
                     Modifier.clickable { haptics.tap(); onClick() }

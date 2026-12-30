@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -70,9 +71,9 @@ fun HyleConfirmContent(
     layout: HyleConfirmLayout = HyleConfirmLayout.STACKED,
 ) {
     val c = LocalHyleColors.current
-    var ticked by remember(spec) { mutableStateOf(false) }
-    var typed by remember(spec) { mutableStateOf("") }
-    var match by remember(spec) { mutableStateOf(HyleTypedMatch.EMPTY) }
+    var ticked by rememberSaveable(spec) { mutableStateOf(false) }
+    var typed by rememberSaveable(spec) { mutableStateOf("") }
+    var match by rememberSaveable(spec) { mutableStateOf(HyleTypedMatch.EMPTY) }
     val gate = spec.gate
     val satisfied = when (gate?.kind) {
         null -> true

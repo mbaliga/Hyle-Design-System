@@ -61,7 +61,7 @@ export const css = `
 @property --hy-t { syntax: '<number>'; inherits: true; initial-value: 0; }
 hy-cells, hy-capsule, hy-select, hy-switch, hy-theme, hy-light, hy-mitosis, hy-subsurface { font-family: var(--hy-face, system-ui, sans-serif); -webkit-tap-highlight-color: transparent; }
 hy-cells, hy-cells *, hy-capsule, hy-capsule *, hy-select *, hy-switch, hy-switch *, hy-theme * { box-sizing: border-box; }
-:where(hy-cells, hy-capsule, hy-select, hy-switch, hy-theme)[hidden] { display: none !important; }
+:where(hy-cells, hy-capsule, hy-select, hy-switch, hy-theme, hy-light, hy-mitosis, hy-subsurface, hy-cells > button)[hidden] { display: none !important; }
 .hy-defs { position: absolute; width: 0; height: 0; overflow: hidden; } ${STOPS} .hy-at-native { stop-color: var(--color-provenance-native); } .hy-at-cloud { stop-color: var(--color-provenance-cloud); }
 /* A gradient takes its colours where it stands, so each ground has its own: a dark part of a light page is lit as dark. */
 [data-theme="dark"] { ${pointed('-dark')} } [data-theme="light"] { ${pointed('-light')} }
@@ -85,6 +85,8 @@ hy-light .halo { transform-box: fill-box; transform-origin: center; }
 /* Cells */
 hy-cells { position: relative; display: inline-flex; vertical-align: top; min-width: 0; max-width: 100%; touch-action: manipulation; }
 hy-cells[data-col] { flex-direction: column; }
+/* Beside other things a button is never narrower than its longest word. A group is, for a moment, so that it can be seen to stand up. */
+hy-cells:is([data-col], :not(:has(> button ~ button))) { min-width: auto; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
 hy-cells[data-col] > svg path.tile { fill: var(--hy-fill-body-col, url(#hy-body-col)); }
@@ -170,7 +172,7 @@ hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[dat
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
-:is(hy-switch, .hy-switch) { height: auto; min-height: var(--h); min-width: 0; border-radius: calc(var(--h) / 2); line-height: 1.25; padding-block: calc((var(--h) - 1.25em) / 2); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow-x: clip; overflow-wrap: anywhere; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
+:is(hy-switch, .hy-switch) { height: auto; min-height: var(--h); min-width: auto; border-radius: calc(var(--h) / 2); line-height: 1.25; padding-block: calc((var(--h) - 1.25em) / 2); padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.05); overflow-x: clip; overflow-wrap: break-word; text-align: start; cursor: pointer; user-select: none; -webkit-user-select: none; }
 hy-switch[data-glyph="alert"] { padding-inline-end: 50%; } hy-switch > .hint.hint { white-space: normal; } hy-switch:not([data-below]) > .hint.hint { inset-inline-end: calc(var(--h) * 1.05); max-width: calc(50% - var(--h) * 1.05); } hy-switch[data-below][data-below] { padding-inline-end: calc(var(--h) * 1.05); }
 /* Off, where off is the bad outcome: a broken ring as well as the colour. */
 hy-switch[loss][aria-checked="false"]:not([aria-disabled="true"]) > .hy-disc { outline: 2px dashed var(--hy-signal); outline-offset: 1px; }

@@ -250,7 +250,7 @@ export class HySelect extends HyControl {
   private get sent(): string { return this.shut[this.at] ? '' : this.value; }
 
   /** Marks an empty required choice. Returns true when it can go. */
-  report(): boolean { if (!this.cap || this.sent || !this.required || this.disabled) return true; this.wrong = true; this.accuse(true); return false; }
+  report(): boolean { if (!this.cap || !this.faulty || this.disabled) return true; this.wrong = true; this.accuse(true); return false; }
   /** It was refused, and says so until something is chosen or the form is reset. */
   private wrong = false;
   private accuse(again: boolean) { show(this.cap, 'alert', 'signal'); speak(this.note, this.lack, again); fit(this.cap, this.note); this.btn.setAttribute('aria-invalid', 'true'); describe(this.btn, this.note.id, true); }
@@ -303,7 +303,7 @@ export class HySelect extends HyControl {
     this.btn.textContent = this.list[this.at]; this.btn.classList.toggle('empty', !this.sent); this.btn.removeAttribute('aria-invalid'); describe(this.btn, this.note.id, false);
     show(this.cap, this.disabled ? 'off' : this.sent || !this.required ? 'dot' : 'star', null); this.cap.removeAttribute('data-below'); speak(this.note, null);
     this.carry(this.sent || null, this.required && !this.sent, this.value);
-    if (this.sent || !this.required) this.wrong = false; else if (this.wrong && !this.disabled && !this.open) this.accuse(false);
+    if (!this.faulty) this.wrong = false; else if (this.wrong && !this.disabled && !this.open) this.accuse(false);
   }
   private show() {
     this.open = true; this.pos = this.to = this.at; this.eTo = 1; this.ticked = this.at;
@@ -340,7 +340,10 @@ export class HySelect extends HyControl {
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }
     this.open = false; this.drag = null; this.to = v; this.eTo = 0;
     this.btn.setAttribute('aria-expanded', 'false'); this.btn.removeAttribute('aria-activedescendant'); this.hear.hidden = true; this.marked = ''; document.removeEventListener('pointerdown', this.away, true);
-    if (take && this.mod(v) !== this.at) { this.at = this.mod(v); this.wanted = this.value; this.settle(); this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' }); voice('commit'); } else if (this.wrong) this.settle();
+    if (take && this.mod(v) !== this.at) {
+      const was = this.at; this.at = this.mod(v); this.wanted = this.value; this.settle();
+      if (this.shout({ value: this.value, label: this.value ? this.list[this.at] : '' })) voice('commit'); else { this.at = was; this.wanted = this.value; this.to = this.near(); this.settle(); voice('limit'); }
+    } else if (this.wrong) this.settle();
     this.kick();
   }
   private kick() { if (this.open) this.mark(); if (!this.raf && this.isConnected) { this.last = 0; this.raf = requestAnimationFrame((t) => this.frame(t)); } }
@@ -442,7 +445,7 @@ export class HySwitch extends HyControl {
   set checked(v: boolean) { this.on = v; }
   get value() { return this.getAttribute('value') ?? 'on'; }
   set value(v: string | null) { if (v === null || v === undefined) this.removeAttribute('value'); else this.setAttribute('value', v); }
-  private flip() { if (this.disabled) return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
+  private flip() { if (this.disabled) return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); const on = this.on; if (!this.shout({ on, value: this.value, label: this.says }) && this.on === on) this.toggleAttribute('on'); }
   protected refresh() {
     if (!this.own) return;
     const name = this.getAttribute('label') || (this.says ? '' : this.said());
@@ -452,7 +455,7 @@ export class HySwitch extends HyControl {
     show(this, this.disabled ? 'off' : this.required && !this.on ? 'star' : 'dot', this.on ? 'ok' : null); if (this.on) this.reach();
     this.carry(this.on ? this.value : null, this.required && !this.on, this.on ? 'on' : 'off');
     this.removeAttribute('aria-invalid'); this.removeAttribute('data-below'); describe(this, this.own[1].id, false);
-    if (this.on || !this.required) this.wrong = false; else if (this.wrong && !this.disabled) this.refuse();
+    if (!this.faulty) this.wrong = false; else if (this.wrong && !this.disabled) this.refuse();
   }
   /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
   private reach() { if (!this.on) return; const w = this.offsetWidth, h = this.own![0].getBoundingClientRect().height; this.style.setProperty('--reach', String(((h * 0.69) / Math.hypot(w - h / 2, this.offsetHeight - h / 2)) * 100 || 20)); }
@@ -472,8 +475,10 @@ export function confirmSheet(question: string, yes: string = words.yes, no: stri
     let ok = false;
     go.onclick = () => { ok = true; voice('commit'); d.close(); };
     back.onclick = () => { voice('press'); d.close(); };
-    d.onclose = () => { d.remove(); done(ok); };
+    d.onclose = () => { gone.disconnect(); d.remove(); done(ok); };
     document.body.append(d);
+    // A page that is swapped while the question is open has answered it.
+    const gone = new MutationObserver(() => { if (!d.isConnected) { gone.disconnect(); done(false); } }); gone.observe(document, { childList: true, subtree: true });
     voice('needs-you');
     d.showModal();
   });

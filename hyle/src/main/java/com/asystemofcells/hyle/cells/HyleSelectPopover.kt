@@ -214,6 +214,9 @@ internal fun HyleSelectField(
         scope.launch { openT.snapTo(0f); openT.animateTo(1f, tween(260, easing = FastOutSlowInEasing)) }
     }
 
+    // Switched off while its list is open: the list goes, and nothing is chosen.
+    LaunchedEffect(enabled) { if (!enabled) close(null) }
+
     // The closed field.
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()

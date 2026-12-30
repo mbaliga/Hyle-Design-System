@@ -60,16 +60,16 @@ What to know before you build with them:
 
 - **Your nodes stay yours.** A control adds its own drawing beside what you put in it and moves nothing, so React, Vue and
   the rest can go on changing it. Values, options, words and `disabled` can change at any time. Tried in React 19 and Vue 3.
-  A control shows what was pressed at once and then tells you; if your app says no, set the old value again. For types in
-  React, add `import type {} from 'hyle-design-system/react'` once.
+  A control shows what was pressed at once and then tells you. If your app says no, call `preventDefault()` on `hy-change` and it
+  goes back. For types in React, add `import type {} from 'hyle-design-system/react'` once.
 - **Forms.** `name`, `value`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's
-  own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. A field shows what
+  own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. Every one of them shows what
   `setCustomValidity` says.
   In React and Vue a reset goes back to the last value your app gave, and `hy-change` tells you when that changed something.
 - **Narrow screens.** A group that does not fit stands up by itself, and long names take more lines.
 - **Right to left** follows `dir`.
 - **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put
-  `data-hy-strict` on `<html>` and the browser logs nothing either.
+  `data-hy-strict` on `<html>` and the browser logs nothing either. Trusted Types are not supported yet.
 - **Shadow roots.** A control inside one dresses it.
 - **Copied markup.** A page that is cloned, or saved and put back as Turbo and htmx do, keeps one of each control.
 - **Room to open.** A menu or a list opens over the whole page, so a dialog or a box that scrolls does not cut it off. In a browser
@@ -86,7 +86,7 @@ own `input` and `change`.
 
 | Element | Attributes | Properties and methods | Events |
 | --- | --- | --- | --- |
-| `hy-cells` | `choice="one\|any"`, `name`, `value`, `required`, `disabled`, `label`, `hint`, `shape="square\|capsule"`, `size="large"`, `fill`, `mute`, `organism` | `value`, `values`, `checkValidity()`, `work(promise, button?)` | `hy-change` `{ value, label, on }` · `hy-pick` `{ value, label }` from a menu |
+| `hy-cells` | `choice="one\|any"`, `name`, `value`, `required`, `disabled`, `label`, `hint`, `shape="square\|capsule"`, `size="large"`, `fill`, `mute`, `organism` | `value`, `values`, `checkValidity()`, `setCustomValidity()`, `work(promise, button?)` | `hy-change` `{ value, label, on }` · `hy-pick` `{ value, label }` from a menu |
 | a `<button>` in it | `data-form="primary\|more\|open\|dormant"`, `data-act="send\|back\|copy\|join\|reduce\|find\|share\|keep\|remove"`, `data-where="local\|cloud"`, `data-menu="mv=Move,Copy"` (no commas in a label), `value`, `aria-checked="true"` if it starts chosen (or `aria-pressed` in a choice of `any`), `disabled` | | `click` |
 | `hy-capsule` | `hint`, `needed`; everything else goes on your `<input>`, which can be any kind that takes typed text | `value`, `check`, `report()`, `settle()` | your input's own |
 | `hy-select` | `options="A,B"` or `<option>`s, `name`, `value`, `required`, `disabled`, `label`, `placeholder`, `hint` | `value`, `checkValidity()`, `report()` | `hy-change` `{ value, label }` |
@@ -97,7 +97,8 @@ own `input` and `change`.
 | `hy-theme` | | | `hy-theme` on `document` when light or dark changes |
 
 Three functions go with them: `setMode('dark' | 'light' | 'auto')`, `wearTheme(theme, part?)`, and
-`await confirmSheet('This lets it go for good.', 'Let it go')`, which answers `true` or `false`.
+`await confirmSheet('This lets it go for good.', 'Let it go')`, which answers `true` or `false`. `setSound(true)` turns the sounds on, and `setTouch(false)` stops a phone from
+buzzing. The light and sound choices are kept in `localStorage`.
 
 ```js
 const send = document.querySelector('hy-cells');                 // <hy-cells><button data-act="send">Publish</button></hy-cells>

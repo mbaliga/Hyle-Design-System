@@ -69,6 +69,8 @@ export declare class HyCells extends HyControl {
     /** Too wide for its place, as last measured. */
     over: boolean;
     get cells(): HTMLButtonElement[];
+    /** Those that show. An app may hide a tile with `hidden`, a class or v-show: it is not drawn, and no key goes to it. */
+    private get seenCells();
     get many(): boolean;
     connectedCallback(): void;
     private reword;
@@ -92,6 +94,8 @@ export declare class HyCells extends HyControl {
     /** Said to a screen reader, and shown to nobody. */
     private say;
     private forgive;
+    /** A reset takes the fault away until the form is sent again. */
+    private pardon;
     private start;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
@@ -112,6 +116,7 @@ export declare class HyCells extends HyControl {
     set value(v: string | number | readonly (string | number)[] | null);
     get values(): string[];
     set values(v: string[]);
+    private pick;
     /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
     private take;
     /** What the body will show. A word it does not know, or a name on more than one line, gets the plain body. */
