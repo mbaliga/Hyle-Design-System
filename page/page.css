@@ -98,7 +98,8 @@ figure { margin: 0; } figcaption { margin-top: 18px; font-size: 15px; color: var
 #cellName { position: relative; width: 100%; height: 100%; border: 0; background: none; text-align: left; font-size: 80px; font-weight: 500; padding: 0; outline: 0; caret-color: var(--hy-accent); } #cellName:focus-visible + *, .face1:focus-within .rim { stroke: var(--hy-accent-ink); stroke-width: 2.4; }
 .lead.acts { margin-top: clamp(64px, 8vw, 120px); }
 .forms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(44px, 5vw, 72px) 28px; margin-top: clamp(34px, 3.6vw, 54px); } .forms > div, .groups > div { display: grid; gap: 18px; align-content: start; justify-items: start; } .forms span, .groups span { font-size: 15px; color: var(--hy-ink-2); }
-@media (max-width: 430px) { .forms hy-cells[size="large"], .groups hy-cells[size="large"] { --cell: 56px; } .forms { column-gap: 16px !important; } .forms hy-cells > button[data-act] { padding-left: 16px; } .forms hy-cells > button[data-act="find"] { padding-left: 21px; } }
+@media (max-width: 350px) { .forms { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 430px) { .forms hy-cells[size="large"], .groups hy-cells[size="large"] { --cell: 56px; } .forms { column-gap: 16px !important; } .forms hy-cells > button[data-act] { padding-inline-start: 16px; } .forms hy-cells > button[data-act="find"] { padding-inline-start: 21px; } }
 .groups { display: flex; flex-wrap: wrap; gap: 44px clamp(40px, 7vw, 110px); margin-top: clamp(34px, 3.6vw, 54px); } .groups > div { min-width: 0; max-width: 100%; }
 
 /* Hands: the badge of whichever field you are in, forty times over. */
@@ -153,7 +154,7 @@ form { margin-top: 40px; } form > label { display: block; margin: 24px 0 9px 4px
 .deco { font: clamp(54px, 12.5vw, 236px)/.94 var(--deco); margin-top: clamp(28px, 4vw, 60px); outline: 0; overflow-wrap: anywhere; caret-color: var(--hy-accent); text-transform: uppercase; }
 .faces { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 40px; }
 .worlds { margin-top: clamp(96px, 15vw, 210px); min-height: min(74vh, 720px); padding: 0 var(--gut) 60px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; } .worlds svg { position: absolute; inset: 0; width: 100%; height: 100%; } .worlds path { fill: none; stroke: var(--hy-edge); stroke-dasharray: 5 9; vector-effect: non-scaling-stroke; stroke-width: 1.4; } .worlds h2, .worlds p { position: relative; }
-.codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5vw; margin-top: 44px; } .codes b { font-weight: 500; } pre { margin: 12px 0 0; overflow-x: auto; font: 14px/1.75 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--hy-ink-2); }
+.codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5vw; margin-top: 44px; } .codes b { font-weight: 500; } pre { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.75 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--hy-ink-2); }
 footer { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: clamp(80px, 10vw, 140px) var(--gut) max(34px, env(safe-area-inset-bottom)); font-size: 15px; color: var(--hy-ink-2); }
 
 @media (max-width: 1020px) {

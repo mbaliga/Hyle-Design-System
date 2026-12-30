@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -140,7 +141,7 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height)
             drawRoundRect(
                 Brush.radialGradient(
                     0f to wash.copy(alpha = wash.alpha * p.washAlpha), 1f to p.base,
-                    center = Offset(r, r), radius = radius,
+                    center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - r else r, r), radius = radius,
                 ),
                 size = size, cornerRadius = pill,
             )
@@ -150,16 +151,17 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height)
     drawCapsuleChrome(p, size.width, h)
 }
 
-/** Badge glyph and right-hand disc, for a pill of [width] x [h] whose top-left is the current origin. */
+/** Badge glyph where the words start and disc where they end, for a pill of [width] x [h] whose top-left is the current origin. */
 internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) {
     val s = h / FieldGeometry.H
     val r = h / 2f
-    val left = Offset(r, r)
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val left = Offset(if (rtl) width - r else r, r)
     if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
     drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
 
     if (p.chevrons) {
-        val right = Offset(width - r, r)
+        val right = Offset(if (rtl) r else width - r, r)
         drawCircle(p.badge, FieldGeometry.DISC_R * s, right)
         // Two triangles, symmetric about the disc centre.
         val up = Path().apply {

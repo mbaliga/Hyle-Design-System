@@ -1,8 +1,10 @@
+import { Base, words } from './style.js';
+
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
  */
-export abstract class HyControl extends HTMLElement {
+export abstract class HyControl extends Base {
   static formAssociated = true;
   protected readonly inside: ElementInternals = this.attachInternals();
   private off = false;
@@ -40,12 +42,15 @@ export abstract class HyControl extends HTMLElement {
   reportValidity(): boolean { return this.inside.reportValidity(); }
   override focus(o?: FocusOptions): void { this.focal()?.focus(o); }
 
+  /** What a <label> says of it. */
+  protected said(): string { return Array.from(this.inside.labels, (l) => (l as HTMLElement).innerText.trim()).filter(Boolean).join(' '); }
+
   formDisabledCallback(off: boolean): void { this.off = off; this.refresh(); }
 
   /** What goes with the form, and whether something is missing. */
   protected carry(value: string | FormData | null, missing: boolean): void {
     const at = this.focal();
     this.inside.setFormValue(value);
-    if (missing && at) this.inside.setValidity({ valueMissing: true }, this.getAttribute('hint') ?? 'Needed', at); else this.inside.setValidity({});
+    if (missing && at) this.inside.setValidity({ valueMissing: true }, this.getAttribute('hint') ?? words.needed, at); else this.inside.setValidity({});
   }
 }

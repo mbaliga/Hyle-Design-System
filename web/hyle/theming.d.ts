@@ -20,6 +20,10 @@ export interface Theme {
     /** Whose tissue this is: the same names under another organism get other seams. One per app. */
     organism?: string;
 }
+/** A theme as it comes out of a JSON file, where `species` is only known to be text. It is checked when it is worn. */
+export type ThemeFile = Omit<Partial<Theme>, 'species'> & {
+    species?: string;
+};
 /** `moves`: 3 the whole field, 2 a loop, 1 one transition, 0 still. `lift`: how far below white the light ground stands. */
 export declare const SPECIES: Record<Species, {
     lean: number;
@@ -62,7 +66,7 @@ export type Verdict = {
 /** A colour with alpha, as it looks on a ground. */
 export declare const onto: (h: string, ground: string) => string;
 /** What is wrong with a theme before anything is grown from it. Empty when it can be tried. */
-export declare function faults(t: Partial<Theme>): string[];
+export declare function faults(t: ThemeFile): string[];
 /** Everything a theme decides, or why it cannot be worn. */
-export declare function grow(raw: Partial<Theme>): Verdict;
+export declare function grow(raw: ThemeFile): Verdict;
 export {};

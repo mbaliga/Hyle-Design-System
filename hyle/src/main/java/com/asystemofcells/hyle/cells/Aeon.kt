@@ -61,8 +61,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error as semanticsError
+import androidx.compose.ui.semantics.text as semanticsText
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
@@ -70,6 +73,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import com.asystemofcells.hyle.component.HyleFieldText
+import com.asystemofcells.hyle.component.hyleFieldHeight
 import com.asystemofcells.hyle.component.resolve
 import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.theme.LocalHyleColors
@@ -164,13 +169,13 @@ fun HyleTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Label sits tight above the box. No asterisk here — the mandatory marker lives
- *  inside the field (right edge), so repeating it in the label is redundant. */
+ *  inside the field (right edge), so repeating it in the label is redundant. A screen
+ *  reader hears the label on the control itself, so it is not read a second time here. */
 @Composable
 internal fun HyleLabelRow(label: String) {
     val c = LocalHyleColors.current
-    val size = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.TEXT_H).toSp() }
-    Row(modifier = Modifier.padding(start = FIELD_MIN_HEIGHT * 0.04f, bottom = FIELD_MIN_HEIGHT * 0.16f)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = size), color = c.textHigh.copy(alpha = 0.8f))
+    Row(modifier = Modifier.clearAndSetSemantics {}.padding(start = FIELD_MIN_HEIGHT * 0.04f, bottom = FIELD_MIN_HEIGHT * 0.16f)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText), color = c.textHigh.copy(alpha = 0.8f))
     }
 }
 
@@ -281,11 +286,11 @@ fun HyleField(
         ring = ring,
         checkColor = if (focused) c.violet else null,
     ))
-    // On error the typed value fades to 20% so the message reads first; the message slides in.
+    // On error the typed value steps back so the message reads first, and stays readable; the message slides in.
     val valueColor by animateColorAsState(
         when {
             !enabled -> c.textDisabled
-            hasError -> c.textHigh.copy(alpha = 0.2f)
+            hasError -> c.textMid
             else -> c.textHigh
         },
         tween(320), label = "hyleFieldValue",
@@ -293,20 +298,27 @@ fun HyleField(
     val hintT by animateFloatAsState(if (error != null) 1f else 0f, tween(320), label = "hyleFieldHint")
     val lastError = remember { arrayOfNulls<String>(1) }
     if (error != null) lastError[0] = error
-    val textSize = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.TEXT_H).toSp() }
-    val hintSize = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.HINT_H).toSp() }
+    val textSize = HyleFieldText
+    val hintSize = HyleFieldText * (FieldGeometry.HINT_H / FieldGeometry.TEXT_H)
+    val tall = hyleFieldHeight()
+    // A message too long for the space beside the value goes under the field, whole.
+    var cut by remember(error, tall) { mutableStateOf(false) }
+    // On the field itself, where a screen reader lands.
+    val told = Modifier.semantics {
+        if (error != null) semanticsError(error) else if (isError) semanticsError("Not accepted")
+        if (mandatory && value.isEmpty()) stateDescription = "Needed"
+    }
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = FIELD_MIN_HEIGHT)
-                .hyleContainer(paint, if (singleLine) Dp.Unspecified else FIELD_MIN_HEIGHT + 4.dp)
-                .semantics { if (error != null) semanticsError(error) }
+                .heightIn(min = tall)
+                .hyleContainer(paint, if (singleLine) Dp.Unspecified else tall + 4.dp)
                 // Text clears the status slot (1.08 pill heights from the left edge).
                 // A second line needs room above and below it, or it runs into the capsule's ends.
                 .padding(vertical = if (singleLine) 0.dp else FIELD_LINE_PADDING)
-                .padding(start = FIELD_MIN_HEIGHT * FieldGeometry.TEXT_START_H, end = FIELD_MIN_HEIGHT * FieldGeometry.HINT_END_H),
+                .padding(start = tall * FieldGeometry.TEXT_START_H, end = tall * FieldGeometry.HINT_END_H),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -326,28 +338,32 @@ fun HyleField(
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
                 interactionSource = interaction,
-                modifier = Modifier.fillMaxWidth().then(fieldModifier),
+                modifier = Modifier.fillMaxWidth().then(told).then(fieldModifier),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            // The label, inside the field, so the two are one thing to a screen reader.
+                            if (label.isNotBlank()) Box(Modifier.matchParentSize().semantics { semanticsText = AnnotatedString(label) })
                             if (value.isEmpty() && placeholder != null) {
                                 Text(
                                     placeholder,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
-                                    color = c.textHigh.copy(alpha = 0.2f),
+                                    color = c.textMid,
                                     maxLines = 1,
                                 )
                             }
                             inner()
                         }
-                        if (hintT > 0.001f) {
+                        if (hintT > 0.001f && !cut) {
                             Text(
                                 lastError[0].orEmpty(),
                                 style = MaterialTheme.typography.labelMedium.copy(fontSize = hintSize),
                                 color = c.textHigh,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                onTextLayout = { if (it.hasVisualOverflow && error != null) cut = true },
                                 modifier = Modifier
+                                    .clearAndSetSemantics {}
                                     .padding(start = 8.dp)
                                     .widthIn(max = 180.dp)
                                     .graphicsLayer { alpha = hintT; translationX = (1f - hintT) * 8.dp.toPx() },
@@ -356,6 +372,14 @@ fun HyleField(
                         if (trailing != null) trailing()
                     }
                 },
+            )
+        }
+        if (error != null && cut) {
+            Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textHigh,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}.padding(top = 6.dp, start = tall * FieldGeometry.TEXT_START_H),
             )
         }
         if (supportingText != null && error == null) {

@@ -1,7 +1,12 @@
 package com.asystemofcells.hyle.component
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.asystemofcells.hyle.cells.FieldGeometry
 
 /**
  * The one height every Hyle form control shares: `cells.HyleField` (its minimum height, which is
@@ -15,3 +20,13 @@ import androidx.compose.ui.unit.dp
  * tap area rather than the control.
  */
 val HyleControlHeight: Dp = 40.dp
+
+/** Words in a field, a list or a switch row. They grow with the text size the person has set on the phone. */
+internal val HyleFieldText: TextUnit = (40f * FieldGeometry.TEXT_H).sp
+
+/** The control height at that text size: as drawn at the usual one, taller when the words are, so nothing is cut. */
+@Composable
+internal fun hyleFieldHeight(): Dp {
+    val grown = with(LocalDensity.current) { HyleFieldText.toDp() } / (HyleControlHeight * FieldGeometry.TEXT_H)
+    return HyleControlHeight * grown.coerceAtLeast(1f)
+}

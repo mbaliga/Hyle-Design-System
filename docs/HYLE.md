@@ -191,7 +191,7 @@ web (`src/hyle/theming.ts`) and on Android (`HyleTheme.kt`). Four are in `themes
 | `species` | how far seams lean, how much may move, the grounds, from the table above | must be said |
 | `accent` | press this: its light from above, its word form, its deeper form on light, and what reads on it | must be said |
 | `matter` | the hue of every neutral, by the same lightness steps as Hyle's own | Hyle's silicon |
-| `size` | the height of a control, 40 to 64; Android draws none under 48 | 48 |
+| `size` | the height of a control, 40 to 64; on Android a cell is never drawn under 48 | 48 |
 | `face` | the typeface of the interface | the page's own |
 | `organism` | whose seams these are, one word per app | `hyle` |
 

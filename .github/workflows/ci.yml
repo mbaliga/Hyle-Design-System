@@ -42,7 +42,7 @@ jobs:
         run: ./gradlew --no-daemon :hyle:test
       # The buttons and groups as real pixels, pressed as well as drawn. The pictures are kept for a week.
       - name: Controls draw and answer to a press
-        run: ./gradlew --no-daemon :hyle:testDebugUnitTest --tests '*HyleCellsRenderTest*' -Dhyle.renders=true
+        run: ./gradlew --no-daemon :hyle:testDebugUnitTest --tests '*HyleCellsRenderTest*' --tests '*HyleFieldsRenderTest*' -Dhyle.renders=true
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4

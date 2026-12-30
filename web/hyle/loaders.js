@@ -1,4 +1,4 @@
-import { define, still } from './style.js';
+import { Base, define, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -58,11 +58,12 @@ function plant(ids, map) {
  *   loader.start(regions)      regions in the element's own pixels
  *   loader.stage()             a stage of the work finished: one division
  *   loader.land(id)            that region's content is here; show it now, the cell dissolves over it
- *   loader.stall(id) / fail(id)  it goes still, or it dies; a tap fires hy-retry with { id }
+ *   loader.stall(id) / fail(id)  it goes still, or it dies; a press there, or Enter from the keyboard, fires hy-retry with { id }
  *
+ * `label` says what is loading. A screen reader hears that it is, that it is done, and what needs another try.
  * Nothing is drawn before 80ms and nothing divides before 300ms, so a quick load shows nothing.
  */
-export class HyMitosis extends HTMLElement {
+export class HyMitosis extends Base {
     c;
     g;
     map = {};
@@ -82,27 +83,71 @@ export class HyMitosis extends HTMLElement {
     ky = 1;
     quiet = false;
     col = {};
+    hear;
+    ask = {};
     /** Frames drawn since start. Idle adds none. */
     frames = 0;
     connectedCallback() {
+        wear(this.getRootNode());
+        document.addEventListener('hy-theme', this.themed);
         if (this.c)
             return;
         this.c = document.createElement('canvas');
         this.g = this.c.getContext('2d');
         this.append(this.c);
-        this.setAttribute('role', 'progressbar');
-        this.addEventListener('click', (e) => { const b = this.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; for (const [id, r] of Object.entries(this.map))
-            if (/stalled|dead/.test(this.st[id]?.s) && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-                this.regrow(id);
-                this.dispatchEvent(new CustomEvent('hy-retry', { bubbles: true, detail: { id } }));
-            } });
-        document.addEventListener('hy-theme', () => { if (this.order.length || this.root) {
-            this.paint();
-            if (!this.raf && this.busy)
-                this.draw(performance.now());
-        } });
+        this.hear = document.createElement('span');
+        this.hear.className = 'hy-heard';
+        this.hear.setAttribute('role', 'status');
+        this.append(this.hear);
+        this.setAttribute('role', 'group');
+        this.c.setAttribute('role', 'progressbar');
+        this.name();
     }
-    disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
+    name() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
+    /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
+    tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on)
+        this.c.removeAttribute('aria-hidden');
+    else
+        this.c.setAttribute('aria-hidden', 'true'); }
+    say(t) { if (this.hear.textContent !== t)
+        this.hear.textContent = t; }
+    /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
+    offer(id) {
+        this.ask[id]?.remove();
+        const r = this.map[id], b = document.createElement('button'), what = this.st[id].s === 'stalled' ? words.stalled : words.failed;
+        b.type = 'button';
+        b.setAttribute('aria-label', r.label ? `${r.label}. ${what}` : what);
+        b.style.left = `${r.x}px`;
+        b.style.top = `${r.y}px`;
+        b.style.width = `${r.w}px`;
+        b.style.height = `${r.h}px`;
+        b.addEventListener('click', () => { this.regrow(id); this.dispatchEvent(new CustomEvent('hy-retry', { bubbles: true, detail: { id } })); });
+        this.ask[id] = b;
+        this.append(b);
+        this.say(b.getAttribute('aria-label'));
+    }
+    unask(id) { for (const k of id ? [id] : Object.keys(this.ask)) {
+        const b = this.ask[k];
+        delete this.ask[k];
+        if (!b)
+            continue;
+        if (b.matches(':focus')) {
+            const next = Object.values(this.ask)[0];
+            if (next)
+                next.focus();
+            else {
+                this.tabIndex = -1;
+                this.focus({ preventScroll: true });
+            }
+        }
+        b.remove();
+    } }
+    themed = () => { if (this.root) {
+        this.paint();
+        if (!this.raf && this.busy)
+            this.draw(performance.now());
+    } };
+    disconnectedCallback() { document.removeEventListener('hy-theme', this.themed); cancelAnimationFrame(this.raf); this.raf = 0; }
     get busy() { return Object.values(this.st).some((s) => s.s !== 'done'); }
     paint() { this.col = { top: ink(this, '--hy-pressed'), low: ink(this, '--hy-pane'), ink: ink(this, '--hy-ink'), mark: ink(this, '--hy-mark'), local: ink(this, '--color-provenance-native'), cloud: ink(this, '--color-provenance-cloud'), signal: ink(this, '--hy-signal') }; }
     start(regions, opt = {}) {
@@ -148,16 +193,19 @@ export class HyMitosis extends HTMLElement {
             this.grow = { a: 1, b: 1, t: now, d: 1 };
             this.formedAt = now - 1000;
         }
-        this.setAttribute('aria-busy', 'true');
-        this.removeAttribute('data-ask');
+        this.unask();
+        this.name();
+        this.tell();
+        this.say(this.quiet ? '' : this.getAttribute('label') ?? words.loading);
         this.kick();
     }
     /** Drop everything at once: the work was called off. */
-    clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.removeAttribute('data-ask'); this.setAttribute('aria-busy', 'false'); }
+    clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.unask(); this.tell(); this.say(''); }
     /** In two halves: Chromium 158's software canvas drops a lone clear that covers all of it. */
     wipe() { const m = Math.ceil(this.W / 2); this.g.clearRect(0, 0, m, this.H); this.g.clearRect(m, 0, this.W, this.H); }
     stage() { this.wanted = Math.min(this.order.length, this.wanted + 1); this.kick(); }
     land(id) { const s = this.st[id]; if (s && s.s !== 'done' && s.s !== 'resolving') {
+        this.unask(id);
         s.s = 'resolving';
         s.t = performance.now();
         if (this.divided)
@@ -170,8 +218,8 @@ export class HyMitosis extends HTMLElement {
     fail(id) { this.end(id, 'dying'); if (!this.quiet)
         voice('failed'); }
     end(id, s) { while (this.divided < this.order.length)
-        this.divide(performance.now(), true); this.st[id] = { s, t: performance.now() }; this.toggleAttribute('data-ask', true); this.kick(); }
-    regrow(id) { const now = performance.now(); this.st[id] = { s: 'pending', t: 0, born: this.st[id].s === 'dead' ? now : undefined }; this.toggleAttribute('data-ask', Object.values(this.st).some((s) => /stalled|dead/.test(s.s))); if (!this.quiet)
+        this.divide(performance.now(), true); this.st[id] = { s, t: performance.now() }; this.offer(id); this.tell(); this.kick(); }
+    regrow(id) { const now = performance.now(); this.st[id] = { s: 'pending', t: 0, born: this.st[id].s === 'dead' ? now : undefined }; this.unask(id); this.tell(); this.say(words.loading); if (!this.quiet)
         voice('work-begins'); this.kick(); }
     cell(node, t0, from, dur = 260) { const [x, y] = from ?? [node.cx, node.cy]; return { node, x, y, fx: x, fy: y, t0, dur }; }
     divide(now, quick) {
@@ -214,10 +262,12 @@ export class HyMitosis extends HTMLElement {
         this.draw(now);
         const pending = ss.some((s) => /pending|resolving|dying/.test(s.s));
         if (!pending) {
+            const busy = this.getAttribute('aria-busy') === 'true';
+            this.tell();
             if (!ss.some((s) => /stalled|dead/.test(s.s))) {
                 this.wipe();
-                if (this.getAttribute('aria-busy') === 'true') {
-                    this.setAttribute('aria-busy', 'false');
+                if (busy) {
+                    this.say(this.quiet || t < 300 ? '' : words.whole);
                     if (!this.quiet && t > 300)
                         voice('done');
                     this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true }));
@@ -372,7 +422,7 @@ function vn(x, y) {
  * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
  * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
  */
-export class HySubsurface extends HTMLElement {
+export class HySubsurface extends Base {
     static observedAttributes = ['on', 'kind', 'amount'];
     c;
     g;

@@ -56,6 +56,18 @@ Without one, link the two files straight from the package:
 </html>
 ```
 
+What to know before you build with them:
+
+- **Your nodes stay yours.** A control adds its own drawing beside what you put in it and moves nothing, so React, Vue and
+  the rest can go on changing it. Values, options, words and `disabled` can change at any time.
+- **Forms.** `name`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's own.
+- **Narrow screens.** A group that does not fit stands up by itself; a long word ends in an ellipsis.
+- **Right to left** follows `dir`.
+- **A strict content policy** needs no exception: `script-src 'self'; style-src 'self'` is enough.
+- **Shadow roots.** A control inside one dresses it.
+- **On a server** the package loads and does nothing. The controls start in the browser.
+- **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`.
+
 Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
 `hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.
 
@@ -81,6 +93,11 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 rootProject.name = "quick-start"
 includeBuild(providers.gradleProperty("hyle").getOrElse("Hyle-Design-System"))
+```
+
+<!-- samples/android-quick-start/gradle.properties -->
+```properties
+android.useAndroidX=true
 ```
 
 <!-- samples/android-quick-start/build.gradle.kts -->
@@ -196,12 +213,12 @@ scripts/build-web.mjs` compiles them into `web/`, which is committed.
 
 The older **Lit** elements read the same tokens. They are samples: material studies to look at and borrow from, not
 controls to ship. The knob, dial, fader, slider and joystick answer the arrow keys and say their value to a screen reader,
-and all the tactile ones wear the page's theme. They do not go with a form.
+and all the tactile ones wear the page's theme; the rest answer a pointer only. None of them goes with a form.
 
 | Samples | Elements |
 | --- | --- |
 | Material | `hy-field` (the [Form-World](field/) engine) · `hy-pane` |
-| Tactile, pointer only | `hy-knob` · `hy-fader` · `hy-slider` · `hy-key` · `hy-joystick` · `hy-dial` · `hy-transport` · `hy-scroll-wheel` · `hy-crater` |
+| Tactile | `hy-knob` · `hy-fader` · `hy-slider` · `hy-key` · `hy-joystick` · `hy-dial` · `hy-transport` · `hy-scroll-wheel` · `hy-crater` |
 | Displays | `hy-meter` · `hy-vu` · `hy-waveform` · `hy-screen` · `hy-display` · `hy-digital-display` · `hy-mini-display` |
 | Surfaces | `hy-card` · `hy-grille` · `hy-jack` |
 | Retired | `hy-button`, `hy-chip`, `hy-input` and `hy-toggle`: use the current controls |

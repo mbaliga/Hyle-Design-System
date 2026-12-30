@@ -1,10 +1,32 @@
 import { HyControl } from './control.js';
+/**
+ * <hy-cells>: buttons as one tissue. Put real <button>s inside.
+ *
+ *   <hy-cells><button data-form="primary">Publish</button></hy-cells>
+ *   <hy-cells choice="one" label="Range"><button>Day</button><button aria-checked="true">Week</button></hy-cells>
+ *
+ * data-act    send | back | copy | join | reduce | find | share | keep | remove
+ *             the body shows what the press will do, in squares and circles (a button on its own)
+ * data-form   primary | more | open | dormant   (none: acts now)
+ * data-where  local | cloud                     where the work will run, said before the press
+ * choice      one | any                         the chosen tile is filled, its name set in contrast
+ * shape       square | capsule                  the outside. Without it, a choice is a capsule and actions are square
+ * size        large                             64 high in place of 48
+ * organism    another tissue from the same rule, one per app
+ *
+ * A choice goes with its form: name, required and disabled work as on a <select>, and a tile's `value` is sent in place
+ * of its words when it has one. The words, `disabled` and every data- attribute can change at any time, and what is in a
+ * button stays where it was put. A group that does not fit draws in, and then stands up.
+ *
+ * Fires hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
+ * be "value=Label".
+ */
 export declare class HyCells extends HyControl {
     static observedAttributes: string[];
+    private svg;
     private seen?;
     private first;
     private slept;
-    private svg;
     private shift;
     private acting;
     private actedAt;
@@ -15,14 +37,22 @@ export declare class HyCells extends HyControl {
     private anchor;
     private dividing;
     private working;
+    private died;
     private raf;
     private last;
     private ro?;
     private ready;
+    private shutMenu?;
+    /** Too wide for its place, as last measured. */
+    over: boolean;
     get cells(): HTMLButtonElement[];
+    get many(): boolean;
     connectedCallback(): void;
-    private reworn;
     disconnectedCallback(): void;
+    private begin;
+    private later;
+    loosen(how: 'data-tight' | 'data-col' | null): void;
+    look(): void;
     attributeChangedCallback(): void;
     protected refresh(): void;
     protected focal(): HTMLButtonElement | undefined;
@@ -30,7 +60,7 @@ export declare class HyCells extends HyControl {
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
     private noticed;
-    /** Reads the buttons again. It runs by itself when they change. */
+    /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
     dress(): void;
     private get picked();
     private tally;
@@ -42,22 +72,25 @@ export declare class HyCells extends HyControl {
     private deed;
     /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
     private perform;
+    private asleep;
     private dead;
     private choose;
     private tell;
     private act;
+    private get rtl();
     private key;
     /** The bud divides into the choices it held. */
     private menu;
     /** Arrive as one cell and divide into the group: 280ms, once. */
     grow(anchor?: number): void;
-    /** A lone cell divides while a promise runs, then closes. */
+    /** A lone cell divides while a promise runs, then closes. Nothing else can be pressed until it does. If the promise fails, the button says so until the next press. */
     work<T>(job: Promise<T>): Promise<T>;
-    /** On a narrow screen a row draws in; if that is not enough and it asked to, it stands up. */
-    private fold;
     private kick;
     private frame;
+    /** `col`: a column is the same tissue with its two directions swapped. `turn`: right to left, seen in a mirror. */
     private put;
     private marks;
     draw(): void;
+    /** Measures now, and hands back the drawing to be done once everything else has been measured. */
+    plan(): (() => void) | undefined;
 }

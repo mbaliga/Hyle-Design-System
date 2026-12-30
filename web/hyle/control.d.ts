@@ -1,8 +1,9 @@
+import { Base } from './style.js';
 /**
  * What every control that holds a value shares: it is sent with its form under its `name`, it can be `required`,
  * a reset puts it back, and `disabled` on it or on a fieldset around it switches it off.
  */
-export declare abstract class HyControl extends HTMLElement {
+export declare abstract class HyControl extends Base {
     static formAssociated: boolean;
     protected readonly inside: ElementInternals;
     private off;
@@ -27,6 +28,8 @@ export declare abstract class HyControl extends HTMLElement {
     checkValidity(): boolean;
     reportValidity(): boolean;
     focus(o?: FocusOptions): void;
+    /** What a <label> says of it. */
+    protected said(): string;
     formDisabledCallback(off: boolean): void;
     /** What goes with the form, and whether something is missing. */
     protected carry(value: string | FormData | null, missing: boolean): void;

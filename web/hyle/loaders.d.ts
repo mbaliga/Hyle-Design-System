@@ -1,9 +1,11 @@
+import { Base } from './style.js';
 export interface Region {
     x: number;
     y: number;
     w: number;
     h: number;
-    cloud?: boolean;
+    cloud?: boolean; /** What it is, in a word or two, for a screen reader. */
+    label?: string;
 }
 /**
  * <hy-mitosis>: for a thing that is not here yet. One cell grows and divides into the regions
@@ -12,11 +14,12 @@ export interface Region {
  *   loader.start(regions)      regions in the element's own pixels
  *   loader.stage()             a stage of the work finished: one division
  *   loader.land(id)            that region's content is here; show it now, the cell dissolves over it
- *   loader.stall(id) / fail(id)  it goes still, or it dies; a tap fires hy-retry with { id }
+ *   loader.stall(id) / fail(id)  it goes still, or it dies; a press there, or Enter from the keyboard, fires hy-retry with { id }
  *
+ * `label` says what is loading. A screen reader hears that it is, that it is done, and what needs another try.
  * Nothing is drawn before 80ms and nothing divides before 300ms, so a quick load shows nothing.
  */
-export declare class HyMitosis extends HTMLElement {
+export declare class HyMitosis extends Base {
     private c;
     private g;
     private map;
@@ -36,9 +39,19 @@ export declare class HyMitosis extends HTMLElement {
     private ky;
     private quiet;
     private col;
+    private hear;
+    private ask;
     /** Frames drawn since start. Idle adds none. */
     frames: number;
     connectedCallback(): void;
+    private name;
+    /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
+    private tell;
+    private say;
+    /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
+    private offer;
+    private unask;
+    private themed;
     disconnectedCallback(): void;
     private get busy();
     private paint;
@@ -67,7 +80,7 @@ export declare class HyMitosis extends HTMLElement {
  * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
  * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
  */
-export declare class HySubsurface extends HTMLElement {
+export declare class HySubsurface extends Base {
     static observedAttributes: string[];
     private c?;
     private g;

@@ -61,10 +61,23 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.scrollBy
+import androidx.compose.ui.semantics.selectableGroup
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -75,7 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.asystemofcells.hyle.component.HyleControlHeight
+import com.asystemofcells.hyle.component.HyleFieldText
+import com.asystemofcells.hyle.component.hyleFieldHeight
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -129,7 +143,8 @@ internal fun HyleSelectField(
     val n = labels.size
     val committed = if (value.isEmpty()) 0 else (options.indexOf(value) + 1).coerceAtLeast(0)
 
-    val hPx = with(density) { HyleControlHeight.toPx() }
+    val tall = hyleFieldHeight()
+    val hPx = with(density) { tall.toPx() }
     val rowPx = hPx * ROW_H
     val upMax = (LOOP_ROWS + 0.5f) * rowPx + PAD_TOP_H * hPx
     val downMax = (LOOP_ROWS + 0.5f) * rowPx + PAD_BOTTOM_H * hPx
@@ -182,14 +197,13 @@ internal fun HyleSelectField(
     val closedFlag = if (committed > 0) optionPainter?.invoke(committed) else null
     val closedGlyph = if (committed == 0 && mandatory) FieldGlyph.Star else FieldGlyph.Dot
     val closedPaint = rememberCapsuleAnim(capsulePaint(c, closedGlyph, CapsuleWash.None, chevrons = true, flag = closedFlag, ring = ring))
-    val textSize = with(density) { (HyleControlHeight * FieldGeometry.TEXT_H).toSp() }
 
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(HyleControlHeight)
+                .height(tall)
                 .onSizeChanged { widthPx = it.width }
                 .hyleContainer(closedPaint)
                 .clickable(interactionSource = interaction, indication = null, role = Role.DropdownList) { open() }
@@ -197,13 +211,13 @@ internal fun HyleSelectField(
                     contentDescription = label
                     stateDescription = value.ifEmpty { placeholder }
                 }
-                .padding(start = HyleControlHeight * FieldGeometry.TEXT_START_H, end = HyleControlHeight * 1.1f),
+                .padding(start = tall * FieldGeometry.TEXT_START_H, end = tall * 1.1f),
             contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 value.ifEmpty { placeholder },
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
-                color = if (value.isEmpty()) c.textHigh.copy(alpha = 0.2f) else c.textHigh,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText),
+                color = if (value.isEmpty()) c.textMid else c.textHigh,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -222,7 +236,7 @@ internal fun HyleSelectField(
                     properties = PopupProperties(focusable = true, clippingEnabled = false),
                 ) {
                     PopoverBody(
-                        labels = labels, looped = looped, mandatory = mandatory, committed = committed,
+                        name = label, labels = labels, looped = looped, mandatory = mandatory, committed = committed,
                         optionPainter = optionPainter, hasPictures = hasPictures,
                         hPx = hPx, rowPx = rowPx, upMax = upMax, downMax = downMax, widthPx = widthPx,
                         pos = { pos }, onPos = { pos = clampPos(it) }, openT = { openT.value },
@@ -238,6 +252,7 @@ internal fun HyleSelectField(
 
 @Composable
 private fun PopoverBody(
+    name: String,
     labels: List<String>,
     looped: Boolean,
     mandatory: Boolean,
@@ -267,7 +282,6 @@ private fun PopoverBody(
     val panelColor = if (light) Color(com.asystemofcells.hyle.tokens.HyleTokens.Color.themeLightPane) else c.inset
     val rowDp = with(density) { rowPx.toDp() }
     val hDp = with(density) { hPx.toDp() }
-    val textSize = with(density) { (hDp * FieldGeometry.TEXT_H).toSp() }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
@@ -313,6 +327,16 @@ private fun PopoverBody(
                 spotShadowColor = Color.Black.copy(alpha = 0.25f)
             }
             .background(panelColor)
+            // A list of [n] with one chosen. A long one goes round, so it can always be scrolled both ways.
+            .semantics {
+                if (name.isNotBlank()) paneTitle = name
+                stateDescription = labels[selIdx]
+                selectableGroup()
+                collectionInfo = CollectionInfo(rowCount = n, columnCount = 1)
+                verticalScrollAxisRange = if (looped) ScrollAxisRange({ 1f }, { 2f }) else ScrollAxisRange({ pos() }, { (n - 1).toFloat() })
+                scrollBy { _, y -> onGlide(clampIdx(targetIdx + (y / rowPx).roundToInt())); true }
+                dismiss { onCancel(); true }
+            }
             .focusRequester(focusRequester)
             .focusable()
             .onPreviewKeyEvent { e ->
@@ -355,12 +379,18 @@ private fun PopoverBody(
                     .graphicsLayer {
                         translationY = upMax + (v - pos()) * rowPx - rowPx / 2f
                         alpha = if (pos().roundToInt() == v) 1f else ease(openT())
+                    }
+                    .semantics(mergeDescendants = true) {
+                        role = Role.RadioButton
+                        selected = idx == committed
+                        collectionItemInfo = CollectionItemInfo(rowIndex = idx, rowSpan = 1, columnIndex = 0, columnSpan = 1)
+                        onClick { onCommit(clampIdx(v)); true }
                     },
             ) {
                 Text(
                     labels[idx],
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
-                    color = if (idx == 0) c.textHigh.copy(alpha = 0.2f) else c.textHigh,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = HyleFieldText),
+                    color = if (idx == 0) c.textMid else c.textHigh,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier

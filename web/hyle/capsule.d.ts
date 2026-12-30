@@ -1,21 +1,27 @@
 import { HyControl } from './control.js';
+import { Base } from './style.js';
 /**
  * <hy-capsule>: a text field. Wraps your own <input>, so forms and autofill work as usual.
  *
  *   <hy-capsule hint="Letters only"><input required pattern="[A-Za-z ]+" placeholder="Name"></hy-capsule>
  *
  * It reads the input's own validity. Set `check` to a function returning a hint to add a rule. Nothing is called wrong
- * while it is still being typed: that waits until the field is left, and clears the moment it is right.
+ * while it is still being typed: that waits until the field is left, and clears the moment it is right. The input stays
+ * where it was put, and can be replaced or added later.
  */
-export declare class HyCapsule extends HTMLElement {
+export declare class HyCapsule extends Base {
     check?: (value: string) => string | null;
     private input;
-    private cap;
-    private hint;
+    private hint?;
     private was;
     private judged;
     private late;
+    private seen?;
     connectedCallback(): void;
+    disconnectedCallback(): void;
+    private cleared;
+    /** Finds the input, now or when it changes. */
+    private adopt;
     get value(): string;
     set value(v: string);
     /** Marks an empty required field too. Returns true when the field can go. */
@@ -29,7 +35,8 @@ export declare class HyCapsule extends HTMLElement {
  *   <hy-select label="Country" name="country" required><option value="in">India</option><option value="np">Nepal</option></hy-select>
  *
  * Short lists stop at their ends; more than eight options loop, four rows either side. It goes with its form like a
- * <select>, and its options, value and disabled can change at any time. Fires hy-change with { value, label }.
+ * <select>, takes a <label>, and its options, value and disabled can change at any time. A first option with an empty
+ * value is the empty choice; without one, there is one called "Select". Fires hy-change with { value, label }.
  */
 export declare class HySelect extends HyControl {
     static observedAttributes: string[];
@@ -40,6 +47,7 @@ export declare class HySelect extends HyControl {
     private hear;
     private list;
     private worth;
+    private shut;
     private rows;
     private wanted;
     private marked;
@@ -57,7 +65,7 @@ export declare class HySelect extends HyControl {
     private typedAt;
     private wheel;
     private id_;
-    private seen;
+    private seen?;
     get loops(): boolean;
     get value(): string;
     set value(v: string);
@@ -65,6 +73,7 @@ export declare class HySelect extends HyControl {
     connectedCallback(): void;
     disconnectedCallback(): void;
     private away;
+    private chosen;
     attributeChangedCallback(name: string, _: string | null, now: string | null): void;
     protected focal(): HTMLButtonElement;
     protected refuse(): void;
@@ -80,8 +89,10 @@ export declare class HySelect extends HyControl {
     private get row();
     private mod;
     private clamp;
-    /** The copy of the chosen row nearest to where the list is now. */
+    /** The copy of a row nearest to where the list is now. */
     private near;
+    /** From `v`, the next row that can be chosen in a direction; where there is none, where it was. */
+    private free;
     private settle;
     private show;
     private hide;
@@ -92,19 +103,20 @@ export declare class HySelect extends HyControl {
 }
 /**
  * <hy-switch on loss>Label</hy-switch>. `loss`: off is itself a bad outcome, so off shows carnelian.
- * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on.
+ * It goes with its form like a checkbox: `name`, and `value` ("on" without one) when it is on. Its words stay where they
+ * were put; a <label> or `label` names it when it has none.
  */
 export declare class HySwitch extends HyControl {
     static observedAttributes: string[];
-    private cap;
-    private words;
+    private own?;
     private first;
-    private seen;
+    private ro?;
     connectedCallback(): void;
-    /** New words put in the switch move to where its words sit. */
-    private read;
+    disconnectedCallback(): void;
+    /** New words put in the switch may have swept the badge and the disc out. */
+    private whole;
     attributeChangedCallback(): void;
-    protected focal(): HTMLElement;
+    protected focal(): null;
     protected refuse(): void;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | null): void;
@@ -114,6 +126,8 @@ export declare class HySwitch extends HyControl {
     set value(v: string);
     private flip;
     protected refresh(): void;
+    /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */
+    private reach;
 }
 /** One large question. Resolves true only on the filled answer. */
 export declare function confirmSheet(question: string, yes?: string, no?: string): Promise<boolean>;

@@ -2,8 +2,10 @@
 //   node scripts/test-controls.mjs      needs Chrome (CHROME=/path/to/chrome when it is not on the PATH), installs nothing
 import { bundle } from './lib/web.mjs';
 import { visit } from './lib/chrome.mjs';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { root } from './lib/tokens.mjs';
 
 const html = `<!doctype html><meta charset="utf-8"><style>${readFileSync(join(root, 'web/hyle.css'), 'utf8')}</style>
@@ -36,7 +38,7 @@ await test('a form sends values, not words, and only what is chosen', () => is(s
 await test('an empty required choice stops the form, shows it and takes focus', async () => {
   is(f.checkValidity(), false, 'valid'); $('#go button').click(); await wait();
   is([$('#when').hasAttribute('data-needed'), $('#when').getAttribute('aria-invalid')], [true, 'true'], 'choice'); is(document.activeElement, $('#when button'), 'focus');
-  is([$('#land .hy-cap').dataset.glyph, $('#land .value').getAttribute('aria-invalid')], ['alert', 'true'], 'select'); is($('#post .hy-cap').dataset.glyph, 'alert', 'field');
+  is([$('#land .hy-cap').dataset.glyph, $('#land .value').getAttribute('aria-invalid')], ['alert', 'true'], 'select'); is($('#post').dataset.glyph, 'alert', 'field');
 });
 await test('arrows move a choice and pass over a disabled tile', () => { $('#when button').focus(); key(document.activeElement, 'ArrowRight'); is($('#when').value, 'w', 'one step'); key(document.activeElement, 'ArrowRight'); is([$('#when').value, document.activeElement.textContent], ['y', 'Year'], 'two steps'); is($('#when').hasAttribute('data-needed'), false, 'mark cleared'); });
 await test('a disabled tile does not answer', () => { $('#when').children[3].click(); is($('#when').value, 'y', 'value'); });
@@ -51,21 +53,21 @@ await test('the select says it is a list, and says each option as the arrows pas
 await test('Escape closes the select and keeps what was there', () => { const b = $('#land .value'); key(b, 'Enter'); key(b, 'ArrowDown'); key(b, 'Escape'); is([$('#land').value, b.getAttribute('aria-expanded')], ['np', 'false'], 'value'); });
 await test('typing finds an option, and a long list goes round', () => { const b = $('#long .value'); b.focus(); key(b, 'k'); is(spoken('long')[1], 'K', 'typed'); key(b, 'ArrowDown'); key(b, 'ArrowDown'); is(spoken('long')[1], 'Select', 'round'); key(b, 'ArrowDown'); key(b, 'Enter'); is($('#long').value, 'A', 'taken'); });
 await test('a screen reader can press an option', () => { const b = $('#land .value'); key(b, 'Enter'); document.querySelectorAll('#land [role=option]')[1].click(); is($('#land').value, 'in', 'value'); });
-await test('the switch is said and sent', async () => { const c = $('#sw [role=switch]'); is([c.getAttribute('aria-label'), c.getAttribute('aria-checked')], ['Mail me', 'false'], 'off'); key(c, ' '); is([c.getAttribute('aria-checked'), sent().includes('mail=yes')], ['true', true], 'on'); });
+await test('the switch is said and sent', async () => { const c = $('#sw'); is([c.getAttribute('role'), c.textContent.trim(), c.getAttribute('aria-checked')], ['switch', 'Mail me', 'false'], 'off'); key(c, ' '); is([c.getAttribute('aria-checked'), sent().includes('mail=yes')], ['true', true], 'on'); });
 await test('an address is not called wrong until it is left', async () => {
-  const i = $('#post input'), g = () => $('#post .hy-cap').dataset.glyph, type = (v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+  const i = $('#post input'), g = () => $('#post').dataset.glyph, type = (v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
   f.reset(); await wait(); i.focus(); type('m'); is([g(), i.getAttribute('aria-invalid')], ['dot', 'false'], 'first letter'); type('mira@'); is(g(), 'dot', 'half way'); i.blur(); is([g(), i.getAttribute('aria-invalid')], ['alert', 'true'], 'left');
   i.focus(); type('mira@x'); is(g(), 'check', 'right at once'); i.blur();
 });
-await test('a reset puts everything back', async () => { $('#sw').on = true; $('#when').value = 'd'; $('#land').value = 'in'; f.reset(); await wait(); is([sent(), $('#when').value, $('#land').value, $('#sw').on, $('#post .hy-cap').dataset.glyph], [['days=2', 'long=C', 'post='], '', '', false, 'star'], 'state'); });
+await test('a reset puts everything back', async () => { $('#sw').on = true; $('#when').value = 'd'; $('#land').value = 'in'; f.reset(); await wait(); is([sent(), $('#when').value, $('#land').value, $('#sw').on, $('#post').dataset.glyph], [['days=2', 'long=C', 'post='], '', '', false, 'star'], 'state'); });
 await test('a filled form can go', async () => { let went = 0; f.addEventListener('submit', (e) => { e.preventDefault(); went = sent(); }); $('#when').value = 'w'; $('#land').value = 'lk'; $('#post').value = 'a@b.in'; $('#go button').click(); await wait(); is(went, ['when=w', 'days=2', 'land=lk', 'long=C', 'post=a@b.in'], 'sent'); });
 await test('a disabled fieldset switches everything off', async () => {
-  $('#set').disabled = true; await wait(); is(sent(), [], 'sent'); is([$('#land .value').disabled, $('#land .hy-cap').dataset.glyph, $('#sw [role=switch]').getAttribute('aria-disabled'), $('#sw [role=switch]').tabIndex], [true, 'off', 'true', -1], 'off');
+  $('#set').disabled = true; await wait(); is(sent(), [], 'sent'); is([$('#land .value').disabled, $('#land .hy-cap').dataset.glyph, $('#sw').getAttribute('aria-disabled'), $('#sw').tabIndex], [true, 'off', 'true', -1], 'off');
   $('#sw').click(); is($('#sw').on, false, 'switch'); $('#set').disabled = false; await wait(); is([$('#land .value').disabled, $('#land').value], [false, 'lk'], 'on again');
 });
 await test('new words in a button are drawn, and disabled looks and acts disabled', async () => {
   const b = $('#act button'), d = () => $('#act path').getAttribute('d'), was = d(); let pressed = 0; b.addEventListener('click', () => pressed++);
-  b.textContent = 'Saving everything'; await wait(); is([b.querySelector(':scope > b')?.textContent, b.dataset.name, b.querySelectorAll('hy-light').length, d() !== was], ['Saving everything', 'Saving everything', 1, true], 'words');
+  b.textContent = 'Saving everything'; await wait(); is([b.textContent, b.dataset.name, b.querySelectorAll('hy-light').length, d() !== was], ['Saving everything', 'Saving everything', 1, true], 'words');
   b.disabled = true; await wait(); is([$('#act path').classList.contains('dormant'), getComputedStyle(b).cursor], [true, 'default'], 'look'); b.click(); is(pressed, 0, 'press'); b.disabled = false; await wait(); is($('#act path').classList.contains('dormant'), false, 'awake');
   b.removeAttribute('data-where'); await wait(); is(b.querySelectorAll('hy-light').length, 0, 'light');
 });
@@ -75,7 +77,7 @@ await test('tiles can be added, taken away and marked from outside', async () =>
 });
 await test('options, value and the switch follow their attributes', async () => {
   const s = $('#land'); s.value = 'np'; const o = document.createElement('option'); o.value = 'bt'; o.textContent = 'Bhutan'; s.prepend(o); await wait(); is([s.value, s.querySelectorAll('[role=option]').length], ['np', 5], 'added'); s.setAttribute('value', 'bt'); is([s.value, $('#land .value').textContent], ['bt', 'Bhutan'], 'value');
-  $('#long').setAttribute('options', 'X,Y'); is($('#long').value, '', 'gone'); const w = $('#sw'); w.setAttribute('on', ''); is(w.querySelector('[role=switch]').getAttribute('aria-checked'), 'true', 'on'); w.textContent = 'Write to me'; await wait(); is([w.querySelector('[role=switch]')?.getAttribute('aria-label'), w.children.length], ['Write to me', 1], 'words');
+  $('#long').setAttribute('options', 'X,Y'); is($('#long').value, '', 'gone'); const w = $('#sw'); w.setAttribute('on', ''); is(w.getAttribute('aria-checked'), 'true', 'on'); w.textContent = 'Write to me'; await wait(); is([w.textContent, w.querySelectorAll('.badge').length, w.querySelectorAll('.hy-disc').length], ['Write to me', 1, 1], 'words');
 });
 await test('a menu opens on its first entry, moves with arrows and says which one was taken', async () => {
   const b = $('#more button'); b.focus(); b.click(); await wait(); const m = $('.hy-menu'); is([m.getAttribute('role'), b.getAttribute('aria-expanded'), document.activeElement.textContent], ['menu', 'true', 'Move'], 'open');
@@ -84,16 +86,114 @@ await test('a menu opens on its first entry, moves with arrows and says which on
   b.click(); await wait(); key(document.activeElement, 'Escape'); is([$('.hy-menu'), document.activeElement], [null, b], 'closed');
 });
 await test('a choice that does not fit stands up, lit from above, with every tile drawn', async () => {
-  const box = document.createElement('div'); box.style.width = '150px'; box.innerHTML = '<hy-cells choice="one" shape="square" foldable label="State"><button>At rest</button><button aria-checked="true" data-where="local">Working here</button><button disabled>Working elsewhere</button></hy-cells>'; document.body.append(box); await wait(80);
+  const box = document.createElement('div'); box.style.width = '150px'; box.innerHTML = '<hy-cells choice="one" shape="square" label="State"><button>At rest</button><button aria-checked="true" data-where="local">Working here</button><button disabled>Working elsewhere</button></hy-cells>'; document.body.append(box); await wait(80);
   const fill = (q) => { const p = box.querySelector(q); return p && getComputedStyle(p).fill.replace(/"/g, ''); };
   is([box.firstChild.hasAttribute('data-col'), box.querySelectorAll('path.tile').length, fill('path.tile:not(.on):not(.dormant)'), fill('path.tile.on'), fill('path.tile.dormant'), fill('path.rim')], [true, 3, 'url(#hy-body-col)', 'url(#hy-on-col)', 'none', 'none'], 'column');
   const g = document.querySelector('#hy-on-col'); is([g.getAttribute('x2'), Number(g.getAttribute('y2')) < 0.5], ['1', true], 'turned back'); box.remove();
 });
+// A tiny stand-in for what React and Vue do: they keep the nodes they made and move them by hand.
+const put = (h, css = '') => { const d = document.createElement('div'); d.style.cssText = css; d.innerHTML = h; document.body.append(d); return d; };
+await test('what is switched off, asleep or working never reaches the button’s own listener', async () => {
+  const d = put('<hy-cells><button aria-disabled="true">A</button></hy-cells><hy-cells><button data-form="dormant">B</button></hy-cells><hy-cells disabled><button>C</button></hy-cells><hy-cells><button data-act="send">D</button></hy-cells>'); await wait();
+  const got = [], [a, b, c, w] = d.querySelectorAll('button'); for (const x of [a, b, c, w]) { x.addEventListener('click', () => got.push(x.dataset.name)); x.onclick = () => got.push(x.dataset.name); }
+  for (const x of [a, b, c]) x.click(); is(got, [], 'pressed');
+  let end; const run = w.parentNode.work(new Promise((r) => (end = r))); w.click(); is(got, [], 'while working'); is(w.getAttribute('aria-busy'), 'true', 'busy'); end(); await run; w.click(); is(got, ['D', 'D'], 'after'); d.remove();
+});
+await test('work that fails says so until the next press', async () => {
+  const d = put('<hy-cells><button>Sync</button></hy-cells>'), c = d.firstChild; await wait(); await c.work(Promise.reject(new Error('no'))).catch(() => {}); await wait(500);
+  is([c.querySelector('hy-light')?.getAttribute('aria-label'), c.querySelector('path').classList.contains('died')], ['Did not work', true], 'shown'); c.querySelector('button').click(); await wait(400); is([c.querySelector('hy-light'), c.querySelector('path').classList.contains('died')], [null, false], 'cleared'); d.remove();
+});
+await test('the first field to be wrong shows it too, also one that is empty', async () => {
+  const d = put('<form><hy-capsule><input required name="a"></hy-capsule><hy-capsule><input required name="b"></hy-capsule><button>Go</button></form>'), all = [...d.querySelectorAll('hy-capsule')]; await wait(); d.querySelector('button').click(); await wait();
+  is(all.map((c) => [c.dataset.glyph, c.querySelector('input').getAttribute('aria-invalid'), c.querySelector('.hint').textContent]), [['alert', 'true', 'Needed'], ['alert', 'true', 'Needed']], 'both'); is(document.activeElement.name, 'a', 'focus');
+  const i = all[0].querySelector('input'); i.value = 'x'; i.dispatchEvent(new Event('input', { bubbles: true })); is([all[0].dataset.glyph, i.hasAttribute('aria-describedby')], ['dot', false], 'filled'); d.firstChild.reset(); await wait(); is(all.map((c) => c.dataset.glyph), ['star', 'star'], 'reset'); d.remove();
+});
+await test('a field keeps the hints the page gave it', async () => {
+  const d = put('<p id="own">Yours</p><hy-capsule><input required aria-describedby="own"></hy-capsule>'), c = d.querySelector('hy-capsule'), i = c.querySelector('input'); await wait(); is(i.getAttribute('aria-describedby'), 'own', 'before'); c.report(); is(i.getAttribute('aria-describedby').split(' ').length, 2, 'both'); c.value = 'x'; is(i.getAttribute('aria-describedby'), 'own', 'after'); d.remove();
+});
+await test('a framework can go on moving the nodes it made', async () => {
+  const d = put('<hy-cells id="r"></hy-cells><hy-capsule id="q"></hy-capsule><hy-switch id="z"></hy-switch>'), r = d.querySelector('#r'), q = d.querySelector('#q'), z = d.querySelector('#z'); await wait();
+  const a = document.createElement('button'), t = document.createTextNode('One'), b = document.createElement('button'); a.append(t); b.textContent = 'Two'; r.appendChild(b); r.insertBefore(a, b); await wait(); is(r.cells.map((x) => x.dataset.name), ['One', 'Two'], 'added');
+  t.nodeValue = 'Won'; await wait(); is([a.dataset.name, t.parentNode === a], ['Won', true], 'text'); r.removeChild(a); await wait(); is(r.querySelectorAll('path.body').length, 1, 'one left'); r.replaceChildren(a); await wait(); is([r.querySelectorAll('svg').length, r.cells.length], [1, 1], 'all replaced');
+  const i = document.createElement('input'); i.required = true; q.appendChild(i); await wait(); is([q.dataset.glyph, i.parentNode === q], ['star', true], 'field'); q.removeChild(i); await wait(); const j = document.createElement('input'); j.value = 'v'; q.appendChild(j); await wait(); is([q.value, q.dataset.glyph], ['v', 'dot'], 'another field');
+  const w = document.createTextNode('Glow'); z.appendChild(w); await wait(); w.nodeValue = 'Dim'; is(z.textContent, 'Dim', 'switch'); z.removeChild(w); d.remove();
+});
+await test('right to left, the chosen tile is under its own word', async () => {
+  const d = put('<hy-cells choice="one" shape="square" label="x"><button aria-checked="true">First</button><button>Second one</button><button>Third</button></hy-cells>', 'direction:rtl;width:500px'); await wait();
+  const b = d.querySelector('button').getBoundingClientRect(), p = d.querySelector('path.tile.on').getBoundingClientRect(); is(Math.abs(b.left - p.left) < 14 && Math.abs(b.right - p.right) < 14, true, ['tile', p.left, p.right, 'word', b.left, b.right].join(' '));
+  d.querySelector('button').focus(); key(document.activeElement, 'ArrowLeft'); is(document.activeElement.textContent, 'Second one', 'left is forward'); d.remove();
+});
+await test('Home and End reach the ends of a choice', () => { const d = put('<hy-cells choice="one" label="x"><button disabled>A</button><button>B</button><button aria-checked="true">C</button><button>D</button></hy-cells>'), c = d.firstChild; c.cells[2].focus(); key(document.activeElement, 'Home'); is(c.value, 'B', 'home'); key(document.activeElement, 'End'); is(c.value, 'D', 'end'); d.remove(); });
+await test('a <label> names a control and a press on it lands', async () => {
+  const d = put('<label for="s1">Wake me</label><hy-switch id="s1"></hy-switch><label for="s2">Land</label><hy-select id="s2" options="A,B"></hy-select><label for="s3">Span</label><hy-cells id="s3" choice="one"><button>A</button><button>B</button></hy-cells>'); await wait(); const [a, b] = d.querySelectorAll('label');
+  is([$('#s1').getAttribute('aria-label'), $('#s2 .value').getAttribute('aria-label'), $('#s3').getAttribute('aria-label')], ['Wake me', 'Land', 'Span'], 'names'); a.click(); is($('#s1').on, true, 'switch'); b.click(); is(document.activeElement === $('#s2 .value'), true, 'select'); d.remove();
+});
+await test('a select reads its options as a <select> does', async () => {
+  const d = put('<form><hy-select name="c" required label="C"><option value="">Pick a coat</option><option value="r">Red</option><option value="g" disabled>Green</option><option value="b">Blue</option></hy-select></form>'), s = d.querySelector('hy-select'), b = s.querySelector('.value'); await wait();
+  is([b.textContent, s.value, s.checkValidity(), s.querySelectorAll('[role=option]').length], ['Pick a coat', '', false, 4], 'empty'); b.focus(); key(b, 'Enter'); key(b, 'ArrowDown'); key(b, 'ArrowDown'); key(b, 'Enter'); is(s.value, 'b', 'over the disabled one');
+  key(b, 'Enter'); s.querySelectorAll('[role=option]')[2].click(); is([s.value, s.querySelectorAll('[role=option]')[2].getAttribute('aria-disabled')], ['b', 'true'], 'cannot be taken'); key(b, 'Escape'); d.remove();
+});
+await test('inside a shadow root everything is dressed', async () => {
+  const d = put('<div></div>'), root = d.firstChild.attachShadow({ mode: 'open' }); root.innerHTML = '<hy-cells choice="one" label="x"><button aria-checked="true">A</button><button>B</button></hy-cells><hy-capsule><input placeholder="Name"></hy-capsule><hy-light kind="local"></hy-light>'; await wait();
+  const c = root.querySelector('hy-cells'), cap = root.querySelector('hy-capsule'); is([getComputedStyle(c).display, getComputedStyle(cap).borderRadius, getComputedStyle(cap.querySelector('input')).borderTopWidth], ['inline-flex', '999px', '0px'], 'style');
+  const f = getComputedStyle(root.querySelector('path.on')).fill; is([f.includes('#hy-on'), !!root.querySelector('#hy-on'), getComputedStyle(root.querySelector('#hy-on stop')).stopColor !== 'rgb(0, 0, 0)'], [true, true, true], 'gradient ' + f); d.remove();
+});
+await test('a region that did not load can be tried again from the keyboard, and is said', async () => {
+  const d = put('<hy-mitosis label="Notes"></hy-mitosis>', 'position:relative;width:400px;height:300px'), m = d.firstChild, again = []; m.addEventListener('hy-retry', (e) => again.push(e.detail.id)); await wait();
+  m.start({ a: { x: 0, y: 0, w: 190, h: 300, label: 'Photo' }, b: { x: 210, y: 0, w: 190, h: 300 } }); is([m.getAttribute('aria-busy'), m.querySelector('[role=progressbar]').getAttribute('aria-label')], ['true', 'Notes'], 'loading'); m.fail('a'); m.land('b'); await wait(900);
+  const b = m.querySelector('button'); is([b.getAttribute('aria-label'), m.getAttribute('aria-busy'), m.querySelector('[role=status]').textContent], ['Photo. Did not load. Try again', 'false', 'Photo. Did not load. Try again'], 'said'); b.focus(); b.click(); is([again, m.querySelector('button'), m.getAttribute('aria-busy')], [['a'], null, 'true'], 'tried'); m.land('a'); await wait(500); is([m.getAttribute('aria-busy'), m.querySelector('[role=status]').textContent], ['false', 'Loaded'], 'whole'); d.remove();
+});
+await test('long words are cut with an ellipsis and stay inside', async () => {
+  const d = put('<hy-cells><button data-form="primary">Save every single change to the whole collection</button></hy-cells><hy-cells choice="one" label="x"><button>Everything that was ever collected here</button><button>None</button></hy-cells>', 'width:180px'); await wait(80);
+  is([...d.querySelectorAll('hy-cells')].map((c) => c.offsetWidth <= 180 && c.cells.every((b) => b.getBoundingClientRect().right <= d.getBoundingClientRect().right + 0.5)), [true, true], 'inside'); d.remove();
+});
+await test('a label on a light can come later', async () => { const l = document.createElement('hy-light'); document.body.append(l); l.setAttribute('label', 'Here'); is([l.getAttribute('role'), l.getAttribute('aria-label')], ['img', 'Here'], 'said'); l.removeAttribute('label'); is(l.hasAttribute('role'), false, 'gone'); l.remove(); });
+await test('what is taken off the page stops listening to it', async () => {
+  let n = 0; const add = document.addEventListener, off = document.removeEventListener; document.addEventListener = function (...a) { n++; return add.apply(this, a); }; document.removeEventListener = function (...a) { n--; return off.apply(this, a); };
+  try { for (const t of ['hy-cells', 'hy-capsule', 'hy-theme', 'hy-mitosis']) { const d = put('<' + t + '>' + (t === 'hy-cells' ? '<button>A</button>' : '<input>') + '</' + t + '>'); await wait(10); d.remove(); await wait(10); is(n, 0, t); } } finally { document.addEventListener = add; document.removeEventListener = off; }
+});
+await test('three hundred buttons are laid out in a moment', async () => { const t0 = performance.now(), d = put(Array.from({ length: 300 }, (_, i) => '<hy-cells><button>Item ' + i + '</button></hy-cells>').join('')); await new Promise((r) => setTimeout(r)); const ms = performance.now() - t0; is(d.querySelectorAll('path.body').length, 300, 'drawn'); d.remove(); if (ms > 1500) throw new Error(Math.round(ms) + ' ms'); });
 await test('a change from outside settles: nothing keeps redrawing', async () => { await wait(900); let n = 0; const o = new MutationObserver((r) => (n += r.length)); o.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); await wait(400); is(n, 0, 'mutations while idle'); });
 await fetch('/said', { method: 'POST', body: JSON.stringify(out) });
 </script>`;
 
 const out = await visit(html);
+
+// Other pages: a phone 320 wide, one that allows no <style>, and one in the person's own few colours.
+const check = `const out = [], test = (name, ok) => out.push([!!ok, name]), $ = (s) => document.querySelector(s), wait = (ms) => new Promise((r) => setTimeout(r, ms));`;
+const said = `await fetch('/said', { method: 'POST', body: JSON.stringify(out) });`, sheet = readFileSync(join(root, 'web/hyle.css'), 'utf8');
+const small = `<!doctype html><meta name="viewport" content="width=device-width"><style>${sheet} body { margin: 10px; }</style><body>
+<hy-cells id="w" choice="one" label="x"><button>Day</button><button>Week</button><button>Month</button><button>Quarter</button><button>Year</button><button>All of it</button></hy-cells>
+<div style="position:absolute;right:10px;top:330px"><hy-cells id="m"><button data-form="more" data-menu="Move to another place,Remove">More</button></hy-cells></div>
+<script>${bundle()}</script><script type="module">${check}
+await wait(100); test('at 320 a choice that does not fit stands up', $('#w').hasAttribute('data-col') && document.documentElement.scrollWidth <= innerWidth);
+$('#m button').click(); await wait(400); const r = $('.hy-menu').getBoundingClientRect(); test(\`at 320 a menu stays on the screen, above its button when there is no room below (\${Math.round(r.left)} to \${Math.round(r.right)}, \${Math.round(r.top)} to \${Math.round(r.bottom)})\`, r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && $('.hy-menu').hasAttribute('data-up'));
+${said}</script>`;
+out.push(...await visit(`<!doctype html><body><iframe id="f" width="320" height="400"></iframe><script>document.getElementById('f').srcdoc = ${JSON.stringify(small).replace(/<\//g, '<\\/')};</script>`));
+
+const dir = mkdtempSync(join(tmpdir(), 'hyle-strict-'));
+writeFileSync(join(dir, 'hyle.css'), sheet); writeFileSync(join(dir, 'hyle.js'), `${bundle()}\nwindow.Hyle = Hyle;`);
+writeFileSync(join(dir, 'page.html'), `<!doctype html><link rel="stylesheet" href="hyle.css"><body><hy-cells id="c"><button data-form="primary">Go</button></hy-cells><hy-capsule id="p"><input></hy-capsule><hy-theme></hy-theme><script src="hyle.js"></script><script type="module" src="said.js"></script></body>`);
+writeFileSync(join(dir, 'said.js'), `${check}
+await wait(100); const stop = $('#hy-lit stop'), look = () => getComputedStyle(stop).stopColor, was = look();
+test('a page that allows no <style> still gets every one of ours', getComputedStyle($('#c')).display === 'inline-flex' && getComputedStyle($('#p input')).borderTopWidth === '0px' && was !== 'rgb(0, 0, 0)');
+Hyle.setAccent('#5cc0a8'); const now = look(); Hyle.setAccent(null); test('an accent goes on and comes off there too', now !== was && look() === was);
+const v = Hyle.wearTheme({ name: 'T', species: 'paper', accent: '#c07a2c' }); const worn = getComputedStyle($('#c')).getPropertyValue('--hy-accent'); Hyle.wearTheme(null); test('and a theme', v.ok && worn && getComputedStyle($('#c')).getPropertyValue('--hy-accent') !== worn);
+${said}`);
+out.push(...await visit('page.html', { folder: dir, headers: { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'" } }));
+rmSync(dir, { recursive: true, force: true });
+
+out.push(...await visit(`<!doctype html><style>${sheet}</style><body><hy-cells id="c" choice="one" label="x"><button aria-checked="true">On</button><button>Off</button><button disabled>No</button></hy-cells><hy-switch id="a" on>A</hy-switch><hy-switch id="b">B</hy-switch>
+<script>${bundle()}</script><script type="module">${check}
+await wait(100); const bg = (s) => getComputedStyle($(s)).backgroundColor, [on, off, no] = $('#c').cells;
+test('the few-colours setting is on in this test', matchMedia('(forced-colors: active)').matches);
+test('there, the chosen tile is filled, the others are not, and one that is off looks it', getComputedStyle(on).backgroundColor !== getComputedStyle(off).backgroundColor && getComputedStyle(no).borderTopStyle === 'dashed');
+test('there, a switch that is on differs from one that is off', bg('#a .hy-disc') !== bg('#b .hy-disc'));
+${said}</script>`, { flags: ['--force-high-contrast'] }));
+
+// On a server there is no page at all: the package has to load and do nothing.
+try { const m = await import(pathToFileURL(join(root, 'web/hyle/index.js')).href); out.push([typeof m.grow === 'function' && m.grow(m.HYLE).ok, 'it loads on a server']); } catch (x) { out.push([false, `it loads on a server\n        ${x.message}`]); }
+
 for (const [ok, name] of out) console.log(`  ${ok ? 'ok ' : 'NO '} ${name}`);
 const bad = out.filter(([ok]) => !ok).length;
 console.log(bad ? `${bad} of ${out.length} failed` : `${out.length} passed`);

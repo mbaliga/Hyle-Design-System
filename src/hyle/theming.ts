@@ -23,6 +23,9 @@ export interface Theme {
   organism?: string;
 }
 
+/** A theme as it comes out of a JSON file, where `species` is only known to be text. It is checked when it is worn. */
+export type ThemeFile = Omit<Partial<Theme>, 'species'> & { species?: string };
+
 /** `moves`: 3 the whole field, 2 a loop, 1 one transition, 0 still. `lift`: how far below white the light ground stands. */
 export const SPECIES: Record<Species, { lean: number; moves: number; grounds: 'both' | 'dark' | 'void'; lift: number }> = {
   glass: { lean: 0.55, moves: 3, grounds: 'both', lift: 0 },
@@ -56,7 +59,7 @@ const two = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
 const HEX = /^#[0-9a-f]{6}$/;
 
 /** What is wrong with a theme before anything is grown from it. Empty when it can be tried. */
-export function faults(t: Partial<Theme>): string[] {
+export function faults(t: ThemeFile): string[] {
   const out: string[] = [];
   if (!t.name || typeof t.name !== 'string' || t.name.length > 40) out.push('name: a few words, 40 letters at most');
   if (!t.species || !(t.species in SPECIES)) out.push(`species: one of ${Object.keys(SPECIES).join(', ')}`);
@@ -137,7 +140,7 @@ function roles(t: Theme, th: 'dark' | 'light', accent: string, changes: Change[]
 }
 
 /** Everything a theme decides, or why it cannot be worn. */
-export function grow(raw: Partial<Theme>): Verdict {
+export function grow(raw: ThemeFile): Verdict {
   const problems = faults(raw);
   if (problems.length) return { ok: false, problems };
   const t = raw as Theme, asked = t.accent.toLowerCase(), changes: Change[] = [];

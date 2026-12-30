@@ -186,13 +186,13 @@ $$('[data-work]').forEach((b) => b.addEventListener('click', () => { const c = b
 $('[data-ask]').addEventListener('click', async (e) => { const b = e.currentTarget, c = b.closest('hy-cells'); if (await confirmSheet('This lets it go for good.', 'Let it go')) { voice('failed'); c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: calm() ? 0 : 260, fill: 'forwards' }); await wait(1400); c.getAnimations().forEach((a) => a.cancel()); c.grow(0.5); } });
 
 /* ---- hands: whatever the field in use is showing, very large */
-const macro = $('#macro'), first = $('#hands hy-capsule .hy-cap');
+const macro = $('#macro'), first = $('#hands hy-capsule');
 macro.innerHTML = first.querySelector('.badge').outerHTML;
 let watched = null;
 const mirror = (cap) => { watched = cap; for (const a of ['data-glyph', 'data-wash', 'data-held']) { const v = cap.getAttribute(a); if (v === null) macro.removeAttribute(a); else macro.setAttribute(a, v); } macro.style.setProperty('--c', cap.style.getPropertyValue('--c')); macro.style.setProperty('--reach', cap.closest('hy-switch') ? '46' : cap.style.getPropertyValue('--reach') || '55'); };
 const eye = new MutationObserver((l) => { const c = l[l.length - 1].target; if (c === watched || !watched) mirror(c); });
-$$('#hands .work .hy-cap').forEach((c) => { eye.observe(c, { attributes: true, attributeFilter: ['data-glyph', 'data-wash', 'data-held'] }); c.addEventListener('focusin', () => mirror(c)); c.addEventListener('click', () => requestAnimationFrame(() => mirror(c))); });
-mirror($('#s-glow .hy-cap'));
+$$('#hands .work :is(hy-capsule, hy-select .hy-cap, hy-switch)').forEach((c) => { eye.observe(c, { attributes: true, attributeFilter: ['data-glyph', 'data-wash', 'data-held'] }); c.addEventListener('focusin', () => mirror(c)); c.addEventListener('click', () => requestAnimationFrame(() => mirror(c))); });
+mirror($('#s-glow'));
 $('#s-glow').addEventListener('hy-change', (e) => { $('#s-glow').setAttribute('data-on', e.detail.on); });
 const form = $('#form'), said = $('#said'), clear = $('#clear'), fields = $$('hy-capsule', form);
 form.addEventListener('submit', (e) => e.preventDefault());

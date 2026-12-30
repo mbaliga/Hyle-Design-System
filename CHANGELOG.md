@@ -42,6 +42,14 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
 - `hy-select` is read aloud option by option, takes `<option>` children, and has Home and End. Menus move by arrow keys.
 - Controls follow changes made from outside: words, options, `disabled`, what is chosen, tiles added or taken away.
 - `hy-capsule` waits until a field is left before calling it wrong.
+- What is switched off, asleep or already working never reaches the listener on the button itself.
+- The web controls leave the page's own nodes where they are, so React and Vue can go on changing them. They load on a server,
+  work under a strict content policy and inside a shadow root, follow `dir="rtl"`, and keep their state visible in forced
+  colours. The words Hyle says itself are in `words`.
+- A group that does not fit stands up by itself (`foldable` is no longer needed). A menu stays on the screen.
+- `hy-mitosis`: a region that stalled or died is a real button, reached by keyboard and named to a screen reader.
+- Android fields, lists and switch rows grow with the phone's text size, say their name, that they are needed and what is
+  wrong on the field itself, and mirror right to left. A long error goes under the field, whole. List rows say which is chosen.
 - The older knob, dial, fader, slider and joystick have a keyboard and a screen reader name, move when `value` is set in
   code, and wear the page's theme.
 - `web/` is committed: an install from git or a packed copy works with no build step. `scripts/test-install.mjs` proves it

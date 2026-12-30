@@ -1,8 +1,8 @@
 import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
-import { grow, type Grown, type Theme, type Verdict } from './theming.js';
+import { grow, type Grown, type ThemeFile, type Verdict } from './theming.js';
 import { neck } from './membrane.js';
-import { define, filled, fills, still } from './style.js';
+import { Base, define, dress, filled, fills, still, words } from './style.js';
 
 export type Mode = 'light' | 'dark' | 'auto';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
@@ -22,14 +22,10 @@ export const getMode = () => mode;
 
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
 export function setAccent(hex: string | null) {
-  const root = document.documentElement, id = 'hy-accent';
-  document.getElementById(id)?.remove();
-  if (hex) {
+  const root = document.documentElement;
+  if (!hex) dress('hy-accent', null); else {
     const roles = (th: 'dark' | 'light') => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
-    const s = document.createElement('style');
-    s.id = id;
-    s.textContent = `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`;
-    document.head.append(s);
+    dress('hy-accent', `:root[data-theme="dark"]{${roles('dark')}}:root[data-theme="light"]{${roles('light')}}`);
   }
   root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
 }
@@ -46,24 +42,20 @@ export function themeRoles(g: Grown, th: 'dark' | 'light', id = ''): string {
  * Put a theme on the page, or on one part of it. A theme that cannot be worn changes nothing and says why.
  * `wearTheme(null)` takes it off again. Parts can wear their own theme inside a page that wears another.
  */
-export function wearTheme(theme: Partial<Theme> | null, on: HTMLElement = document.documentElement): Verdict | null {
+export function wearTheme(theme: ThemeFile | null, on: HTMLElement = document.documentElement): Verdict | null {
   const v = theme ? grow(theme) : null;
   if (v && !v.ok) return v;
   const id = (on.dataset.wears ??= `w${Math.random().toString(36).slice(2, 8)}`), mine = `[data-wears="${id}"]`;
-  document.getElementById(`hy-worn-${id}`)?.remove();
   document.getElementById(`hy-fills-${id}`)?.remove();
   if (v) {
-    const s = document.createElement('style');
-    s.id = `hy-worn-${id}`;
     const at = (th: string) => `[data-theme="${th}"]${mine},[data-theme="${th}"] ${mine}`;
-    s.textContent = `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`;
-    document.head.append(s);
+    dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
     // A gradient takes its colours where it stands, so each theme brings its own.
     const f = document.createElement('div');
-    f.id = `hy-fills-${id}`; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    f.id = `hy-fills-${id}`; f.className = 'hy-defs'; f.setAttribute('aria-hidden', 'true');
     f.innerHTML = `<svg width="0" height="0"><defs>${fills(`-${id}`)}</defs></svg>`;
     (on === document.documentElement ? document.body : on).prepend(f);
-  } else delete on.dataset.wears;
+  } else { dress(`hy-worn-${id}`, null); delete on.dataset.wears; }
   document.dispatchEvent(new CustomEvent('hy-worn'));
   document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
   return v;
@@ -72,23 +64,26 @@ export function wearTheme(theme: Partial<Theme> | null, on: HTMLElement = docume
 /** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides.
  * The two are fused because one drives the other: the neck is full while Auto sets the switch, and draws thin once a
  * hand has. */
-export class HyTheme extends HTMLElement {
+export class HyTheme extends Base {
   private turns = 0;
   private hold = -1;
   private raf = 0;
+  private paint?: () => void;
+  disconnectedCallback() { if (this.paint) document.removeEventListener('hy-theme', this.paint); cancelAnimationFrame(this.raf); }
   connectedCallback() {
-    if (this.firstChild) return;
+    if (this.paint) { document.addEventListener('hy-theme', this.paint); this.paint(); return; }
     this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
-      <button class="auto hy-round" type="button" aria-label="Follow the system"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
+      <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
     const [sky, auto] = Array.from(this.querySelectorAll('button'));
     sky.onclick = () => { setMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); voice('toggle-on'); };
     auto.onclick = () => { setMode(getMode() === 'auto' ? (sys() as Mode) : 'auto'); voice('detent'); };
-    const paint = () => {
+    const paint = this.paint = () => {
       const dark = document.documentElement.dataset.theme !== 'light';
       if (this.turns % 2 !== (dark ? 1 : 0)) this.turns++;
       (this.querySelector('.wheel') as HTMLElement).style.setProperty('--a', `${-this.turns * 180}deg`);
-      this.querySelector('.w')!.textContent = dark ? 'Dark' : 'Light';
-      sky.setAttribute('aria-label', dark ? 'Dark. Press for light.' : 'Light. Press for dark.');
+      this.querySelector('.w')!.textContent = dark ? words.dark : words.light;
+      sky.setAttribute('aria-label', dark ? words.toLight : words.toDark);
+      auto.setAttribute('aria-label', words.system);
       auto.setAttribute('aria-pressed', String(getMode() === 'auto'));
       this.fuse(getMode() === 'auto' ? 1 : 0);
     };

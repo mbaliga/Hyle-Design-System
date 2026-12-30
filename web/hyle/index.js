@@ -1,9 +1,10 @@
 /**
  * Hyle on the web, the current parts: capsule, cells, light, loaders, voice, theme.
- * Plain custom elements with no dependencies. They read roles (--hy-*) from hyle.css.
+ * Plain custom elements with no dependencies. It loads on a server too, where it does nothing. They read roles (--hy-*) from hyle.css.
  */
 export { HyCells } from './cells.js';
 export { HyCapsule, HySelect, HySwitch, confirmSheet } from './capsule.js';
+export { words } from './style.js';
 export { HyLight } from './light.js';
 export { HyMitosis, HySubsurface } from './loaders.js';
 export { HyTheme, setMode, getMode, setAccent, wearTheme, themeRoles } from './theme.js';

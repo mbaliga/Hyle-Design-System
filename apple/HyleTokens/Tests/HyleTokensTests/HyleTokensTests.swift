@@ -10,7 +10,7 @@ import AppKit
 
 final class HyleTokensTests: XCTestCase {
     func testTokenCounts() {
-        XCTAssertEqual(HyleTokens.Color.all.count, 114)
+        XCTAssertEqual(HyleTokens.Color.all.count, 122)
         XCTAssertEqual(HyleTokens.Size.all.count, 31)
     }
 
