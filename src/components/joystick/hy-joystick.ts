@@ -7,7 +7,7 @@ import { SFX, HX, ctx } from '../../kit/kit-runtime.js';
  * An analogue joystick — extracted verbatim from the Tactile Kit's
  * "Dial & Joystick" section (line 778, behaviour lines 843–869). Drag the knob
  * within its bowl; the four direction arrows glow as you push and the knob
- * springs back to centre on release. The travel edge ticks (haptic); the
+ * springs back to centre on release. Held arrow keys push it as far as it goes. The travel edge ticks (haptic); the
  * release clicks (audio).
  *
  * @element hy-joystick
@@ -140,6 +140,20 @@ export class HyJoystick extends KitElement {
       housing.addEventListener('pointerup', onUp);
       housing.addEventListener('pointercancel', onUp);
       housing.addEventListener('lostpointercapture', onUp);
+      // The keyboard: a held arrow is a full push, two make a diagonal, letting go springs back.
+      const held = new Set<string>(), WAY: Record<string, [number, number, string]> = { ArrowUp: [0, -1, 'up'], ArrowDown: [0, 1, 'down'], ArrowLeft: [-1, 0, 'left'], ArrowRight: [1, 0, 'right'] };
+      const push = () => {
+        const x = [...held].reduce((a, k) => a + WAY[k][0], 0), y = [...held].reduce((a, k) => a + WAY[k][1], 0), n = Math.hypot(x, y) || 1;
+        housing.setAttribute('aria-valuetext', [...held].map((k) => WAY[k][2]).join(' and ') || 'centre');
+        if (!held.size) { onUp(); return; }
+        if (!active) { measure(); active = true; stick.classList.add('active'); stick.classList.remove('snapping'); HX.tick(); }
+        update(cx + (x / n) * maxTravel, cy + (y / n) * maxTravel);
+      };
+      housing.tabIndex = 0;
+      for (const [k, v] of [['role', 'slider'], ['aria-roledescription', 'joystick'], ['aria-label', this.getAttribute('label') ?? 'Joystick'], ['aria-valuemin', '-1'], ['aria-valuemax', '1'], ['aria-valuenow', '0'], ['aria-valuetext', 'centre']]) housing.setAttribute(k, v);
+      housing.addEventListener('keydown', (e) => { if (!(e.key in WAY) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!held.has(e.key)) { held.add(e.key); push(); } });
+      housing.addEventListener('keyup', (e) => { if (held.delete(e.key)) push(); });
+      housing.addEventListener('blur', () => { if (held.size) { held.clear(); push(); } });
       window.addEventListener('resize', measure);
       measure();
     });

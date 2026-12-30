@@ -108,7 +108,7 @@ token outputs.
 8. **Coordinates.** `dev.aarso:hyle:0.1.0` is permanently burned (`CONTRIBUTING.md`, `hyle/build.gradle.kts`, PT:D-A). Project-level `group = "dev.aarso"`, the version and the project path `:hyle` must survive, because `includeBuild` substitution matches on `group:name` and Foto-Xplorr and Fyl-Manager name `project(":hyle")` explicitly. Breaking changes are flagged in the PR (`CONTRIBUTING.md`).
 9. **Sharing and pins.** PT:D-A: submodule + `includeBuild`, Maven publishing a later owner-gated upgrade. PT:D-Q: every composite consumer's AGP equals Hyle's exactly (now 8.9.1, wrapper 8.14.3). Read in full on 2026-10-06: neither names an artifact shape, so neither forbids an AAR-to-KMP change; both constrain how it reaches consumers. OQ-17 rules the pins.
 10. **D-L.** Apps with their own visual language (Animalcules and Horizkeeb, which `NAMES.md` records as the Clackpad repo) never become Hyle consumers: every consumer rehearsal and every "adopt the atoms" step below excludes them. `crash-recovery` has zero dependency on `:hyle` (D-O) and has moved to Shared-Libraries-asoc (`MIGRATION.md` there); it is not extended here.
-11. **Licensing** (`LICENSE`, `NOTICE`, `TRADEMARKS.md`, `CONTRIBUTING.md`): code Apache-2.0 with DCO sign-off on every commit; fonts OFL 1.1 with Reserved Font Names; `assets/primitives/` is reference only; the Hyle, Aarso and `dev.aarso` marks are the owner's. `NOTICE` admits no third-party licence scan exists, so every new dependency (Compose Multiplatform, Skiko, Qt, XcodeGen, WiX) is recorded as it is added. This repo has no SPDX-header convention; F5's opt-in headers stay off unless the owner opts in.
+11. **Licensing** (`LICENSE`, `NOTICE`, `TRADEMARKS.md`, `CONTRIBUTING.md`): code Apache-2.0 with DCO sign-off on every commit; fonts OFL 1.1 with Reserved Font Names; the Hyle, Aarso and `dev.aarso` marks are the owner's. `NOTICE` admits no third-party licence scan exists, so every new dependency (Compose Multiplatform, Skiko, Qt, XcodeGen, WiX) is recorded as it is added. This repo has no SPDX-header convention; F5's opt-in headers stay off unless the owner opts in.
 12. **No telemetry, no network** (I-1; `.storybook/main.ts` sets `core.disableTelemetry: true`; no CDN loads; Form-World is "no server, no assets, no network"). Ports add no analytics SDK, font CDN or update check.
 13. **The radiant hue is an open owner decision** (`RadiantHues` KDoc): `RADIUM` and `COLD_CYAN` both ship. Every output (Kotlin, QML, Swift) carries both; no port picks.
 14. **Environment honesty** (I-4; `Hyle.kt` KDoc): no phone, emulator or GPU in the build container; render, gesture and shader behaviour is owner-verified. The desktop harness below is `CI-APPROX — NOT DEVICE EVIDENCE` at best.
@@ -301,7 +301,7 @@ In this repo (2026-10-06): `README.md`, `CONTRIBUTING.md`, `NOTICE`, `TRADEMARKS
 `scripts/build-texture-surface.js` (heads), `package.json`, `tsconfig.json`, `.gitignore`, `.storybook/main.ts`,
 `src/components/index.ts`, `src/theme/theme.ts`, `src/kit/kit-runtime.ts`, `tokens/*.json`, `field/README.md`,
 `field/ARCHITECTURE.md`, `field/ROADMAP.md`, `kit/README.md`, `stories/Introduction.mdx`,
-`.github/workflows/{ci,build-apk,storybook,cleanup-artifacts}.yml`, `assets/primitives/LICENSE-NOTE.txt`,
+`.github/workflows/{ci,build-apk,storybook,cleanup-artifacts}.yml`,
 `assets/baliga-portfolio-assets/README.md`, `fonts/HyleGroteskClassic/LICENSE-NOTE.txt`; `git log`, `git ls-files`,
 `git ls-files --eol`.
 

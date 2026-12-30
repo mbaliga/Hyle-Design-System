@@ -205,6 +205,6 @@
 
    NOTE ON SCOPE: this License covers the code and design-token definitions in
    this repository. The typeface families under `fonts/` each carry their own
-   license (SIL Open Font License 1.1 — see each family's own `LICENSE-NOTE.txt`),
-   which this License does not change or supersede. See NOTICE and TRADEMARKS.md
+   license in full (the SIL Open Font License 1.1, and for two of them the
+   Bitstream Vera terms as well), which this License does not change or supersede. See NOTICE and TRADEMARKS.md
    for further carve-outs.

@@ -18,7 +18,7 @@ const slice = (a, b) => src.slice(a - 1, b).join('\n'); // 1-indexed inclusive
 // Verbatim regions (see build notes): picker CSS, markup, THREE.js lib, picker IIFE.
 const pickerCss = slice(450, 557);
 const markup = slice(644, 677);
-const threeLib = slice(1169, 1169);
+const threeLib = slice(1165, 1169); // with its licence
 let pickerJs = slice(1172, 1895); // the IIFE, without its wrapping <script> tags
 pickerJs = pickerJs.replace(/^<script>/, '');
 

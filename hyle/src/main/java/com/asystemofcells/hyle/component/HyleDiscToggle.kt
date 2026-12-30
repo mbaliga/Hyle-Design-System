@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
@@ -34,6 +35,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
+import com.asystemofcells.hyle.tokens.HyleTokens
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
+import com.asystemofcells.hyle.cells.keyboardFocusRing
+import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.theme.LocalHyleBody
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlin.math.max
 
 /**
  * The flat disc + white pill toggle (owner's pick from the round-toggle study, 2026-11-20:
@@ -43,7 +53,7 @@ import com.asystemofcells.hyle.cells.rememberHyleHaptics
  * itself a negative outcome; [HyleDiscOff.Rest] (grey) when "off" is just the resting state.
  * On is always green. The pill's angle is the other signal: 0° is vertical, positive is clockwise.
  *
- * Measured from the owner's reference image: disc grey #989898 / green #a5be00 / red #ff0404, an
+ * Colours come from the tokens (off, olivine, carnelian). Measured from the owner's reference image: an
  * inner shadow (about 21% black, blurred ~2.6 units, offset down 2.6 on a 64-unit disc) so the top
  * edge is darkest whatever the pill's angle, a ~9×44 white pill, a faint drop shadow.
  *
@@ -53,9 +63,9 @@ enum class HyleDiscOff { Rest, Negative }
 
 internal const val HYLE_CAP_MILLIS = 180
 
-private val DiscRest = Color(0xFF989898)
-private val DiscNegative = Color(0xFFFF0404)
-private val DiscOn = Color(0xFFA5BE00) // measured from the reference
+private val DiscRest = Color(HyleTokens.Color.themeDarkOff)
+private val DiscNegative = Color(HyleTokens.Color.colorPaletteSignalDanger)
+private val DiscOn = Color(HyleTokens.Color.colorPaletteSignalSuccess)
 
 private fun offColor(o: HyleDiscOff) = if (o == HyleDiscOff.Negative) DiscNegative else DiscRest
 
@@ -70,8 +80,12 @@ fun HyleDiscToggle(
     description: String? = null,
 ) {
     val haptics = rememberHyleHaptics()
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, LocalHyleColors.current.violet)
+    val said = stringResource(if (checked) R.string.hyle_on else R.string.hyle_off)
     DiscFace(
-        on = checked, offTone = offTone, enabled = enabled,
+        on = checked, offTone = offTone, enabled = enabled, ring = ring,
         modifier = modifier
             // Interactive only when a callback is given. A display-only disc inside a row that is
             // itself the switch must not claim the Switch role too, or a screen reader finds two.
@@ -81,7 +95,7 @@ fun HyleDiscToggle(
                         value = checked,
                         enabled = enabled,
                         role = Role.Switch,
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = interaction,
                         indication = null,
                         onValueChange = { haptics.tap(); onCheckedChange.invoke(it) },
                     )
@@ -91,7 +105,7 @@ fun HyleDiscToggle(
             )
             .semantics {
                 if (description != null) contentDescription = description
-                stateDescription = if (checked) "On" else "Off"
+                stateDescription = said
             },
     )
 }
@@ -101,6 +115,7 @@ private fun DiscFace(
     on: Boolean,
     offTone: HyleDiscOff,
     enabled: Boolean,
+    ring: Color?,
     modifier: Modifier,
 ) {
     val spec = tween<Float>(HYLE_CAP_MILLIS, easing = EaseOutCubic)
@@ -110,9 +125,17 @@ private fun DiscFace(
     val fill = if (on) DiscOn else offColor(offTone)
     Canvas(
         modifier
-            .size(HyleControlHeight)
+            .size(LocalHyleBody.current.field)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-    ) { drawDisc(fill, angle) }
+    ) {
+        drawDisc(fill, angle)
+        ring?.let { drawCircle(it, 30f * size.minDimension / 64f, style = Stroke(2f * density)) }
+        // Off, where off is the bad outcome: a broken ring as well as the colour.
+        if (!on && offTone == HyleDiscOff.Negative) {
+            val u = size.minDimension / 64f
+            drawCircle(fill, 26.5f * u, style = Stroke(width = max(density, 1.6f * u), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * u, 4f * u))))
+        }
+    }
 }
 
 private fun DrawScope.drawDisc(fill: Color, angleDeg: Float) {

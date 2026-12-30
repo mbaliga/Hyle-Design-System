@@ -30,7 +30,7 @@ export interface Theme {
   support: string[];
 }
 
-const FIELD_NEAR = '#0a0809';
+const FIELD_NEAR = '#07070a';
 const INK = '#ece8e4';
 
 /** Circular hue distance in degrees (0..180). */

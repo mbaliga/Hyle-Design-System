@@ -13,7 +13,7 @@ const capStyle =
  * three sizes. For the kit's physical push-buttons, see `hy-crater`.
  */
 const meta: Meta = {
-  title: 'Controls/Button',
+  title: 'Retired/Button',
   component: 'hy-button',
   tags: ['autodocs'],
   parameters: { backgrounds: { default: 'near' } },

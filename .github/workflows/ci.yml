@@ -40,6 +40,17 @@ jobs:
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Token tests (:hyle:test)
         run: ./gradlew --no-daemon :hyle:test
+      # The buttons and groups as real pixels, pressed as well as drawn. The pictures are kept for a week.
+      - name: Controls draw and answer to a press
+        run: ./gradlew --no-daemon :hyle:testDebugUnitTest --tests '*HyleCellsRenderTest*' --tests '*HyleFieldsRenderTest*' -Dhyle.renders=true
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-controls
+          path: hyle/build/renders/cells-*.png
+          retention-days: 7
+          if-no-files-found: ignore
       # :crash-recovery is a tombstone (see crash-recovery/MOVED.md) -- no implementation and
       # no tests remain. It must still ASSEMBLE, because consumers composite this build and a
       # broken module here would fail their configuration even if they never use it.
@@ -47,3 +58,43 @@ jobs:
         run: ./gradlew --no-daemon :crash-recovery:assembleRelease
       - name: Build the live wallpaper (:wallpaper)
         run: ./gradlew --no-daemon :wallpaper:assembleDebug
+      # An app of its own that takes Hyle the way the README says. If this breaks, the README is wrong.
+      - name: The README's Android steps build
+        run: ./gradlew --no-daemon -p samples/android-quick-start -Phyle="$GITHUB_WORKSPACE" assembleDebug
+
+  # Colour, the voice pack, the web parts and the page. Everything before npm ci needs no install.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Colour is readable and tellable apart
+        run: node scripts/check-meaning-colours.js && node scripts/check-colour.mjs
+      - name: Voice pack is current
+        run: node scripts/build-voice.mjs --check
+      - name: Web parts
+        run: node scripts/test-hyle.mjs && node scripts/build-vectors.mjs --check
+      - name: Controls in Chrome, by keyboard, form and screen reader
+        run: node scripts/test-controls.mjs
+      - name: Page is current
+        run: node scripts/build-page.mjs --check
+      - name: README and licences are true
+        run: node scripts/check-readme.mjs && node scripts/check-licences.mjs
+      # In an empty project, from a packed copy and from git: nothing else comes with it, and a themed button is drawn.
+      - name: The README's web steps work
+        run: node scripts/test-install.mjs && node scripts/test-install.mjs --git
+      - run: npm ci
+      - name: Web files are current
+        run: npm run web:build -- --check
+      - name: The older samples answer the keyboard and wear a theme
+        run: node scripts/test-samples.mjs
+      - name: Generated tokens match their source
+        run: npm run tokens:build && git diff --exit-code -- hyle apple
+      - name: Types
+        run: npx tsc --noEmit --emitDeclarationOnly false -p .
+      - name: Storybook builds
+        run: npm run build-storybook

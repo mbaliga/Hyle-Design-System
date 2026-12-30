@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -114,8 +115,11 @@ class HyleSnackbarState {
 fun HyleSnackbarHost(state: HyleSnackbarState, modifier: Modifier = Modifier) {
     val msg = state.current ?: return
     val token = state.token
+    // The phone's own "time to take action" setting lengthens it, for whoever needs longer to read or to reach Undo.
+    val access = LocalAccessibilityManager.current
     LaunchedEffect(token) {
-        delay(snackbarDurationMs(msg.hasAction))
+        val ms = snackbarDurationMs(msg.hasAction)
+        delay(access?.calculateRecommendedTimeoutMillis(ms, containsIcons = true, containsText = true, containsControls = msg.hasAction) ?: ms)
         state.timeout(token)
     }
     val c = LocalHyleColors.current

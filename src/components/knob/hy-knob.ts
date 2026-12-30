@@ -1,6 +1,7 @@
 import { html, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { KitElement } from '../../kit/kit-element.js';
+import { slide } from '../../kit/slide.js';
 import { SFX, HX, ctx } from '../../kit/kit-runtime.js';
 
 /** Knob variants, lifted verbatim from the kit's Knobs section (lines 708-711). */
@@ -33,6 +34,10 @@ export class HyKnob extends KitElement {
 
   // The rendered read-out (the kit shows a numeric `.cval` beside each knob).
   @state() private _display = 0;
+
+  /** Put it somewhere from outside: the keyboard, or a value set in code. */
+  private _put?: (v: number) => void;
+  private _say?: () => void;
 
   static styles = KitElement.kitStyles;
 
@@ -80,7 +85,15 @@ export class HyKnob extends KitElement {
       rotEl.style.transform = `rotate(${-135 + 270 * t}deg)`;
       this.value = val;
       onChg(val, t);
+      this._say?.();
     };
+    const put = (v: number) => {
+      const s = Math.floor((v - min) / (max - min) * 20);
+      if (s !== prevS) { prevS = s; SFX.tick(); HX.tick(); }
+      val = v;
+      render();
+    };
+    this._put = (v) => { val = Math.max(min, Math.min(max, v)); render(); };
     let drag = false,
       sy = 0,
       sv = 0;
@@ -128,6 +141,7 @@ export class HyKnob extends KitElement {
       { passive: false }
     );
     render();
+    this._say = slide(el, this, { label: 'Knob', min, max, get: () => val, set: (v) => { put(v); this._emit('hy-input'); }, done: () => this._emit('hy-change') });
   }
 
   private _emit(type: 'hy-input' | 'hy-change') {
@@ -168,9 +182,9 @@ export class HyKnob extends KitElement {
     `;
   }
 
-  // Keep the numeric read-out in sync when value is set programmatically.
+  // A value set in code turns it too.
   protected updated(changed: PropertyValues) {
-    if (changed.has('value') && !Number.isNaN(this.value)) this._display = Math.round(this.value);
+    if (changed.has('value') && !Number.isNaN(this.value)) { this._display = Math.round(this.value); this._put?.(this.value); }
   }
 }
 

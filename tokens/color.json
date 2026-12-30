@@ -1,76 +1,85 @@
 {
   "color": {
     "palette": {
+      "matter": {
+        "black-silicon": { "$value": "#07070a", "$type": "color", "$description": "The one ground on screen, dark." },
+        "wafer": { "$value": "#16161a", "$type": "color", "$description": "Floating panes and the capsule body, dark." },
+        "die": { "$value": "#212128", "$type": "color", "$description": "Controls." },
+        "pad": { "$value": "#2c2c34", "$type": "color", "$description": "Pressed." },
+        "scribe": { "$value": "#3a3a44", "$type": "color", "$description": "Lines. Never the only edge of a control: 1.8:1 on the ground." },
+        "silicon": { "$value": "#afafaf", "$type": "color", "$description": "Second voice." },
+        "silica": { "$value": "#ece8e4", "$type": "color", "$description": "Ink on dark, and the ground in print." },
+        "white": { "$value": "#ffffff", "$type": "color", "$description": "The light ground on screen (November 2026)." }
+      },
       "field": {
-        "void":   { "$value": "#000000", "$type": "color", "$description": "Pure black — the art/Field canvas only (see ethos: SEM is colourless)." },
-        "near":   { "$value": "#0a0809", "$type": "color", "$description": "The inky base behind glass." },
-        "raised": { "$value": "#121212", "$type": "color", "$description": "UI surfaces sit at #121212-class, never pure black, to reduce halation (WCAG/ethos §5e)." },
-        "deep":   { "$value": "#050009", "$type": "color", "$description": "Fallback / deepest backdrop." }
+        "void": { "$value": "#000000", "$type": "color", "$description": "Pixels off. Art canvas and always-on faces only, never a UI ground." },
+        "near": { "$value": "{color.palette.matter.black-silicon}", "$type": "color", "$description": "The ground. Kept under its old name for apps that read it." },
+        "raised": { "$value": "{color.palette.matter.wafer}", "$type": "color", "$description": "A pane or capsule body." },
+        "deep": { "$value": "{color.palette.matter.black-silicon}", "$type": "color", "$description": "Retired step; now the ground." }
       },
       "ink": {
-        "pure":  { "$value": "#ece8e4", "$type": "color", "$description": "Warm off-white at full opacity." },
-        "full":  { "$value": "rgba(236, 232, 228, 0.92)", "$type": "color", "$description": "Primary text." },
-        "dim":   { "$value": "rgba(236, 232, 228, 0.42)", "$type": "color", "$description": "Secondary text." },
-        "faint": { "$value": "rgba(236, 232, 228, 0.18)", "$type": "color", "$description": "Micro-labels, hairline text." }
+        "pure": { "$value": "{color.palette.matter.silica}", "$type": "color", "$description": "Warm off-white at full strength." },
+        "full": { "$value": "rgba(236, 232, 228, 0.92)", "$type": "color", "$description": "Primary text." },
+        "dim": { "$value": "rgba(236, 232, 228, 0.68)", "$type": "color", "$description": "Secondary text. Was 0.42, which read at 3.5:1." },
+        "faint": { "$value": "rgba(236, 232, 228, 0.56)", "$type": "color", "$description": "Quiet labels. Was 0.18, which read at 1.5:1. The floor for words is 4.5:1." }
       },
       "accent": {
-        "violet":       { "$value": "#8e7bff", "$type": "color", "$description": "The single north-star accent. Light is scarce; spend it here." },
-        "violet-bright":{ "$value": "#a593ff", "$type": "color" },
-        "violet-deep":  { "$value": "#7867e6", "$type": "color" }
+        "violet": { "$value": "#8e7bff", "$type": "color", "$description": "Oxide violet, core. The only colour you press." },
+        "violet-bright": { "$value": "#a593ff", "$type": "color", "$description": "People, and the lit edge of a press." },
+        "violet-deep": { "$value": "#7867e6", "$type": "color", "$description": "Builders, paper, and the shaded edge of a press." }
       },
       "provenance": {
-        "native": { "$value": "#c7ef9e", "$type": "color", "$description": "Radium yellow-green = on-device / home (matches hyle RadiantHues.RADIUM). MUST pair with a non-colour channel (WCAG 1.4.1)." },
-        "cloud":  { "$value": "#35e0ff", "$type": "color", "$description": "Cold cyan = cloud / from-elsewhere (matches hyle RadiantHues.COLD_CYAN). MUST pair with a non-colour channel (WCAG 1.4.1)." }
+        "native": { "$value": "#ccec75", "$type": "color", "$description": "Radium: light made on this device. Always a solid disc." },
+        "cloud": { "$value": "#3ed4ff", "$type": "color", "$description": "Alien: light that came from elsewhere. Always a ring. Never a brand colour." }
       },
       "hairline": {
         "default": { "$value": "rgba(255, 255, 255, 0.08)", "$type": "color" },
-        "strong":  { "$value": "rgba(255, 255, 255, 0.14)", "$type": "color" }
+        "strong": { "$value": "rgba(255, 255, 255, 0.14)", "$type": "color" }
       },
       "glass": {
-        "pane": { "$value": "rgba(10, 8, 9, 0.52)", "$type": "color", "$description": "Frosted-glass panel fill; pair with backdrop-blur." }
+        "pane": { "$value": "rgba(7, 7, 10, 0.72)", "$type": "color", "$description": "Glass over a moving field. 0.72 keeps ink above 4.5:1 over the brightest key light." }
       },
       "signal": {
-        "danger":  { "$value": "#e5564b", "$type": "color" },
-        "warning": { "$value": "#e0941a", "$type": "color" },
-        "success": { "$value": "#5bbf7a", "$type": "color" }
+        "danger": { "$value": "#ff5c20", "$type": "color", "$description": "Carnelian: needs you. Always with a broken or lost form, never colour alone." },
+        "warning": { "$value": "{color.palette.signal.danger}", "$type": "color", "$description": "Same carnelian, told apart by shape. Amber sat 3.5 from carnelian under red-green vision; the floor is 10." },
+        "success": { "$value": "#30a568", "$type": "color", "$description": "Olivine: valid, on. The one green, chosen to sit 10 or more from every other colour under red-green vision." }
       },
       "material": {
         "stone": { "$value": "#9b958c", "$type": "color", "$description": "Form-World stone/smog/light, kept separate. Surface albedo of the forms behind the pane." },
-        "smog":  { "$value": "#cc1a0a", "$type": "color", "$description": "Atmosphere / fog colour." },
+        "smog": { "$value": "#cc1a0a", "$type": "color", "$description": "Atmosphere / fog colour." },
         "light": { "$value": "#ffd2b0", "$type": "color", "$description": "Key light, specular, sun disc." }
       }
     },
-
     "text": {
-      "primary":   { "$value": "{color.palette.ink.full}", "$type": "color" },
+      "primary": { "$value": "{color.palette.ink.full}", "$type": "color" },
       "secondary": { "$value": "{color.palette.ink.dim}", "$type": "color" },
-      "faint":     { "$value": "{color.palette.ink.faint}", "$type": "color" },
-      "inverse":   { "$value": "{color.palette.field.near}", "$type": "color", "$description": "Ink-on-light, e.g. a pressed chip." },
-      "accent":    { "$value": "{color.palette.accent.violet}", "$type": "color" }
+      "faint": { "$value": "{color.palette.ink.faint}", "$type": "color" },
+      "inverse": { "$value": "{color.palette.field.near}", "$type": "color", "$description": "Ink-on-light, e.g. a pressed chip." },
+      "accent": { "$value": "{color.palette.accent.violet}", "$type": "color" }
     },
     "background": {
-      "field":   { "$value": "{color.palette.field.void}", "$type": "color" },
+      "field": { "$value": "{color.palette.field.void}", "$type": "color" },
       "surface": { "$value": "{color.palette.field.raised}", "$type": "color" },
-      "glass":   { "$value": "{color.palette.glass.pane}", "$type": "color" },
+      "glass": { "$value": "{color.palette.glass.pane}", "$type": "color" },
       "inverse": { "$value": "{color.palette.ink.pure}", "$type": "color" }
     },
     "border": {
       "hairline": { "$value": "{color.palette.hairline.default}", "$type": "color" },
-      "strong":   { "$value": "{color.palette.hairline.strong}", "$type": "color" },
-      "focus":    { "$value": "{color.palette.accent.violet}", "$type": "color" }
+      "strong": { "$value": "{color.palette.hairline.strong}", "$type": "color" },
+      "focus": { "$value": "{color.palette.accent.violet}", "$type": "color" }
     },
     "action": {
-      "primary":        { "$value": "{color.palette.accent.violet}", "$type": "color" },
-      "primary-hover":  { "$value": "{color.palette.accent.violet-bright}", "$type": "color" },
+      "primary": { "$value": "{color.palette.accent.violet}", "$type": "color" },
+      "primary-hover": { "$value": "{color.palette.accent.violet-bright}", "$type": "color" },
       "primary-active": { "$value": "{color.palette.accent.violet-deep}", "$type": "color" },
-      "on-primary":     { "$value": "{color.palette.field.near}", "$type": "color" }
+      "on-primary": { "$value": "{color.palette.field.near}", "$type": "color" }
     },
     "provenance": {
       "native": { "$value": "{color.palette.provenance.native}", "$type": "color" },
-      "cloud":  { "$value": "{color.palette.provenance.cloud}", "$type": "color" }
+      "cloud": { "$value": "{color.palette.provenance.cloud}", "$type": "color" }
     },
     "feedback": {
-      "danger":  { "$value": "{color.palette.signal.danger}", "$type": "color" },
+      "danger": { "$value": "{color.palette.signal.danger}", "$type": "color" },
       "warning": { "$value": "{color.palette.signal.warning}", "$type": "color" },
       "success": { "$value": "{color.palette.signal.success}", "$type": "color" }
     }

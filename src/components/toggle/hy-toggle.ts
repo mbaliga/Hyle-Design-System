@@ -25,6 +25,7 @@ export type HyToggleVariant = 'standard' | 'flip' | 'gain' | 'smooth' | 'big' | 
  *  - `square`   — the square glow toggle (kit `.sqtog`, line 744; click thunks,
  *    JS line 842)
  *
+ * @deprecated Use <hy-switch> from src/hyle. Kept so existing pages do not break.
  * @element hy-toggle
  * @fires hy-change - `detail.value` boolean when toggled (`pos` 0-2 for `gain`).
  */

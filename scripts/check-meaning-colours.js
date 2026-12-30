@@ -1,5 +1,5 @@
 // Checks directive I-3 against the design tokens: every meaning-colour role also has a
-// shape and a word, and the red token is used for nothing but the error role.
+// shape and a word, and the signal token (carnelian) serves only the error and needs-you roles.
 // Run: node scripts/check-meaning-colours.js   (exit 1 on any failure). Needs no install.
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -95,7 +95,8 @@ for (const [name, t] of Object.entries(tokens)) {
   const r = ref(t.$value);
   if (r) {
     // Aliases of red are fine only inside the error role.
-    if (resolve(name)?.toLowerCase() === redValue && roleOf.get(name) !== roles.red.role) {
+    const allowed = [roles.red.role, ...(roles.red.sharedWith ?? [])];
+    if (resolve(name)?.toLowerCase() === redValue && !allowed.includes(roleOf.get(name)) && !(roles.red.aliases ?? []).includes(name)) {
       fail(`${name} aliases the red token but is not in role "${roles.red.role}"`);
     }
     continue;
@@ -110,7 +111,7 @@ for (const name of Object.keys(exceptions)) {
 // Other roles must not use a red-hued colour.
 for (const [name, role] of roleOf) {
   const v = resolve(name);
-  if (role !== roles.red.role && v && isRed(v)) fail(`token ${name} in role "${role}" is red-hued`);
+  if (role !== roles.red.role && !(roles.red.sharedWith ?? []).includes(role) && v && isRed(v)) fail(`token ${name} in role "${role}" is red-hued`);
 }
 
 // Report.

@@ -4,14 +4,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.asystemofcells.hyle.cells.HyleGlowKind
 import com.asystemofcells.hyle.cells.HyleGlowSpec
+import com.asystemofcells.hyle.tokens.HyleTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 
 /**
- * Contrast of the role set (WCAG 2.x, the formula in AccentRamp.kt). Light values are
- * PROPOSALS: these tests are what lets the owner see which proposals hold.
+ * Contrast of the role set (WCAG 2.x, the formula in AccentRamp.kt).
  */
 class HyleRolesTest {
     private val dark = darkHyleRoles()
@@ -57,18 +56,8 @@ class HyleRolesTest {
     @Test fun `light proposed control edge reaches 3 to 1 on all four light grounds`() =
         assertAll("controlEdge", light.controlEdge, lightGrounds, 3f)
 
-    @Test fun `light cloud text passes on the three shipped grounds`() =
-        assertAll("cloudText", light.cloudText, lightGrounds.take(3), 4.5f)
-
-    /** Documented gap: LCyan on the proposed surface3 is below 4.5. Rule: never cloudText on surface3. */
-    @Test fun `light cloud text on surface3 is a known gap`() {
-        val r = ratio(light.cloudText, light.surface3)
-        assertTrue("expected the documented sub-4.5 gap, got $r", r < 4.5f && r > 4.0f)
-    }
-
-    @Ignore("PROPOSAL FAILS: LCyan #00786A is 4.35:1 on #E4E7EC. Desired state, kept so the gap stays visible.")
-    @Test fun `light cloud text on surface3 reaches 4_5`() =
-        assertAll("cloudText", light.cloudText, listOf(light.surface3), 4.5f)
+    @Test fun `light cloud text reaches 4_5 on all four light grounds`() =
+        assertAll("cloudText", light.cloudText, lightGrounds, 4.5f)
 
     @Test fun `terminal ground is dark in both themes`() {
         assertEquals(dark.terminalGround, light.terminalGround)
@@ -81,8 +70,9 @@ class HyleRolesTest {
         }
     }
 
-    @Test fun `existing Color kt palette is untouched by roles`() {
-        assertEquals(Color(0xFF0E0F12), Ink)
-        assertEquals(Color(0xFFEE322C), ErrorRed)
+    @Test fun `the named palette is the token palette`() {
+        assertEquals(Color(HyleTokens.Color.colorPaletteMatterBlackSilicon), Ink)
+        assertEquals(Color(HyleTokens.Color.colorPaletteSignalDanger), ErrorRed)
+        assertEquals(Color(HyleTokens.Color.colorPaletteProvenanceCloud), Cyan)
     }
 }

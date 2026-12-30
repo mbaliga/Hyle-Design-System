@@ -1,6 +1,7 @@
 package com.asystemofcells.hyle.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 import com.asystemofcells.hyle.cells.HyleMark
 import com.asystemofcells.hyle.cells.HyleMarkCanvas
 import com.asystemofcells.hyle.cells.HyleMarkSize
@@ -128,9 +132,16 @@ private fun StepperCore(
     val jumpNow by rememberUpdatedState(onJump)
     val lowerFocus = remember { MutableInteractionSource() }
     val raiseFocus = remember { MutableInteractionSource() }
+    val valueFocus = remember { MutableInteractionSource() }
+    val valueFocused by valueFocus.collectIsFocusedAsState()
     val lowerFocused by lowerFocus.collectIsFocusedAsState()
     val raiseFocused by raiseFocus.collectIsFocusedAsState()
-    val edgeWord = stepperEdgeWord(edges)
+    val edgeWord = when (stepperEdgeWord(edges)) {
+        "FIXED" -> stringResource(R.string.hyle_edge_fixed)
+        "MIN" -> stringResource(R.string.hyle_edge_min)
+        "MAX" -> stringResource(R.string.hyle_edge_max)
+        else -> null
+    }
     val spokenValue = if (unit.isBlank()) text else "$text $unit"
 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -151,7 +162,8 @@ private fun StepperCore(
                     }
                     true
                 }
-                .focusable()
+                .focusable(interactionSource = valueFocus)
+                .border(2.dp, if (valueFocused) c.violet else Color.Transparent, RoundedCornerShape(6.dp))
                 .clearAndSetSemantics {
                     contentDescription = label
                     stateDescription = spokenValue + (edgeWord?.let { ", ${it.lowercase()}" } ?: "")
@@ -169,7 +181,7 @@ private fun StepperCore(
                 if (edgeWord != null) Text(edgeWord, color = c.textHigh, fontSize = HyleTokens.Dimension.fontSizeLabel.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
                 if (lowerFocused || raiseFocused) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     HyleMarkCanvas(HyleMark.POINTER, c.violet, null, size = HyleMarkSize.SMALL)
-                    Text(stepperFocusWord(raiseFocused), color = c.violet, fontSize = HyleTokens.Dimension.fontSizeLabel.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
+                    Text(stringResource(if (raiseFocused) R.string.hyle_raise_short else R.string.hyle_lower_short), color = c.violet, fontSize = HyleTokens.Dimension.fontSizeLabel.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.6.sp)
                 }
             }
         }
@@ -192,7 +204,8 @@ private fun StepperButton(
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(10.dp)
     val ink = if (enabled) c.textHigh else c.textDisabled
-    val spoken = stepperButtonSpoken(label, raise)
+    val spoken = stringResource(if (raise) R.string.hyle_raise else R.string.hyle_lower, label)
+    val atEnd = stringResource(if (raise) R.string.hyle_at_max else R.string.hyle_at_min)
     Box(
         Modifier
             .size(cell)
@@ -218,7 +231,7 @@ private fun StepperButton(
             .clearAndSetSemantics {
                 contentDescription = spoken
                 role = Role.Button
-                if (!enabled) { disabled(); stateDescription = if (raise) "at maximum" else "at minimum" }
+                if (!enabled) { disabled(); stateDescription = atEnd }
                 onClick(label = spoken) { if (enabled) { onClick(); true } else false }
             },
     )

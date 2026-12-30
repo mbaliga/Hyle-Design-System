@@ -1,11 +1,19 @@
 {
   "duration": {
     "instant": { "$value": "120", "$type": "duration" },
-    "calm":    { "$value": "300", "$type": "duration", "$description": "Default state change. 280–320ms, weight not bounce (ethos rec #3)." },
-    "pane":    { "$value": "420", "$type": "duration", "$description": "Pane slide in/out." }
+    "calm": { "$value": "300", "$type": "duration", "$description": "Default state change. 280–320ms, weight not bounce (ethos rec #3)." },
+    "pane": { "$value": "420", "$type": "duration", "$description": "Pane slide in/out." },
+    "onset": { "$value": "120", "$type": "duration", "$description": "Longest a state may take to show. It starts within 100ms of the real change." },
+    "release": { "$value": "300", "$type": "duration", "$description": "Letting go." },
+    "hold": { "$value": "80", "$type": "duration", "$description": "A loader draws nothing before this." },
+    "grace": { "$value": "300", "$type": "duration", "$description": "No division before this, so quick loads never flash a loader." },
+    "cascade": { "$value": "50", "$type": "duration", "$description": "Gap between divisions when a backlog lands at once." },
+    "pulse": { "$value": "2400", "$type": "duration", "$description": "One breath of a watched light." },
+    "turn": { "$value": "180", "$type": "duration", "$description": "The toggle pill turning. Its colour changes at once." },
+    "wash": { "$value": "640", "$type": "duration", "$description": "Light spreading out of a badge." }
   },
   "easing": {
-    "standard": { "$value": "cubic-bezier(0.4, 0, 0.2, 1)",    "$type": "cubicBezier", "$description": "Calm weighted ease. No spring." },
-    "pane":     { "$value": "cubic-bezier(0.22, 0.61, 0.36, 1)", "$type": "cubicBezier", "$description": "Pane enter/exit." }
+    "standard": { "$value": "cubic-bezier(0.4, 0, 0.2, 1)", "$type": "cubicBezier", "$description": "Calm weighted ease. No spring." },
+    "pane": { "$value": "cubic-bezier(0.22, 0.61, 0.36, 1)", "$type": "cubicBezier", "$description": "Pane enter/exit." }
   }
 }

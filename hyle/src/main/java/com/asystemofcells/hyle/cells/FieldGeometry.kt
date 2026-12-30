@@ -24,8 +24,10 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The Hyle capsule (owner's `fields` SVG, 2026-12-07). One silhouette for fields, dropdowns and
@@ -50,6 +52,8 @@ internal class FieldPaint(
     val washReachH: Float = 0f,
     /** Fill of the status badge, the dropdown disc and the dot. */
     val badge: Color = Color.White,
+    /** The line round the dot, strong enough to find the field by. */
+    val edge: Color? = null,
     val glyph: FieldGlyph = FieldGlyph.None,
     val glyphColor: Color = Color.Unspecified,
     /** Round flag drawn in place of the dot (only with [FieldGlyph.Dot]). */
@@ -70,13 +74,17 @@ internal class FieldPaint(
     val prevGlyphColor: Color = Color.Unspecified,
     val prevFlag: Painter? = null,
     val glyphT: Float = 1f,
+    /** The three amounts above while they move. They are read as the field is drawn, so nothing is composed again for a frame. */
+    val moving: FieldMotion? = null,
 )
+
+internal class FieldMotion(val wash: androidx.compose.runtime.State<Float>, val alpha: androidx.compose.runtime.State<Float>, val glyph: androidx.compose.runtime.State<Float>)
 
 internal object FieldGeometry {
     const val H = 320f
     const val DISC_R = 136f
     const val DOT_R = 45f
-    const val FLAG_R = 64f
+    const val FLAG_R = 85f
     /** Radius of the filled status circle (error, valid): .53 of the pill height. */
     const val STATUS_R = 85f
 
@@ -112,20 +120,26 @@ internal object FieldGeometry {
             "559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z"
 }
 
-/** The pill, its wash and rim; then [drawCapsuleChrome]. */
-internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
-    val h = size.height
+/**
+ * The pill, its wash and rim; then [drawCapsuleChrome].
+ *
+ * [line] is the height of one line of the field. A field that has grown past it keeps the ends and the
+ * badge of a single line, level with the first one: scaled to the whole height, the dot ran under the text.
+ */
+internal fun DrawScope.drawHyleCapsule(p: FieldPaint, line: Float = size.height) {
+    val h = min(size.height, line)
     val s = h / FieldGeometry.H
     val r = h / 2f
     val pill = CornerRadius(r)
     p.ring?.let {
         val o = 2f * density
-        drawRoundRect(it, Offset(-o, -o), Size(size.width + 2 * o, h + 2 * o), CornerRadius(r + o), style = Stroke(width = 2f * density))
+        drawRoundRect(it, Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), CornerRadius(r + o), style = Stroke(width = 2f * density))
     }
     drawRoundRect(p.base, size = size, cornerRadius = pill)
     p.wash?.let { wash ->
-        val t = p.washT.coerceIn(0f, 1f)
-        if (t > 0.001f && p.washAlpha > 0.001f) {
+        val t = (p.moving?.wash?.value ?: p.washT).coerceIn(0f, 1f)
+        val alpha = p.moving?.alpha?.value ?: p.washAlpha
+        if (t > 0.001f && alpha > 0.001f) {
             // The light spreads out of the badge: the solid centre grows until it has reached its share of
             // the ray to the far corner. The tint is at full strength from the first frame.
             val ray = hypot(size.width - r, r)
@@ -133,8 +147,8 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
             val radius = max(1f, reach * t)
             drawRoundRect(
                 Brush.radialGradient(
-                    0f to wash.copy(alpha = wash.alpha * p.washAlpha), 1f to p.base,
-                    center = Offset(r, r), radius = radius,
+                    0f to wash.copy(alpha = wash.alpha * alpha), 1f to p.base,
+                    center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - r else r, r), radius = radius,
                 ),
                 size = size, cornerRadius = pill,
             )
@@ -144,16 +158,18 @@ internal fun DrawScope.drawHyleCapsule(p: FieldPaint) {
     drawCapsuleChrome(p, size.width, h)
 }
 
-/** Badge glyph and right-hand disc, for a pill of [width] x [h] whose top-left is the current origin. */
+/** Badge glyph where the words start and disc where they end, for a pill of [width] x [h] whose top-left is the current origin. */
 internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) {
     val s = h / FieldGeometry.H
     val r = h / 2f
-    val left = Offset(r, r)
-    if (p.glyphT < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, left, s, 1f - p.glyphT, 1f - 0.25f * p.glyphT)
-    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, left, s, p.glyphT, 0.75f + 0.25f * p.glyphT)
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val left = Offset(if (rtl) width - r else r, r)
+    val shown = p.moving?.glyph?.value ?: p.glyphT
+    if (shown < 1f) drawGlyph(p.prevGlyph, p.prevGlyphColor, p.prevFlag, p.badge, p.edge, left, s, 1f - shown, 1f - 0.25f * shown)
+    drawGlyph(p.glyph, p.glyphColor, p.flag, p.badge, p.edge, left, s, shown, 0.75f + 0.25f * shown)
 
     if (p.chevrons) {
-        val right = Offset(width - r, r)
+        val right = Offset(if (rtl) r else width - r, r)
         drawCircle(p.badge, FieldGeometry.DISC_R * s, right)
         // Two triangles, symmetric about the disc centre.
         val up = Path().apply {
@@ -169,7 +185,7 @@ internal fun DrawScope.drawCapsuleChrome(p: FieldPaint, width: Float, h: Float) 
 }
 
 /** One badge glyph at [alpha] and [scale] (about the badge centre); the white disc is drawn for the status glyphs. */
-private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, badge: Color, c: Offset, s: Float, alpha: Float, scale: Float) {
+private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, badge: Color, edge: Color?, c: Offset, s: Float, alpha: Float, scale: Float) {
     if (g == FieldGlyph.None || alpha <= 0.001f) return
     val k = s * scale
     when (g) {
@@ -179,12 +195,14 @@ private fun DrawScope.drawGlyph(g: FieldGlyph, color: Color, flag: Painter?, bad
             drawCircle(Color.Black.copy(alpha = 0.14f * alpha), FieldGeometry.FLAG_R * k, c, style = Stroke(width = 2f * k))
         } else {
             drawCircle(badge.copy(alpha = alpha), FieldGeometry.DOT_R * k, c)
+            if (edge != null) drawCircle(edge.copy(alpha = alpha), FieldGeometry.DOT_R * k, c, style = Stroke(width = max(density, 6f * k)))
         }
         FieldGlyph.Off -> {
             // Disabled: a horizontal capsule with rounded ends where the dot would be.
             val w = 130f * k
             val hh = 45.33f * k
             drawRoundRect(badge.copy(alpha = alpha), Offset(c.x - w / 2f, c.y - hh / 2f), Size(w, hh), CornerRadius(hh / 2f))
+            if (edge != null) drawRoundRect(edge.copy(alpha = alpha), Offset(c.x - w / 2f, c.y - hh / 2f), Size(w, hh), CornerRadius(hh / 2f), style = Stroke(width = max(density, 6f * k)))
         }
         FieldGlyph.Alert -> {
             // A smaller filled circle (85 units) with a white mark, scaled .625 from the old badge version.
@@ -228,8 +246,8 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
     val lastFraction = remember { FloatArray(2) { if (it == 0) target.washFraction else target.washReachH } }
     if (target.wash != null) { lastWash[0] = target.wash; lastFraction[0] = target.washFraction; lastFraction[1] = target.washReachH }
     val on = target.wash != null
-    val washT by animateFloatAsState(if (on) 1f else 0f, tween(640, easing = WashEasing), label = "capsuleWash")
-    val washA by animateFloatAsState(if (on) 1f else 0f, tween(if (on) 50 else 360, easing = LinearEasing), label = "capsuleWashAlpha")
+    val washT = animateFloatAsState(if (on) 1f else 0f, tween(640, easing = WashEasing), label = "capsuleWash")
+    val washA = animateFloatAsState(if (on) 1f else 0f, tween(if (on) 50 else 360, easing = LinearEasing), label = "capsuleWashAlpha")
 
     var shown by remember { mutableStateOf(target.glyph) }
     var shownFlag by remember { mutableStateOf(target.flag) }
@@ -246,11 +264,12 @@ internal fun rememberCapsuleAnim(target: FieldPaint, glyphMillis: Int = 240): Fi
             glyphT.animateTo(1f, tween(glyphMillis, easing = FastOutSlowInEasing))
         }
     }
+    val moving = remember { FieldMotion(washT, washA, glyphT.asState()) }
     return FieldPaint(
-        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge,
+        base = target.base, wash = lastWash[0], washFraction = lastFraction[0], washReachH = lastFraction[1], badge = target.badge, edge = target.edge,
         glyph = shown, glyphColor = shownColor, flag = shownFlag,
         chevrons = target.chevrons, chevron = target.chevron, rim = target.rim, ring = target.ring,
-        washT = washT, washAlpha = washA,
-        prevGlyph = prev, prevGlyphColor = prevColor, prevFlag = prevFlag, glyphT = glyphT.value,
+        moving = moving,
+        prevGlyph = prev, prevGlyphColor = prevColor, prevFlag = prevFlag,
     )
 }

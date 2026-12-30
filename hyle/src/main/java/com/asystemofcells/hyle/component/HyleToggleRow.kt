@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +27,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.asystemofcells.hyle.cells.FieldGeometry
 import com.asystemofcells.hyle.cells.FieldGlyph
@@ -34,6 +35,9 @@ import com.asystemofcells.hyle.cells.drawHyleCapsule
 import com.asystemofcells.hyle.cells.keyboardFocusRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
+import com.asystemofcells.hyle.tokens.HyleTokens
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * A settings row: the field capsule with a dot, a label and the disc toggle (owner's `fields` SVG,
@@ -54,14 +58,16 @@ fun HyleToggleRow(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val paint = com.asystemofcells.hyle.cells.rememberCapsuleAnim(FieldPaint(
-        base = if (light) Color(0xFFF9F9F9) else c.inset,
-        wash = if (checked && enabled) (if (light) Color(0xFFA6FFB5) else c.success.copy(alpha = 0.34f)) else null,
+        base = if (light) Color(HyleTokens.Color.themeLightPane) else c.inset,
+        wash = if (checked && enabled) (if (light) Color(HyleTokens.Color.themeLightWashOk) else c.success.copy(alpha = 0.34f)) else null,
         washReachH = FieldGeometry.WASH_ROW_REACH_H,
-        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
+        edge = Color(if (light) HyleTokens.Color.themeLightEdge else HyleTokens.Color.themeDarkEdge),
         glyph = FieldGlyph.Dot,
         ring = keyboardFocusRing(focused && enabled && onCheckedChange != null, c.violet),
     ))
-    val textSize = with(LocalDensity.current) { (HyleControlHeight * FieldGeometry.TEXT_H).toSp() }
+    val tall = hyleFieldHeight()
+    val said = stringResource(if (checked) R.string.hyle_on else R.string.hyle_off)
     val haptics = rememberHyleHaptics()
     Box(
         modifier = modifier
@@ -79,24 +85,25 @@ fun HyleToggleRow(
                     )
                 } else Modifier,
             )
-            .semantics { stateDescription = if (checked) "On" else "Off" },
+            .semantics(mergeDescendants = true) { stateDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(HyleControlHeight)
-                .drawBehind { drawHyleCapsule(paint) }
-                .padding(start = HyleControlHeight * FieldGeometry.TEXT_START_H),
-            verticalAlignment = Alignment.CenterVertically,
+                .heightIn(min = tall)
+                .drawBehind { drawHyleCapsule(paint, tall.toPx()) }
+                .padding(start = tall * FieldGeometry.TEXT_START_H),
+            // The badge is drawn on the first line, so with several the disc and the words start there too.
+            verticalAlignment = Alignment.Top,
         ) {
             Text(
                 label,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()),
                 color = if (enabled) c.textHigh else c.textDisabled,
-                maxLines = 1,
+                maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = tall).wrapContentHeight().padding(vertical = 6.dp),
             )
             // Display-only: the row owns the Switch role.
             HyleDiscToggle(
@@ -106,7 +113,7 @@ fun HyleToggleRow(
                 offTone = offTone,
                 // The disc fills 85% of the pill height (the SVG's r=136 of 160). Its canvas draws the
                 // disc at 73% of itself, so the canvas is 1.158x, nudged so the disc sits 3dp from the edge.
-                modifier = Modifier.size(HyleControlHeight * 1.158f).offset(x = HyleControlHeight * 0.075f),
+                modifier = Modifier.height(tall).wrapContentHeight(unbounded = true).size(tall * 1.158f).offset(x = tall * 0.075f),
             )
         }
     }

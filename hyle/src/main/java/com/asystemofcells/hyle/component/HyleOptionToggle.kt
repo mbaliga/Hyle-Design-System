@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.cells.HyleMark
 import com.asystemofcells.hyle.cells.drawHyleMark
+import com.asystemofcells.hyle.cells.keyboardRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
@@ -78,8 +79,10 @@ fun HyleOptionToggle(
         )
     }
 
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
+            .keyboardRing(interaction)
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(shape)
             .background(if (checked && enabled) c.violetDim else Color.Transparent, shape)
@@ -92,7 +95,7 @@ fun HyleOptionToggle(
             }
             .toggleable(
                 value = checked, enabled = enabled, role = Role.Switch, indication = null,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 onValueChange = { haptics.tap(); onCheckedChange(it) },
             )
             .clearAndSetSemantics {

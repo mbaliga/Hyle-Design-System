@@ -1,5 +1,5 @@
-Hyle Classic sits on the DejaVu Sans chassis, which descends from Bitstream Vera.
-The Bitstream Vera license applies to the chassis. The Archivo and Space Grotesk
-letterforms spliced in are under the SIL Open Font License, Version 1.1. Both
-notices apply. This font is not OFL only and is not eligible for the Google Fonts
-catalog. It is free to use and redistribute subject to both licenses.
+Hyle Classic sits on the DejaVu Sans chassis, which descends from Bitstream Vera: those terms are in full
+in LICENSE-DEJAVU.txt. The Archivo and Space Grotesk letterforms spliced in are under the SIL Open Font
+License 1.1, in full in OFL.txt. Both apply, so this family is NOT open under the OFL alone, and it is not
+eligible for the Google Fonts catalog. The OFL asks that work built on it stay entirely under the OFL, and
+whether that sits with the Bitstream terms has not been settled. Prefer another family for new work.

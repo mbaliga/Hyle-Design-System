@@ -1,5 +1,124 @@
 # Changelog
 
+## 0.3.0: one palette, the web catches up, sound and touch (not released yet)
+
+### Upgrading to 0.3.0
+
+Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
+
+- **Colours change on every screen, with no code change.** Compare a screen before and after. To keep an accent of your
+  own, grow a theme and wear it: `HyleTheme("Yours", HyleSpecies.GLASS, "#b0417a").grow()`.
+- **Light screens change most.** The page is white and cards are `#F4F4F6`, on Android as on the web; Android had the two the
+  other way round. A filled button is the deeper violet `#5B45D6` with white words on both; the web had the pale violet.
+- **Web: `hy-change` gives `{ value, label }`.** `value` is the tile's or option's own `value` when it has one, and its
+  words when it does not, so nothing changes until you add values.
+- **Web: import `hyle-design-system/hyle.css`.** `tokens.css` and `themes.css` still exist, now as real files in the
+  package. The old paths pointed at files an install never had.
+- **Web: `hyle-design-system` is now the current controls alone.** The older Lit elements moved to
+  `hyle-design-system/samples`, and `lit`, `chroma-js` and `iwanthue` are only needed there.
+- **Web: `Theme` is the theme file's type.** The older generated palette's types are `Palette` and `PaletteOptions`.
+- **Android: nothing was renamed or removed.** `HylePill` and `HyleChoicePill` stay; new work uses the cell controls.
+- **Retired on the web:** `hy-button`, `hy-chip`, `hy-input` and `hy-toggle`. Use `hy-cells`, `hy-capsule` and `hy-switch`.
+
+### What changed
+
+
+- Colour comes from `tokens/` alone. The 7 October palette replaces five sets that disagreed. `Color.kt`,
+  `HyleRoles.kt`, `RadiantHues`, the toggle and the capsule now read the tokens. **Apps will look different:** the
+  ground goes from `#0E0F12` to `#07070A`, on-device from `#C7EF9E` to `#CCEC75`, cloud from `#35E0FF` and `#08FED5`
+  to `#3ED4FF`, error and warning become one carnelian told apart by shape, and every green becomes `#30A568`.
+- `tokens/theme.json`: dark and light roles, written to `web/hyle.css` as `--hy-*`.
+- `scripts/check-colour.mjs`: contrast in both themes, and every pair of colours tellable apart in red-green vision.
+- `src/hyle`: `<hy-capsule>`, `<hy-select>`, `<hy-switch>`, `<hy-cells>`, `<hy-light>`, `<hy-mitosis>`,
+  `<hy-subsurface>`, `<hy-theme>`, `confirmSheet`, `voice`, `setAccent`. No dependencies.
+- `hy-button`, `hy-chip`, `hy-input` and `hy-toggle` are retired: still exported, marked deprecated.
+- `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
+  on Android. Felt on no device yet.
+- Failed, empty and waiting screens, `tray()` for places that are empty or full, and `samples/field-notes.json`:
+  twelve insect notes for screens and tests.
+- Violet is lit from above wherever it fills a shape, and a violet shape whose work runs on this device has a radium edge.
+  Both on dark only. New roles: `accent-top`, `accent-foot`, `accent-held`, `local-rim`.
+- `hy-cells choice`, `hy-select` and `hy-switch` go with their form: `name`, `value`, `required`, `disabled`, reset.
+- `hy-select` is read aloud option by option, takes `<option>` children, and has Home and End. Menus move by arrow keys.
+- Controls follow changes made from outside: words, options, `disabled`, what is chosen, tiles added or taken away.
+- `hy-capsule` waits until a field is left before calling it wrong.
+- What is switched off, asleep or already working never reaches the listener on the button itself.
+- The web controls leave the page's own nodes where they are, so React and Vue can go on changing them. They load on a server,
+  work under a strict content policy and inside a shadow root, follow `dir="rtl"`, and keep their state visible in forced
+  colours. The words Hyle says itself are in `words`.
+- A field, a switch and a choice that hold a form back always show why and say it. `hy-switch required` is enforced, a
+  field's `check` is part of its validity, and a long message goes under the field.
+- `hy-cells` takes a `value` before its tiles are there, says when work starts, ends and fails, and leaves a lone button's
+  `type` alone, so in a form it submits.
+- A choice, a select and a switch fire `input` and `change` as well as `hy-change`, so a listener on the form hears them. The
+  README lists every attribute, property and event.
+- Swapping the page's body for another, as routers do, leaves every control lit. A select keeps number values, options that
+  arrive selected, and `<optgroup>`.
+- Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
+  chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- A tile an app hides is not drawn, and no key goes to it. `preventDefault()` on `hy-change` puts an answer back. Choices, lists and switches
+  have `setCustomValidity`. A button in a tight row is never narrower than its longest word.
+- A single button in a choice is filled when it is chosen. A list or a field whose contents are all replaced puts itself back. In React and
+  Vue a reset goes back to the value the app gave, and `hy-change` says so when that changes something. A light you put in a button is yours.
+- An open menu or list lies over the whole page, so a dialog or a box that scrolls no longer cuts it off, and it follows its button.
+  A menu shuts when another button beside it is used. What a loader says is outside the part it marks busy.
+- An empty `hint` counts as none. In a group, `work(promise)` splits the button that was pressed, and the others still answer.
+- A choice waits for its tiles when an app loads them again. A long name takes more lines, on Android too. A loader that is taken
+  off the page and put back goes on. Types for React: `hyle-design-system/react`.
+- `checkValidity()` asks quietly: nothing turns red and focus stays. A group that is stretched answers over its whole width, and one
+  with `fill` stands up when its words do not fit. A list near the edge of the screen moves away from it.
+- Every documented attribute is a property as well, as React 19 and Vue 3 need. A field has a width of its own beside a button. An
+  option that is off, like "Choose a country", is shown and not sent. What was chosen or switched off comes back with the page.
+- A long switch label wraps. The focus ring stands off a violet button, so it can be seen. A part of a page that wears a theme
+  keeps its own light or dark. Menus open with the arrow keys and find an entry by its first letter.
+- Android: `HyleCellButton(failed = true)`. TalkBack hears that work goes on, that it is done and that it did not work.
+- `data-theme` on a part of a page gives that part its own light. `words` can change at any time.
+- Android: a list can be `enabled = false` and carry an `error`, the words the fields, lists, switches, cell controls and theme switch say are string resources, and a theme's
+  `size` reaches fields, lists and switch rows.
+- A group that does not fit stands up by itself (`foldable` is no longer needed). A menu stays on the screen.
+- `hy-mitosis`: a region that stalled or died is a real button, reached by keyboard and named to a screen reader.
+- Android fields, lists and switch rows grow with the phone's text size, say their name, that they are needed and what is
+  wrong on the field itself, and mirror right to left. A long error goes under the field, whole. List rows say which is chosen.
+- The older knob, dial, fader, slider and joystick have a keyboard and a screen reader name, move when `value` is set in
+  code, and wear the page's theme.
+- `web/` is committed: an install from git or a packed copy works with no build step. `scripts/test-install.mjs` proves it
+  in an empty project, and `samples/android-quick-start` does the same for Android.
+- Every typeface in `fonts/` carries its whole licence, and `NOTICE` says which families are not open under the OFL alone.
+- `fonts/HyleDeco` is 3.007, the same drawing the page uses.
+- `docs/HYLE.md`: the written contract. `page/built/index.html`: the page.
+- `<hy-cells>`: a group is one hard outside, `shape="square"` or `shape="capsule"`, with irregular seams inside. The
+  chosen tile is filled and its name set in contrast. `size="large"` is 64 high.
+- `data-act` on a button gives it a shape made of squares and circles: the square is the thing, the round part is what
+  happens to it. Nine acts: send, back, copy, join, reduce, find, share, keep, remove. 300ms.
+- `<hy-theme>`: the light and dark switch and Auto are fused by a neck, full while Auto is on and thin once set by hand.
+  `docs/HYLE.md` says when controls join.
+- Themes: one flat JSON file with a species and up to five choices grows a whole set of colours, dark and light, the same on
+  the web (`wearTheme`) and Android (`HyleWear`). A theme that breaks contrast or could be mistaken for one of the four
+  lights in red-green sight is corrected and says so, or refused. `themes/` has Hyle, Brine, Loam and Orchid.
+- `accentRamp` no longer gets stuck on black.
+- Android has the same controls: `HyleCellButton` (nine acts), `HyleCellGroup`, `HyleCellChoice`, `HyleCellSwitches`,
+  `HyleCellMenuButton` and `HyleThemeSwitch`. Shapes match the web point for point. `HylePill` is unchanged.
+- The 196 round flags are now circle-flags (MIT). The old set came from a Figma file whose maker and terms could not be
+  confirmed, and two were wrong (Bhutan, Morocco). Same names, same size.
+- `assets/primitives` is gone: 2,569 third-party icons and company logos that nothing used, under terms that could not be
+  confirmed. Earlier commits still have them.
+- `package.json` said MIT; the repository is Apache-2.0, so it says that now.
+
+### Capsule actions (2026-12-22)
+
+The actions that belong beside the capsule field, additive but for the last line.
+
+- `HylePill`: capsule button (primary, secondary, words only, danger). Label is black or white by contrast.
+- `HyleChoicePill`: one of a few small options, no edge.
+- `HyleWordTabs`: a room's sections as words set apart by space; the chosen one is violet, heavier and underlined.
+- `HyleGlyph`, `HyleGlyphIcon`, `HyleGlyphButton`: line icons for actions, so apps stop typing glyphs into text.
+- `HylePanel`: a quiet grouping on the field's own ground, soft corners, no edge.
+- `HyleComposer`: the message capsule, one pill that holds its actions and grows with the text.
+- `HyleField` with several lines: the badge stays beside the first line at its own size, and the ends keep one
+  line's curve. Both used to grow with the field, which put the dot under the text.
+
+Compile and unit tests in CI only; not seen on a device.
+
 ## Unreleased: capsule fields (owner's `fields` SVG, 2026-12-07)
 
 One silhouette for every form control: a full-height pill, a white status badge on the left, an optional disc
@@ -10,6 +129,7 @@ on a device (NEEDS-DEVICE-VALIDATION). The live reference is `docs/reference/cap
   centre) per the owner's design, replacing the wider flood.
 - Settings rows: on keeps the dot (black in dark mode) and gets a fixed green glow around it (222 of 320 height units) instead of the wider flood.
 - Badge glyphs (variant to try): error and valid are a smaller filled circle (.53 of the pill height) with a white mark; the mandatory asterisk is a bare violet mark on the pill, no disc. The earlier white-disc versions are in git history.
+- Country flag in the badge and the popover's focused row is the same size as the tick circle (.53 of the pill height; rows 0.34 at rest). In the HTML reference the select disc is also tick-sized everywhere, the toggle disc is tick-sized on desktop (over 760px) and keeps its larger size on phones, and the theme switch is a capsule: lime sun glow in light, white moon glow in dark. Not yet in Compose.
 - Valid field: the green glow reaches exactly as far as the violet focus glow, so the colour changes without the size changing.
 - Valid field: while it still has focus the tick circle and the glow stay violet; they turn green when the field is left.
 - Disc toggle: the pill turns clockwise to switch on and anticlockwise to switch off.

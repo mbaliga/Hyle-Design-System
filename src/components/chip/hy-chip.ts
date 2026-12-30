@@ -7,6 +7,7 @@ import { customElement, property } from 'lit/decorators.js';
  * State is shown by the material, not a word: a pressed chip inverts to solid
  * ink, an idle chip is a quiet hairline outline.
  *
+ * @deprecated Use <hy-cells choice="any"> from src/hyle. Kept so existing pages do not break.
  * @element hy-chip
  * @slot - Chip label.
  * @fires hy-toggle - `detail.pressed` and `detail.value` on activation.

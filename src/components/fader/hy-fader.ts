@@ -2,6 +2,7 @@ import { html, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { KitElement } from '../../kit/kit-element.js';
 import { ctx } from '../../kit/kit-runtime.js';
+import { slide } from '../../kit/slide.js';
 
 /**
  * A vertical channel fader — extracted verbatim from the Tactile Kit's Faders
@@ -25,6 +26,10 @@ export class HyFader extends KitElement {
   // The rendered read-out (the kit shows a numeric `.cval` beneath each fader).
   @state() private _display = 0;
 
+  /** Put it somewhere from outside: the keyboard, or a value set in code. */
+  private _put?: (v: number) => void;
+  private _say?: () => void;
+
   static styles = KitElement.kitStyles;
 
   firstUpdated() {
@@ -45,7 +50,10 @@ export class HyFader extends KitElement {
       cap.style.top = (1 - val) * travel + 'px';
       this.value = val * 100;
       onChg(val * 100);
+      this._say?.();
     };
+    this._put = (v) => { val = Math.max(0, Math.min(1, v / 100)); render(); };
+    this._say = slide(wrap, this, { label: 'Fader', min: 0, max: 100, vertical: true, get: () => val * 100, set: (v) => { this._put!(v); this._emit('hy-input'); }, done: () => this._emit('hy-change') });
     const fromE = (e: any) => {
       const slot = wrap.querySelector('.vf-slot') as HTMLElement,
         r = slot.getBoundingClientRect();
@@ -93,9 +101,9 @@ export class HyFader extends KitElement {
     `;
   }
 
-  // Keep the numeric read-out in sync when value is set programmatically.
+  // A value set in code moves the cap too.
   protected updated(changed: PropertyValues) {
-    if (changed.has('value') && !Number.isNaN(this.value)) this._display = Math.round(this.value);
+    if (changed.has('value') && !Number.isNaN(this.value)) { this._display = Math.round(this.value); this._put?.(this.value); }
   }
 }
 

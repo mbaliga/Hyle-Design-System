@@ -23,7 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -61,14 +66,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error as semanticsError
+import androidx.compose.ui.semantics.text as semanticsText
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import com.asystemofcells.hyle.component.hyleFieldText
+import com.asystemofcells.hyle.component.hyleFieldHeight
 import com.asystemofcells.hyle.component.resolve
+import com.asystemofcells.hyle.tokens.HyleTokens
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -79,6 +92,10 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.cos
 import kotlin.math.sin
+import com.asystemofcells.hyle.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.selected
 
 /**
  * The Aeon component layer, built from the owner's Figma exports (geometry
@@ -161,19 +178,19 @@ fun HyleTitle(text: String, modifier: Modifier = Modifier) {
 }
 
 /** Label sits tight above the box. No asterisk here — the mandatory marker lives
- *  inside the field (right edge), so repeating it in the label is redundant. */
+ *  inside the field (right edge), so repeating it in the label is redundant. A screen
+ *  reader hears the label on the control itself, so it is not read a second time here. */
 @Composable
 internal fun HyleLabelRow(label: String) {
     val c = LocalHyleColors.current
-    val size = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.TEXT_H).toSp() }
-    Row(modifier = Modifier.padding(start = FIELD_MIN_HEIGHT * 0.04f, bottom = FIELD_MIN_HEIGHT * 0.16f)) {
-        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = size), color = c.textHigh.copy(alpha = 0.8f))
+    Row(modifier = Modifier.clearAndSetSemantics {}.padding(start = FIELD_MIN_HEIGHT * 0.04f, bottom = FIELD_MIN_HEIGHT * 0.16f)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = hyleFieldText()), color = c.textHigh.copy(alpha = 0.8f))
     }
 }
 
-private val CapsuleBaseLight = Color(0xFFF9F9F9)
-private val WashErrorLight = Color(0xFFFFBABA)
-private val WashOkLight = Color(0xFFA6FFB5)
+private val CapsuleBaseLight = Color(HyleTokens.Color.themeLightPane)
+private val WashErrorLight = Color(HyleTokens.Color.themeLightWashSignal)
+private val WashOkLight = Color(HyleTokens.Color.themeLightWashOk)
 
 internal fun capsulePaint(
     c: com.asystemofcells.hyle.theme.HyleColors,
@@ -201,17 +218,18 @@ internal fun capsulePaint(
             CapsuleWash.Ok -> FieldGeometry.WASH_FOCUS
             else -> FieldGeometry.WASH_FOCUS
         },
-        badge = if (light) Color.White else Color(0xFF2E2E2E),
+        badge = if (light) Color.White else Color(HyleTokens.Color.themeDarkBadge),
+        edge = Color(if (light) HyleTokens.Color.themeLightEdge else HyleTokens.Color.themeDarkEdge),
         glyph = glyph,
         glyphColor = when (glyph) {
-            FieldGlyph.Alert -> Color(0xFFFF1919)
-            FieldGlyph.Check -> checkColor ?: Color(0xFF3EBD54)
+            FieldGlyph.Alert -> Color(HyleTokens.Color.colorPaletteSignalDanger)
+            FieldGlyph.Check -> checkColor ?: Color(HyleTokens.Color.colorPaletteSignalSuccess)
             FieldGlyph.Star -> c.violet
             else -> c.textMid
         },
         flag = flag,
         chevrons = chevrons,
-        chevron = if (light) Color(0xFFDDDDDD) else Color(0xFF6A6A6A),
+        chevron = c.textMid,
         ring = ring,
     )
 }
@@ -219,7 +237,11 @@ internal fun capsulePaint(
 internal enum class CapsuleWash { None, Error, Ok, Focus }
 
 /** The shared capsule: draws the owner's field silhouette ([drawHyleCapsule]) behind the content. */
-internal fun Modifier.hyleContainer(paint: FieldPaint): Modifier = this.drawBehind { drawHyleCapsule(paint) }
+internal fun Modifier.hyleContainer(paint: FieldPaint, line: Dp = Dp.Unspecified): Modifier =
+    this.drawBehind { drawHyleCapsule(paint, if (line.isSpecified) line.toPx() else size.height) }
+
+/** Room above the first line and below the last in a field that takes several. */
+private val FIELD_LINE_PADDING = 10.dp
 
 /**
  * Aeon selector: label above the box, slanted-edge container, accent bar at the
@@ -252,6 +274,8 @@ fun HyleField(
     val c = LocalHyleColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val caret = remember { FocusRequester() }
+    val keys = LocalSoftwareKeyboardController.current
     val hasError = error != null || isError
     val ring = keyboardFocusRing(focused && enabled, c.violet)
     val paint = rememberCapsuleAnim(capsulePaint(
@@ -274,11 +298,11 @@ fun HyleField(
         ring = ring,
         checkColor = if (focused) c.violet else null,
     ))
-    // On error the typed value fades to 20% so the message reads first; the message slides in.
+    // On error the typed value steps back so the message reads first, and stays readable; the message slides in.
     val valueColor by animateColorAsState(
         when {
             !enabled -> c.textDisabled
-            hasError -> c.textHigh.copy(alpha = 0.2f)
+            hasError -> c.textMid
             else -> c.textHigh
         },
         tween(320), label = "hyleFieldValue",
@@ -286,18 +310,31 @@ fun HyleField(
     val hintT by animateFloatAsState(if (error != null) 1f else 0f, tween(320), label = "hyleFieldHint")
     val lastError = remember { arrayOfNulls<String>(1) }
     if (error != null) lastError[0] = error
-    val textSize = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.TEXT_H).toSp() }
-    val hintSize = with(LocalDensity.current) { (FIELD_MIN_HEIGHT * FieldGeometry.HINT_H).toSp() }
+    val textSize = hyleFieldText()
+    val hintSize = textSize * (FieldGeometry.HINT_H / FieldGeometry.TEXT_H)
+    val tall = hyleFieldHeight()
+    // A message too long for the space beside the value goes under the field, whole.
+    var cut by remember(error, tall) { mutableStateOf(false) }
+    val needed = stringResource(R.string.hyle_needed)
+    val refused = stringResource(R.string.hyle_not_accepted)
+    // On the field itself, where a screen reader lands.
+    val told = Modifier.semantics {
+        if (error != null) semanticsError(error) else if (isError) semanticsError(refused)
+        if (mandatory && value.isEmpty()) stateDescription = needed
+    }
     Column(modifier) {
         if (label.isNotBlank()) HyleLabelRow(label)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = FIELD_MIN_HEIGHT)
-                .hyleContainer(paint)
-                .semantics { if (error != null) semanticsError(error) }
+                .heightIn(min = tall)
+                .hyleContainer(paint, if (singleLine) Dp.Unspecified else tall + 4.dp)
+                // The badge is part of the field: a tap there starts typing too.
+                .pointerInput(enabled) { if (enabled) detectTapGestures { caret.requestFocus(); keys?.show() } }
                 // Text clears the status slot (1.08 pill heights from the left edge).
-                .padding(start = FIELD_MIN_HEIGHT * FieldGeometry.TEXT_START_H, end = FIELD_MIN_HEIGHT * FieldGeometry.HINT_END_H),
+                // A second line needs room above and below it, or it runs into the capsule's ends.
+                .padding(vertical = if (singleLine) 0.dp else FIELD_LINE_PADDING)
+                .padding(start = tall * FieldGeometry.TEXT_START_H, end = tall * FieldGeometry.HINT_END_H),
             contentAlignment = Alignment.CenterStart,
         ) {
             BasicTextField(
@@ -317,28 +354,32 @@ fun HyleField(
                 keyboardOptions = keyboardOptions,
                 keyboardActions = keyboardActions,
                 interactionSource = interaction,
-                modifier = Modifier.fillMaxWidth().then(fieldModifier),
+                modifier = Modifier.fillMaxWidth().focusRequester(caret).then(told).then(fieldModifier),
                 decorationBox = { inner ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                            // The label, inside the field, so the two are one thing to a screen reader.
+                            if (label.isNotBlank()) Box(Modifier.matchParentSize().semantics { semanticsText = AnnotatedString(label) })
                             if (value.isEmpty() && placeholder != null) {
                                 Text(
                                     placeholder,
                                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize),
-                                    color = c.textHigh.copy(alpha = 0.2f),
+                                    color = c.textMid,
                                     maxLines = 1,
                                 )
                             }
                             inner()
                         }
-                        if (hintT > 0.001f) {
+                        if (hintT > 0.001f && !cut) {
                             Text(
                                 lastError[0].orEmpty(),
                                 style = MaterialTheme.typography.labelMedium.copy(fontSize = hintSize),
                                 color = c.textHigh,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                onTextLayout = { if (it.hasVisualOverflow && error != null) cut = true },
                                 modifier = Modifier
+                                    .clearAndSetSemantics {}
                                     .padding(start = 8.dp)
                                     .widthIn(max = 180.dp)
                                     .graphicsLayer { alpha = hintT; translationX = (1f - hintT) * 8.dp.toPx() },
@@ -347,6 +388,14 @@ fun HyleField(
                         if (trailing != null) trailing()
                     }
                 },
+            )
+        }
+        if (error != null && cut) {
+            Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = c.textHigh,
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}.padding(top = 6.dp, start = tall * FieldGeometry.TEXT_START_H),
             )
         }
         if (supportingText != null && error == null) {
@@ -366,7 +415,8 @@ fun HyleField(
  * ([looped], on by default past nine items) wraps round. The row in the frame is the choice. Tap a row, tap the
  * frame, or press Enter to confirm; tap outside or press Back/Escape to cancel. The first row is [placeholder]
  * (choosing it clears the value: [onSelect] gets -1). [optionPainter] puts a small round picture (e.g. a flag)
- * beside each option; the focused one grows into the badge.
+ * beside each option; the focused one grows into the badge. [error] is said on the control and stands under it; a list
+ * that is not [enabled] does not open.
  */
 @Composable
 fun HyleDropdownField(
@@ -376,10 +426,12 @@ fun HyleDropdownField(
     label: String,
     modifier: Modifier = Modifier,
     mandatory: Boolean = false,
-    placeholder: String = "Select",
+    placeholder: String = stringResource(R.string.hyle_select),
     looped: Boolean = options.size > 9,
     optionPainter: (@Composable (Int) -> Painter?)? = null,
-) = HyleSelectField(value, options, onSelect, label, modifier, mandatory, placeholder, looped, optionPainter)
+    enabled: Boolean = true,
+    error: String? = null,
+) = HyleSelectField(value, options, onSelect, label, modifier, mandatory, placeholder, looped, optionPainter, enabled, error)
 
 /**
  * Aeon button (Buttons sheet). [HyleButtonStyle.CLASSIC] (default): 6dp corners, 40dp tall;
@@ -479,7 +531,7 @@ fun HyleButton(
                 indication = LocalIndication.current,
                 onClick = { haptics.tap(); onClick() },
             )
-            .padding(horizontal = if (field) 14.dp else 18.dp),
+            .padding(horizontal = if (field) 14.dp else 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -498,7 +550,7 @@ fun HyleButton(
                 HyleMarkCanvas(d.glyph, content, null, size = HyleMarkSize.MEDIUM)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, textAlign = TextAlign.Center)
         }
     }
 }
@@ -611,7 +663,7 @@ fun HyleTabBar(
                             .seamCell(slantStart = slantStart, slantEnd = slantEnd, weight = 1f)
                             .clip(cellShape)
                             .background(if (on) c.violetDim else c.raised, cellShape)
-                            .clickable { haptics.tap(); onSelect(i) }
+                            .selectable(on, role = Role.Tab) { haptics.tap(); onSelect(i) }
                             // Horizontal seam padding keeps the glyph+label centred in the
                             // PARALLELOGRAM, not in the box — a cell slanted on one side
                             // only (the first and last tabs) is not symmetric about its box.
@@ -658,7 +710,8 @@ fun HyleChip(
             .clip(shape)
             .background(if (selected) c.violetDim else Color.Transparent)
             .border(1.dp, if (selected) c.violet else c.hairline, shape)
-            .clickable(enabled = enabled, onClick = { haptics.tap(); onClick() })
+            .clickable(enabled = enabled, role = Role.Button, onClick = { haptics.tap(); onClick() })
+            .semantics { this.selected = selected }
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {

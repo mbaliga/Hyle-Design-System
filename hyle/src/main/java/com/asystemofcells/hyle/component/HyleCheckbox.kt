@@ -2,6 +2,7 @@ package com.asystemofcells.hyle.component
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.asystemofcells.hyle.cells.HyleMark
 import com.asystemofcells.hyle.cells.drawHyleMark
+import com.asystemofcells.hyle.cells.keyboardFocusRing
 import com.asystemofcells.hyle.cells.rememberHyleHaptics
 import com.asystemofcells.hyle.theme.LocalHyleColors
 import com.asystemofcells.hyle.theme.LocalHyleRoles
@@ -110,6 +113,9 @@ fun HyleCheckbox(
     val edge = if (enabled) roles.controlEdge else c.textDisabled
     val fill = if (enabled && state != HyleCheckState.UNCHECKED) c.violet else null
     val tickColour = c.onViolet
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val ring = keyboardFocusRing(focused && enabled, c.violet)
 
     Row(
         modifier
@@ -119,7 +125,7 @@ fun HyleCheckbox(
                 enabled = enabled,
                 role = Role.Checkbox,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 onClick = { haptics.tap(); onToggle() },
             )
             .semantics { stateDescription = desc },
@@ -130,6 +136,10 @@ fun HyleCheckbox(
             val r = CornerRadius(4.dp.toPx())
             val sw = 1.5.dp.toPx()
             if (fill != null) drawRoundRect(fill, cornerRadius = r)
+            ring?.let {
+                val o = 4.dp.toPx()
+                drawRoundRect(it, Offset(-o, -o), Size(size.width + 2 * o, size.height + 2 * o), CornerRadius(7.dp.toPx()), Stroke(2.dp.toPx()))
+            }
             drawRoundRect(
                 edge, topLeft = Offset(sw / 2, sw / 2), size = Size(size.width - sw, size.height - sw), cornerRadius = r,
                 style = Stroke(

@@ -1,33 +1,59 @@
 Hyle-Design-System — Third-Party NOTICE
 ========================================================================
 
-This repository's own code (the `hyle`, `hyle-probe`, `crash-recovery`, `kit`, `tokens`, `src`,
-`scripts`, `stories` trees and the token pipeline) is licensed under Apache-2.0 — see `LICENSE`.
+Everything in this repository that is not named below is its own work and is licensed under Apache-2.0: see `LICENSE`.
 
-**Fonts (`fonts/*`) are NOT covered by the Apache-2.0 grant above.** Each typeface family under
-`fonts/` carries its own SIL Open Font License 1.1 declaration in that family's own
-`LICENSE-NOTE.txt` (e.g. `fonts/HyleGroteskClassic/LICENSE-NOTE.txt`). Several are explicitly
-noted as derivative works of existing open fonts (e.g. Hyle Grotesk Classic, built on Space
-Grotesk with Archivo letterforms substituted) — free to use/modify/redistribute under the OFL,
-same as their source fonts, but distinct from this repo's own Apache-2.0 code.
+**Fonts are NOT covered by the Apache-2.0 grant above.** Each family in `fonts/` carries its full licence text in its
+own folder, and `LICENSE-NOTE.txt` there says what it is built on:
 
-**`assets/primitives/` is also NOT covered by the Apache-2.0 grant above.** It is a raw
-third-party icon/logo reference pack from a free Figma Community file (no attribution required
-by the source) — see `assets/primitives/LICENSE-NOTE.txt`. It is reference material only, not
-wired into any component, build, or Storybook output.
+| Family | Licence | Text | Built on |
+| --- | --- | --- | --- |
+| HyleDeco | OFL-1.1 | OFL.txt | original |
+| HyleGroteskClassic | OFL-1.1 | OFL.txt | Space Grotesk, Archivo |
+| HyleGroteskPlus | OFL-1.1 | OFL.txt | Space Grotesk, Archivo, Hyle Deco |
+| HylePrint | OFL-1.1 | OFL.txt | Literata, Hyle Deco |
+| HyleClassic | Bitstream-Vera AND OFL-1.1 | LICENSE-DEJAVU.txt, OFL.txt | DejaVu Sans, Archivo, Space Grotesk |
+| HyleDecoPro | Bitstream-Vera AND OFL-1.1 | LICENSE-DEJAVU.txt, OFL.txt | DejaVu Sans, Hyle Deco |
 
-**Third-party runtime dependencies (Gradle `hyle`/`hyle-probe`/`crash-recovery` modules, and the
-npm packages behind the Storybook/web tooling in `package.json`) are not yet scanned by an
-automated license-report gate in this repository**, unlike `android-ide-core` and
-`Android-IDE-Studio` (which both run `com.github.jk1.dependency-license-report` against
-`config/allowed-licenses.json` in CI). This file is filed honestly without a fabricated dependency
-list — a follow-up should either wire the same license-report plugin into this repo's Gradle
-build (and, separately, an npm-side license checker for `package.json`) and regenerate this file
-from real scan output, or hand-audit the current dependency set. Until then, treat this NOTICE as
-covering only the first-party code/license split above, not a complete third-party attribution
-list.
+HyleClassic and HyleDecoPro are not open under the OFL alone. `page/fonts/` holds web copies of Hyle Deco and Hyle Grotesk
+Classic under the same terms. The npm package and the Android library contain no fonts.
 
-**`hyle/src/main/res/drawable-nodpi/hyle_flag_*.webp` are NOT covered by the Apache-2.0 grant above.** They are
-resized (128px) copies of the owner's "Round world flags" icon set (a Figma Community file). The set shipped
-without a licence file, so its terms are UNCONFIRMED: confirm them before this repository or any app that
-bundles it is published.
+**What an install brings with it.** Nothing below is copied into this repository or into its packages; each comes from its
+own project, under its own licence.
+
+| Package | Brings | Licence |
+| --- | --- | --- |
+| npm `hyle-design-system` | nothing | |
+| npm, for `hyle-design-system/samples` only (optional) | lit | BSD-3-Clause |
+| | chroma-js | BSD-3-Clause and Apache-2.0 |
+| | iwanthue | MIT |
+| Maven `com.asystemofcells:hyle` | AndroidX Compose UI, UI Graphics and Material 3 | Apache-2.0 |
+| | Kotlin standard library and coroutines | Apache-2.0 |
+
+The tools that build and test this repository (Storybook, Style Dictionary, Vite, TypeScript, Robolectric, JUnit) are not
+part of any package.
+
+**`kit/tactile-kit.html`, `public/kit/tactile-kit.html` and `public/kit/color-picker.html` each hold a copy of Three.js
+r128** (https://threejs.org), used under the MIT licence: Copyright 2010-2021 Three.js Authors. The text is the one printed
+for circle-flags below, and it stands beside the code in each file. The rest of those files is this repository's own.
+
+**`hyle/src/main/res/drawable-nodpi/hyle_flag_*.webp`, and the same flags at 96px inside
+`docs/reference/capsule-fields.html`, are NOT covered by the Apache-2.0 grant above.** They are renders of circle-flags 2.8.3 (https://github.com/HatScripts/circle-flags), used under the MIT licence:
+
+  MIT License. Copyright (c) 2026 HatScripts
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+  to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+  the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+  THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+  CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+
+They replace the "Round world flags" set from Figma Community, whose maker and terms could not be confirmed.

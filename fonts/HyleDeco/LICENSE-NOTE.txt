@@ -1,0 +1,3 @@
+Hyle Deco 3.007, an original drawing. SIL Open Font License 1.1, in full in OFL.txt.
+Its home is https://github.com/mbaliga/HyleDeco-gf; this is a copy. HyleDeco-Italic.ttf is an older
+drawing (1.024) that has no successor yet: do not use it for new work.
