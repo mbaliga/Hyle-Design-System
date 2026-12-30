@@ -60,10 +60,12 @@ What to know before you build with them:
 
 - **Your nodes stay yours.** A control adds its own drawing beside what you put in it and moves nothing, so React, Vue and
   the rest can go on changing it. Values, options, words and `disabled` can change at any time. Tried in React 19 and Vue 3.
+  A control shows what was pressed at once and then tells you; if your app says no, set the old value again. For types in
+  React, add `import type {} from 'hyle-design-system/react'` once.
 - **Forms.** `name`, `value`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's
   own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. A field shows what
   `setCustomValidity` says.
-- **Narrow screens.** A group that does not fit stands up by itself; a long word ends in an ellipsis.
+- **Narrow screens.** A group that does not fit stands up by itself, and long names take more lines.
 - **Right to left** follows `dir`.
 - **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put
   `data-hy-strict` on `<html>` and the browser logs nothing either.
@@ -77,7 +79,7 @@ What to know before you build with them:
   names start with `hyle_`. The rest of the Android library still speaks English.
 
 **What each one takes, and what it tells you.** Every attribute here is a property of the same name too, which is how React 19 and
-Vue 3 set them. In `value` for a choice of `any`, commas part the values; for a value with a comma in it, set `values`. Events bubble. The fields, choices, selects and switches also fire the browser's
+Vue 3 set them. An empty choice or select sends nothing under its name. In `value` for a choice of `any`, commas part the values; for a value with a comma in it, set `values`. Events bubble. The fields, choices, selects and switches also fire the browser's
 own `input` and `change`.
 
 | Element | Attributes | Properties and methods | Events |
@@ -105,7 +107,7 @@ controls add their drawing as soon as they load.
 
 `hy-mitosis` covers the part of the page it stands in, so give that part `position: relative`. Its regions are boxes in that part's own
 pixels, by name: `loader.start({ map: { x: 0, y: 0, w: 320, h: 180, label: 'Map' }, notes: { x: 0, y: 192, w: 320, h: 90, cloud: true } })`, and
-then `loader.land('map')` when the map is there. `hy-subsurface` is light alone: say in words, or with `aria-busy`, that work goes on.
+then `loader.land('map')` when the map is there. If the part changes size, call `start` again. `hy-subsurface` is light alone: say in words, or with `aria-busy`, that work goes on.
 
 Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
 `hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.

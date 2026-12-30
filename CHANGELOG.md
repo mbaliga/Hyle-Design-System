@@ -56,6 +56,8 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   arrive selected, and `<optgroup>`.
 - Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
   chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- A choice waits for its tiles when an app loads them again. A long name takes more lines, on Android too. A loader that is taken
+  off the page and put back goes on. Types for React: `hyle-design-system/react`.
 - `checkValidity()` asks quietly: nothing turns red and focus stays. A group that is stretched answers over its whole width, and one
   with `fill` stands up when its words do not fit. A list near the edge of the screen moves away from it.
 - Every documented attribute is a property as well, as React 19 and Vue 3 need. A field has a width of its own beside a button. An

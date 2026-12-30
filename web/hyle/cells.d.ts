@@ -40,6 +40,7 @@ export declare class HyCells extends HyControl {
     private first;
     private known;
     private wanted?;
+    private lost;
     private note?;
     private hear?;
     private shift;
@@ -88,6 +89,8 @@ export declare class HyCells extends HyControl {
     private forgive;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
+    /** Chosen tiles were taken away. An app that loads its tiles again puts new ones in their place, so the choice waits for them. */
+    private miss;
     private noticed;
     /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
     dress(): void;
@@ -105,6 +108,7 @@ export declare class HyCells extends HyControl {
     set values(v: string[]);
     /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
     private take;
+    /** What the body will show. A word it does not know, or a name on more than one line, gets the plain body. */
     private deed;
     /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
     private perform;

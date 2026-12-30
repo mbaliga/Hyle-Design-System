@@ -43,7 +43,10 @@ export declare class HyCapsule extends Base {
     private fault;
     /** Marks an empty required field too. Returns true when the field can go. */
     report(): boolean;
+    private settling;
+    /** Reads the field again. A `check` may write in the field itself; that is not read a second time. */
     settle(strict?: boolean): void;
+    private read;
 }
 /**
  * <hy-select>: the badge and arrows stay still and the list runs behind them.

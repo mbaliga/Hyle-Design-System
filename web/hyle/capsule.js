@@ -166,18 +166,31 @@ export class HyCapsule extends Base {
     /** Marks an empty required field too. Returns true when the field can go. */
     report() { if (!this.input)
         return true; this.settle(true); return this.input.validity.valid || !this.input.willValidate; }
+    settling = false;
+    /** Reads the field again. A `check` may write in the field itself; that is not read a second time. */
     settle(strict = false) {
+        if (this.settling)
+            return;
+        this.settling = true;
+        try {
+            this.read(strict);
+        }
+        finally {
+            this.settling = false;
+        }
+    }
+    read(strict) {
         const i = this.input, hint = this.note;
         if (!i || !hint)
             return;
         hush(i.form);
         hush(i);
-        const v = i.value, focus = i.matches(':focus');
-        this.toggleAttribute('data-held', focus);
         if (strict)
             this.judged = true;
+        const fault = this.fault(i), v = i.value, focus = i.matches(':focus');
+        this.toggleAttribute('data-held', focus);
         const ruled = i.willValidate && (!!this.rule || !!i.pattern || i.type === 'email' || i.type === 'url');
-        let wrong = this.fault(i);
+        let wrong = fault;
         if (wrong && !focus)
             this.judged = true;
         else if (!wrong && (v || !focus))
@@ -303,6 +316,8 @@ export class HySelect extends HyControl {
         this.btn.addEventListener('click', () => { if (!this.open)
             this.show(); });
         this.btn.addEventListener('keydown', (ev) => this.key(ev));
+        this.btn.addEventListener('blur', () => { if (this.open)
+            this.hide(this.near(), false); });
         this.pop.addEventListener('pointerdown', (ev) => { if (!this.open || ev.button > 0)
             return; this.pop.setPointerCapture(ev.pointerId); this.drag = { y: ev.clientY, p: this.pos, moved: false, t: ev.timeStamp, v: 0 }; ev.preventDefault(); });
         this.pop.addEventListener('pointermove', (ev) => {
@@ -456,6 +471,7 @@ export class HySelect extends HyControl {
         this.hear.hidden = false;
         this.mark();
         document.addEventListener('pointerdown', this.away, true);
+        this.btn.focus({ preventScroll: true });
         voice('press');
         this.paint();
         this.kick();

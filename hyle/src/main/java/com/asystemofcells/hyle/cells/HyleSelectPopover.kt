@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -425,6 +426,8 @@ private fun PopoverBody(
             val v = base + j
             if (!looped && (v < 0 || v > n - 1)) continue
             val idx = mod(v, n)
+            // Known by its row, so that a screen reader's place stays on the same words as the list moves.
+            key(v) {
             val painter = if (idx > 0) optionPainter?.invoke(idx) else null
             Box(
                 Modifier
@@ -468,6 +471,7 @@ private fun PopoverBody(
                             },
                     )
                 }
+            }
             }
         }
         // The frame: badge and chevron disc stay put while the list scrolls under them.

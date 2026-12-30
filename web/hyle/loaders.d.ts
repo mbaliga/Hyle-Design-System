@@ -87,7 +87,7 @@ export declare class HyMitosis extends Base {
 export interface HySubsurface {
     on: boolean;
     kind: string;
-    amount: string;
+    amount: string | number;
 }
 export declare class HySubsurface extends Base {
     static observedAttributes: string[];

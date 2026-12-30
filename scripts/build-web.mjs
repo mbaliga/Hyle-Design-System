@@ -17,6 +17,7 @@ const camel = (k) => k.split(/[.-]/).map((w, i) => (i ? w[0].toUpperCase() + w.s
 const said = (t) => (t.type === 'dimension' ? `${t.value}px` : t.type === 'duration' ? `${t.value}ms` : t.value);
 const names = Object.entries(tokens).map(([k, t]) => [camel(k), said(t)]);
 files['tokens.js'] = `// Generated from tokens/*.json. Do not edit by hand.\n${names.map(([k, v]) => `export const ${k} = ${JSON.stringify(v)};`).join('\n')}\n`;
+files['react.d.ts'] = readFileSync(join(root, 'src/react.d.ts'), 'utf8');
 files['tokens.d.ts'] = `// Generated from tokens/*.json. Do not edit by hand.\n${names.map(([k]) => `export declare const ${k}: string;`).join('\n')}\n`;
 
 const own = join(root, 'node_modules/.bin/tsc'), tsc = existsSync(own) ? own : 'tsc', newer = Number(/\d+/.exec(execFileSync(tsc, ['--version'], { encoding: 'utf8' }))[0]) > 5 ? ['--ignoreConfig'] : [];

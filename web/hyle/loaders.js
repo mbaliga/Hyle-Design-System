@@ -80,8 +80,13 @@ export class HyMitosis extends Base {
         lift(this);
         wear(this.getRootNode());
         document.addEventListener('hy-theme', this.themed);
-        if (this.c)
+        if (this.c) {
+            if (this.root && this.busy) {
+                this.paint();
+                this.kick();
+            }
             return;
+        } // it was taken away in the middle, and goes on
         tidy(this);
         this.c = ours(document.createElement('canvas'));
         this.g = this.c.getContext('2d');

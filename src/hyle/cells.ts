@@ -1,4 +1,4 @@
-import { act, type Act } from './acts.js';
+import { ACTS, act, type Act } from './acts.js';
 import { HyControl, christen, describe, ours, tidy } from './control.js';
 import { frame, stand, tissue, type Shape } from './membrane.js';
 import { define, lift, reflect, still, wear, words } from './style.js';
@@ -75,6 +75,7 @@ export class HyCells extends HyControl {
   private first: string[] = [];
   private known = new WeakSet<HTMLButtonElement>();
   private wanted?: string[];
+  private lost = false;
   private note?: HTMLElement;
   private hear?: HTMLElement;
   private shift: number[] = [];
@@ -164,9 +165,10 @@ export class HyCells extends HyControl {
     if (!this.classList.contains('hy-menu')) { this.speak(host); return; }
     const all = host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
     const left = Math.max(12, Math.min(this.rtl ? own.right - w : own.left, room - 12 - w));
-    const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom;
-    this.toggleAttribute('data-up', up);
-    this.style.cssText = `left:${left - all.left}px;right:auto;${up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
+    const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom, over = h > innerHeight - 24;
+    this.toggleAttribute('data-up', up && !over);
+    // A menu taller than the screen draws its cells closer and starts at the top of it.
+    this.style.cssText = `left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
   }
   /** What is needed is said under the group, as wide as its place allows, and the page makes room for all of it. */
   private speak(host: Element) {
@@ -202,7 +204,17 @@ export class HyCells extends HyControl {
   formResetCallback() { const v = this.getAttribute('value'); if (v !== null) this.value = v; else this.values = this.first; this.forgive(); }
   formStateRestoreCallback(was: string | FormData) { const t = this.kept(was); this.values = t.startsWith('[') ? JSON.parse(t) : t ? [t] : []; }
 
+  /** Chosen tiles were taken away. An app that loads its tiles again puts new ones in their place, so the choice waits for them. */
+  private miss(all: MutationRecord[]) {
+    const k = this.getAttribute('choice') === 'any' ? 'aria-pressed' : 'aria-checked';
+    const gone = all.flatMap((r) => Array.from(r.removedNodes)).filter((n): n is HTMLButtonElement => n instanceof HTMLButtonElement && n.parentNode !== this && n.getAttribute(k) === 'true').map(worth);
+    if (!gone.length || !this.hasAttribute('choice') || (this.wanted && !this.lost) || (k === 'aria-checked' && this.picked.length)) return;
+    this.wanted = k === 'aria-checked' ? gone.slice(-1) : [...new Set([...(this.wanted ?? []), ...this.values, ...gone])];
+    this.lost = true;
+  }
+
   private noticed(all: MutationRecord[]) {
+    this.miss(all);
     if (this.svg.parentNode !== this) this.prepend(this.svg); // everything in it was replaced
     // Someone else marked a tile: in a choice of one, the others give way.
     const told = this.getAttribute('choice') === 'one' ? all.filter((r) => r.attributeName === 'aria-checked').map((r) => r.target as HTMLButtonElement).reverse().find((b) => b.getAttribute('aria-checked') === 'true') : undefined;
@@ -214,6 +226,8 @@ export class HyCells extends HyControl {
   /** Reads the buttons again. It runs by itself when they change. What is in a button is never moved, only a light is added before it. */
   dress() {
     const one = this.getAttribute('choice') === 'one', any = this.getAttribute('choice') === 'any', cells = this.cells;
+    // New tiles that say themselves whether they are chosen know better than what is remembered.
+    if (this.lost && cells.some((b) => !this.known.has(b) && (b.hasAttribute('aria-checked') || b.hasAttribute('aria-pressed')))) { this.wanted = undefined; this.lost = false; }
     this.sort(one, any);
     // A tile that arrives chosen is chosen again after a reset.
     for (const b of cells) { if (this.known.has(b)) continue; this.known.add(b); if ((one || any) && this.picked.includes(b)) this.first = one ? (this.first.length ? this.first : [worth(b)]) : [...this.first, worth(b)]; }
@@ -279,7 +293,7 @@ export class HyCells extends HyControl {
   get value(): string { return this.values[0] ?? ''; }
   set value(v: string | number | readonly (string | number)[] | null) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : this.getAttribute('choice') === 'any' ? (v === '' ? [] : String(v).split(',')) : [String(v)]; }
   get values(): string[] { return this.picked.map(worth); }
-  set values(v: string[]) { this.wanted = v.map(String); if (this.ready) { this.dress(); this.kick(); } }
+  set values(v: string[]) { this.lost = false; this.wanted = v.map(String); if (this.ready) { this.dress(); this.kick(); } }
   /** Marks what was asked for. It is remembered until a tile for it arrives, because a value is often set before its tiles are. */
   private take() {
     const v = this.wanted, cells = this.cells, is = (b: HTMLButtonElement, x: string) => worth(b) === x || (!!x && named(b) === x);
@@ -290,7 +304,11 @@ export class HyCells extends HyControl {
     if (v.every((x) => cells.some((b) => is(b, x))) || (cells.length && v.length === 1 && !v[0])) this.wanted = undefined;
   }
 
-  private deed(b: HTMLButtonElement): Act | undefined { return (b.dataset.act as Act | undefined) ?? (b.dataset.form === 'more' ? 'share' : undefined); }
+  /** What the body will show. A word it does not know, or a name on more than one line, gets the plain body. */
+  private deed(b: HTMLButtonElement): Act | undefined {
+    const a = ACTS.find((x) => x === b.dataset.act) ?? (b.dataset.form === 'more' ? 'share' : undefined);
+    return a && b.offsetHeight > (parseFloat(getComputedStyle(b).minHeight) || 48) * 1.3 ? undefined : a;
+  }
 
   /** Carry the act out once, from the press. Under 100ms to start, 300ms in all. */
   private perform(b: HTMLButtonElement) {
@@ -452,7 +470,7 @@ export class HyCells extends HyControl {
       return () => this.put(glow + parts.map((x) => `<path class="${x.kind} ${marks}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H, false, turn);
     }
     const lean = parseFloat(worn.getPropertyValue('--hy-lean')), tribe = worn.getPropertyValue('--hy-organism').trim();
-    const unit = Math.min(h, first.offsetHeight || 48), said = this.getAttribute('shape') as Shape | null, shape: Shape = said ?? (this.hasAttribute('choice') ? 'capsule' : 'square');
+    const unit = Math.min(h, parseFloat(getComputedStyle(first).minHeight) || 48), said = this.getAttribute('shape') as Shape | null, shape: Shape = said ?? (this.hasAttribute('choice') ? 'capsule' : 'square');
     const edges = cells.slice(0, -1).map((c) => (col ? c.offsetTop + c.offsetHeight : turn ? W - c.offsetLeft : c.offsetLeft + c.offsetWidth));
     const { now, left } = stand(w, h, this.grown, this.anchor), line = frame(now, h, shape, unit, left);
     if (lone && this.dividing < 0.02) {
@@ -470,8 +488,10 @@ export class HyCells extends HyControl {
     // An open menu is joined to the button it came out of.
     if (this.classList.contains('hy-menu') && this.from) {
       const p = this.from, up = this.hasAttribute('data-up'), at = p.offsetLeft + p.offsetWidth * (turn ? 0.6 : 0.4) - this.offsetLeft, g = up ? p.offsetTop - (this.offsetTop + this.offsetHeight) : this.offsetTop - p.offsetTop - p.offsetHeight, y = g / 2 + 0.5, x = turn ? W - at : at;
+      if (g > 0 && g < 40) {
       const neck = col ? (up ? `matrix(0 1 -1 0 ${w} 0)` : 'matrix(0 1 1 0 0 0)') : up ? `matrix(1 0 0 -1 0 ${h})` : '';
       over += `<path class="join"${neck ? ` transform="${neck}"` : ''} d="M${x - 13} ${-g - 1}A${y} ${y} 0 0 1 ${x - 13} 1L${x + 13} 1A${y} ${y} 0 0 1 ${x + 13} ${-g - 1}Z"/>`;
+      }
     }
     return () => this.put(`${out}<path class="rim" d="${line.d}"/>${over}`, W, H, col, turn);
   }

@@ -71,7 +71,7 @@ export class HyMitosis extends Base {
 
   connectedCallback() {
     lift(this); wear(this.getRootNode()); document.addEventListener('hy-theme', this.themed);
-    if (this.c) return;
+    if (this.c) { if (this.root && this.busy) { this.paint(); this.kick(); } return; } // it was taken away in the middle, and goes on
     tidy(this);
     this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c);
     this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
@@ -223,7 +223,7 @@ function vn(x: number, y: number): number {
  * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
  * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
  */
-export interface HySubsurface { on: boolean; kind: string; amount: string }
+export interface HySubsurface { on: boolean; kind: string; amount: string | number }
 export class HySubsurface extends Base {
   static observedAttributes = ['on', 'kind', 'amount'];
   private c?: HTMLCanvasElement; private g!: CanvasRenderingContext2D; private img?: ImageData; private env = 0; private stir = 0; private ox = 0; private last = 0; private raf = 0;

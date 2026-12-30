@@ -15,6 +15,9 @@
       "types": "./web/hyle/index.d.ts",
       "default": "./web/hyle/index.js"
     },
+    "./react": {
+      "types": "./web/react.d.ts"
+    },
     "./hyle.css": "./web/hyle.css",
     "./tokens.css": "./web/tokens.css",
     "./themes.css": "./web/themes.css",

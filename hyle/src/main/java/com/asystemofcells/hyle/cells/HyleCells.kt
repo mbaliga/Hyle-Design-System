@@ -430,7 +430,7 @@ private fun Tissue(
                 val turn = layoutDirection == LayoutDirection.Rtl && !at.col
                 withTransform({ if (turn) scale(-1f, 1f); scale(dp, dp, Offset.Zero) }) {
                     drawCells(
-                        cells, names, at.copyDp(dp), p, failed, shape, organism, act.takeIf { lone && split.value < 0.02f }, ways, primary,
+                        cells, names, at.copyDp(dp), p, failed, shape, organism, act.takeIf { lone && split.value < 0.02f && at.across / dp < height.value * 1.3f }, ways, primary,
                         unit = height.value.toDouble().coerceAtMost((at.across / dp).toDouble()),
                         on = ::on, ring = ring, shifts = shifts.map { it.value.toDouble() }, squeeze = squeeze.value,
                         u = acting.value.toDouble(), split = split.value.toDouble(), grown = grown?.value?.toDouble() ?: 1.0, anchor = anchor, lean = body.lean,
@@ -482,7 +482,9 @@ private fun Tissue(
                     ) {
                         CellLight(cell, p, dark = on(i) && cell.enabled, failed = failed)
                         Text(
-                            cell.label, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            cell.label, style = style, overflow = TextOverflow.Ellipsis,
+                            // On its own, or standing in a column, a cell takes as many lines as its name needs.
+                            maxLines = if (lone || plan?.col == true) 6 else 1,
                             fontWeight = if (on(i)) FontWeight.SemiBold else FontWeight.Medium,
                             // Chosen and asleep: no fill, so the name is underlined, as on the web.
                             textDecoration = if (on(i) && !cell.enabled) TextDecoration.Underline else null,
@@ -518,19 +520,24 @@ private fun Tissue(
                 if (extra >= 0) wide.mapIndexed { i, v -> v + (extra * (i + 1)) / n - (extra * i) / n } else listOf(w)
             }
         }
-        val h = if (col) tall * n else tall
-        val ends = if (col) (1 until n).map { it * tall } else wide.runningReduce(Int::plus).dropLast(1)
+        val grows = lone || col
+        val said = found.drop(n).mapIndexed { i, m ->
+            m.measure(Constraints(maxWidth = max(0, (if (col) w else wide[i]) - (if (fill && !col) 16.dp.roundToPx() else start + end)), maxHeight = if (grows) Constraints.Infinity else tall))
+        }
+        val each = said.map { if (grows) max(tall, it.height + 14.dp.roundToPx()) else tall }
+        val h = if (col) each.sum() else each.max()
+        val ends = (if (col) each else wide).runningReduce(Int::plus).dropLast(1)
         plan = Plan(col, ends, if (col) h else w, if (col) w else h)
-        val hits = found.take(n).mapIndexed { i, m -> m.measure(Constraints.fixed(if (col) w else wide[i], tall)) }
-        val said = found.drop(n).mapIndexed { i, m -> m.measure(Constraints(maxWidth = max(0, (if (col) w else wide[i]) - (if (fill) 16.dp.roundToPx() else start + end)), maxHeight = tall)) }
+        val hits = found.take(n).mapIndexed { i, m -> m.measure(Constraints.fixed(if (col) w else wide[i], each[i])) }
         layout(w, h) {
             repeat(n) { i ->
-                val x = if (col || i == 0) 0 else ends[i - 1]
-                val y = if (col) i * tall else 0
+                val from = if (i == 0) 0 else ends[i - 1]
+                val x = if (col) 0 else from
+                val y = if (col) from else 0
                 val cw = if (col) w else wide[i]
                 hits[i].placeRelative(x, y)
                 val slack = cw - start - end - said[i].width
-                said[i].placeRelative(x + if (fill && !col) (cw - said[i].width) / 2 else start + if (col) 0 else max(0, slack) / 2, y + (tall - said[i].height) / 2)
+                said[i].placeRelative(x + if (fill && !col) (cw - said[i].width) / 2 else start + if (col) 0 else max(0, slack) / 2, y + (each[i] - said[i].height) / 2)
             }
         }
     }
