@@ -58,8 +58,11 @@ jobs:
         run: ./gradlew --no-daemon :crash-recovery:assembleRelease
       - name: Build the live wallpaper (:wallpaper)
         run: ./gradlew --no-daemon :wallpaper:assembleDebug
+      # An app of its own that takes Hyle the way the README says. If this breaks, the README is wrong.
+      - name: The README's Android steps build
+        run: ./gradlew --no-daemon -p samples/android-quick-start -Phyle="$GITHUB_WORKSPACE" assembleDebug
 
-  # Colour, the voice pack, the web parts and the page. The first four steps need no install.
+  # Colour, the voice pack, the web parts and the page. Everything before npm ci needs no install.
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -77,7 +80,14 @@ jobs:
         run: node scripts/test-hyle.mjs && node scripts/build-vectors.mjs --check
       - name: Page is current
         run: node scripts/build-page.mjs --check
+      - name: README and licences are true
+        run: node scripts/check-readme.mjs && node scripts/check-licences.mjs
+      # In an empty project, from a packed copy and from git: nothing else comes with it, and a themed button is drawn.
+      - name: The README's web steps work
+        run: node scripts/test-install.mjs && node scripts/test-install.mjs --git
       - run: npm ci
+      - name: Web files are current
+        run: npm run web:build -- --check
       - name: Generated tokens match their source
         run: npm run tokens:build && git diff --exit-code -- hyle apple
       - name: Types

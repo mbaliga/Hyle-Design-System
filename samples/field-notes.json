@@ -1,0 +1,17 @@
+{
+  "about": "Sample notes for screens and tests. The insects are real; the places, dates and counts are made up. The last three are awkward on purpose: a long name, nothing written, and a picture that will not load.",
+  "notes": [
+    { "id": "jewel", "name": "Jewel beetle", "latin": "Sternocera aequisignata", "order": "Coleoptera", "seen": "2026-10-04", "place": "Bark, scrub edge", "count": 1, "note": "Green even in shade." },
+    { "id": "weaver", "name": "Weaver ant", "latin": "Oecophylla smaragdina", "order": "Hymenoptera", "seen": "2026-10-03", "place": "Mango tree", "count": 214, "note": "Leaves sewn shut with silk from their own larvae." },
+    { "id": "glider", "name": "Wandering glider", "latin": "Pantala flavescens", "order": "Odonata", "seen": "2026-10-02", "place": "Open field", "count": 37, "note": "Crosses oceans." },
+    { "id": "mantis", "name": "Violin mantis", "latin": "Gongylus gongylodes", "order": "Mantodea", "seen": "2026-09-29", "place": "Dry thicket", "count": 1, "note": "Sways like a twig." },
+    { "id": "atlas", "name": "Atlas moth", "latin": "Attacus atlas", "order": "Lepidoptera", "seen": "2026-09-27", "place": "Porch light", "count": 2, "note": "Adults do not eat." },
+    { "id": "rhino", "name": "Rhinoceros beetle", "latin": "Oryctes rhinoceros", "order": "Coleoptera", "seen": "2026-09-21", "place": "Coconut stump", "count": 3, "note": "" },
+    { "id": "bee", "name": "Giant honey bee", "latin": "Apis dorsata", "order": "Hymenoptera", "seen": "2026-09-18", "place": "Water tower", "count": 0, "note": "One comb, left empty." },
+    { "id": "cicada", "name": "Cicada, shed skin", "latin": "Cicadidae", "order": "Hemiptera", "seen": "2026-09-14", "place": "Tamarind trunk", "count": 1, "note": "Split down the back. Nobody home." },
+    { "id": "cricket", "name": "Mole cricket", "latin": "Gryllotalpa orientalis", "order": "Orthoptera", "seen": "2026-09-11", "place": "Wet lawn", "count": 1, "note": "Heard first." },
+    { "id": "long", "name": "Giant water bug carrying its eggs", "latin": "Diplonychus rusticus", "order": "Hemiptera", "seen": "2026-09-08", "place": "Tank, north steps, below the second landing", "count": 1, "note": "The male carries them." },
+    { "id": "blank", "name": "", "latin": "", "order": "", "seen": null, "place": "", "count": null, "note": "" },
+    { "id": "lost", "name": "Stalk-eyed fly", "latin": "Teleopsis dalmanni", "order": "Diptera", "seen": "2026-09-02", "place": "Stream bank", "count": 5, "note": "", "picture": "missing" }
+  ]
+}

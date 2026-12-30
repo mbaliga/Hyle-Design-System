@@ -4,12 +4,20 @@ Hyle-Design-System — Third-Party NOTICE
 This repository's own code (the `hyle`, `hyle-probe`, `crash-recovery`, `kit`, `tokens`, `src`,
 `scripts`, `stories` trees and the token pipeline) is licensed under Apache-2.0 — see `LICENSE`.
 
-**Fonts (`fonts/*`) are NOT covered by the Apache-2.0 grant above.** Each typeface family under
-`fonts/` carries its own SIL Open Font License 1.1 declaration in that family's own
-`LICENSE-NOTE.txt` (e.g. `fonts/HyleGroteskClassic/LICENSE-NOTE.txt`). Several are explicitly
-noted as derivative works of existing open fonts (e.g. Hyle Grotesk Classic, built on Space
-Grotesk with Archivo letterforms substituted) — free to use/modify/redistribute under the OFL,
-same as their source fonts, but distinct from this repo's own Apache-2.0 code.
+**Fonts are NOT covered by the Apache-2.0 grant above.** Each family in `fonts/` carries its full licence text in its
+own folder, and `LICENSE-NOTE.txt` there says what it is built on:
+
+| Family | Licence | Text | Built on |
+| --- | --- | --- | --- |
+| HyleDeco | OFL-1.1 | OFL.txt | original |
+| HyleGroteskClassic | OFL-1.1 | OFL.txt | Space Grotesk, Archivo |
+| HyleGroteskPlus | OFL-1.1 | OFL.txt | Space Grotesk, Archivo, Hyle Deco |
+| HylePrint | OFL-1.1 | OFL.txt | Literata, Hyle Deco |
+| HyleClassic | Bitstream-Vera AND OFL-1.1 | LICENSE-DEJAVU.txt, OFL.txt | DejaVu Sans, Archivo, Space Grotesk |
+| HyleDecoPro | Bitstream-Vera AND OFL-1.1 | LICENSE-DEJAVU.txt, OFL.txt | DejaVu Sans, Hyle Deco |
+
+HyleClassic and HyleDecoPro are not open under the OFL alone. `page/fonts/` holds web copies of Hyle Deco and Hyle Grotesk
+Classic under the same terms. The npm package and the Android library contain no fonts.
 
 **Third-party runtime dependencies (Gradle `hyle`/`hyle-probe`/`crash-recovery` modules, and the
 npm packages behind the Storybook/web tooling in `package.json`) are not yet scanned by an

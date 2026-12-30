@@ -1,6 +1,6 @@
 /**
  * Hyle on the web, the current parts: capsule, cells, light, loaders, voice, theme.
- * Plain custom elements with no dependencies. They read roles (--hy-*) from build/web/themes.css.
+ * Plain custom elements with no dependencies. They read roles (--hy-*) from hyle.css.
  */
 export { HyCells } from './cells.js';
 export { HyCapsule, HySelect, HySwitch, confirmSheet } from './capsule.js';
@@ -14,7 +14,7 @@ export type { Mode } from './theme.js';
 export { voice, events, render, setSound, soundOn, setTouch, touchOn } from './voice.js';
 export { accentRamp, contrast, apart, seenAs, VISION } from './colour.js';
 export { gene, fnv, mulberry } from './gene.js';
-export { tissue, frame, neck, cellPath } from './membrane.js';
+export { tissue, frame, neck, cellPath, tray } from './membrane.js';
 export type { Shape } from './membrane.js';
 export { act, ACTS } from './acts.js';
 export type { Act } from './acts.js';

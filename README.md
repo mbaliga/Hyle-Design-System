@@ -13,7 +13,124 @@ material. A single set of design tokens is the source of truth and compiles to
 Start with [docs/HYLE.md](docs/HYLE.md), the written contract, and `page/built/index.html`, the same thing
 working.
 
-## One monorepo, two render sides
+## Use it on the web
+
+Nothing to build and nothing else to fetch. Hyle is not on npm yet, so install it from this repository:
+
+```bash
+npm install github:mbaliga/Hyle-Design-System
+```
+
+With any bundler that reads CSS (Vite, esbuild, webpack, Parcel):
+
+<!-- samples/web-quick-start/main.js -->
+```js
+import 'hyle-design-system/hyle.css';
+import 'hyle-design-system';
+
+document.querySelector('hy-cells').addEventListener('click', () => console.log('Published'));
+```
+
+<!-- samples/web-quick-start/index.html -->
+```html
+<!doctype html>
+<html lang="en">
+  <body style="background: var(--hy-ground); color: var(--hy-ink)">
+    <hy-cells><button data-act="send" data-form="primary">Publish</button></hy-cells>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
+```
+
+Without one, link the two files straight from the package:
+
+<!-- samples/web-quick-start/no-bundler.html -->
+```html
+<!doctype html>
+<html lang="en">
+  <head><link rel="stylesheet" href="./node_modules/hyle-design-system/web/hyle.css"></head>
+  <body style="background: var(--hy-ground); color: var(--hy-ink)">
+    <hy-cells><button data-act="send" data-form="primary">Publish</button></hy-cells>
+    <script type="module" src="./node_modules/hyle-design-system/web/hyle/index.js"></script>
+  </body>
+</html>
+```
+
+Dark or light follows the system. Set `data-theme="dark"` or `"light"` on `<html>` to choose, and import
+`hyle-design-system/themes/brine.json` with `wearTheme` to change everything else.
+
+| Import | What it is |
+| --- | --- |
+| `hyle-design-system` | the controls, no dependencies, with types |
+| `hyle-design-system/hyle.css` | tokens and the dark and light roles, all the controls need |
+| `hyle-design-system/tokens` | every token as a JavaScript constant |
+| `hyle-design-system/samples` | the older Lit elements; needs `lit`, `chroma-js` and `iwanthue` |
+
+## Use it on Android
+
+Hyle is not on Maven yet. Keep it beside your app and let Gradle build it. JDK 17, Android SDK 36, minSdk 31.
+
+```bash
+git submodule add https://github.com/mbaliga/Hyle-Design-System.git
+```
+
+<!-- samples/android-quick-start/settings.gradle.kts -->
+```kotlin
+// settings.gradle.kts
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+rootProject.name = "quick-start"
+includeBuild(providers.gradleProperty("hyle").getOrElse("Hyle-Design-System"))
+```
+
+<!-- samples/android-quick-start/build.gradle.kts -->
+```kotlin
+// build.gradle.kts of the module that draws
+plugins {
+    id("com.android.library") version "8.9.1"
+    id("org.jetbrains.kotlin.android") version "2.1.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.1.0"
+}
+
+android {
+    namespace = "com.example.quickstart"
+    compileSdk = 36
+    defaultConfig { minSdk = 31 }
+    buildFeatures { compose = true }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}
+
+kotlin { jvmToolchain(17) }
+
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2025.05.01"))
+    implementation("androidx.compose.foundation:foundation")
+    implementation("com.asystemofcells:hyle:0.3.0")
+}
+```
+
+<!-- samples/android-quick-start/src/main/java/com/example/quickstart/Publish.kt -->
+```kotlin
+package com.example.quickstart
+
+import androidx.compose.runtime.Composable
+import com.asystemofcells.hyle.cells.HyleAct
+import com.asystemofcells.hyle.cells.HyleCellButton
+import com.asystemofcells.hyle.theme.HyleTheme
+import com.asystemofcells.hyle.theme.HyleVerdict
+import com.asystemofcells.hyle.theme.HyleWear
+
+private val hyle = HyleTheme.HYLE.grow() as HyleVerdict.Grown
+
+@Composable
+fun Publish(onPublish: () -> Unit) = HyleWear(hyle) {
+    HyleCellButton("Publish", onPublish, act = HyleAct.SEND, primary = true)
+}
+```
+
+Every block above is a file in [`samples/`](samples/), installed or built from nothing on each change.
+
+## What is in here
 
 ```
 tokens/*.json   ──►  scripts/build-tokens.js (Style Dictionary)  ──►  every platform
@@ -21,26 +138,22 @@ tokens/*.json   ──►  scripts/build-tokens.js (Style Dictionary)  ──►
    │
    ├─► Android   hyle/src/main/java/com/asystemofcells/hyle/tokens/HyleTokens.kt   (Kotlin, Argb)
    │             hyle/src/main/res/values/hyle_tokens_*.xml               (colors / dimens)
-   ├─► Web       build/web/tokens.css · _tokens.scss · tokens.js
+   ├─► Web       web/   (committed, what an install gets)
    ├─► iOS       build/ios/Tokens.swift
    └─► Apple     apple/HyleTokens (Swift package, committed; see apple/README.md)
 ```
 
-### Android side — `:hyle` (the native render contract)
+### Android side: `:hyle`
 
-The publishable Kotlin library (`com.asystemofcells:hyle:0.1.0`): the hand-authored
-contract — `Finish` (Reflective / Radiant), `Pulse` ("heartbeat, not weather"),
-`RadiantHues` — **plus** the generated `HyleTokens` object compiled from the
-shared token source. `:hyle-probe` is the on-device render harness, and
-`:wallpaper` ([Hyle Worlds](wallpaper/)) is a Brutalist **live wallpaper** that
-runs the Form-World raymarcher (the procedural worlds) as an OpenGL ES 2.0
-`WallpaperService`, themed from the same tokens.
+The Kotlin library `com.asystemofcells:hyle`: the controls (`HyleCellButton`, `HyleCellChoice`, `HyleField` and the
+rest), themes, the material contract (`Finish`, `Pulse`, `RadiantHues`) and the generated `HyleTokens`. `:hyle-probe`
+is the on-device render harness, and `:wallpaper` ([Hyle Worlds](wallpaper/)) is a live wallpaper drawn from the same
+tokens.
 
 ```bash
-./gradlew :hyle:test                 # JVM token tests
-./gradlew :hyle:publishToMavenLocal  # prove it stands alone as com.asystemofcells:hyle:0.1.0
+./gradlew :hyle:test                 # JVM tests
+./gradlew :hyle:publishToMavenLocal  # prove it stands alone
 ```
-Requires an Android SDK (`local.properties` → `sdk.dir`), JDK 17.
 
 ### `:crash-recovery` — **MOVED** to Shared-Libraries-asoc
 
@@ -68,34 +181,34 @@ break consumers who only use `:hyle`.
 ./gradlew :crash-recovery:assembleRelease   # the tombstone still has to build for consumers
 ```
 
-### Web side — tokens, Lit components & Storybook
+### Web side: the current controls, and the Lit samples
 
-The current controls are plain custom elements in [`src/hyle`](src/hyle): capsule, cells, switch, light,
-loaders, voice and theme, with no dependencies. The older **Lit** elements consume the same tokens. Their two
-material layers:
+The current controls are plain custom elements in [`src/hyle`](src/hyle) with no dependencies. `node
+scripts/build-web.mjs` compiles them into `web/`, which is committed.
 
-- **The Field** (`<hy-field>`) — the living layer *behind the pane to indicate
-  movement*; hosts the **Form-World** WebGL engine ([`field/`](field/)).
-- **The Pane** (`<hy-pane>`) — frosted glass over the Field, carrying readable
-  controls (its old `<hy-chip>`, `<hy-button>` and `<hy-input>` are retired in favour of `<hy-cells>` and `<hy-capsule>`).
-- **The Tactile Kit** ([`kit/`](kit/)) — the physical-control language ("soft
-  brutalism"): knobs, faders, toggles, crater buttons, meters in honest materials.
+| Current control | Element |
+| --- | --- |
+| Buttons, groups, choices, menus | `hy-cells` |
+| Text field, select, switch | `hy-capsule` · `hy-select` · `hy-switch` |
+| Where it came from | `hy-light` |
+| Loading | `hy-mitosis` · `hy-subsurface` |
+| Light and dark | `hy-theme` |
+
+The older **Lit** elements read the same tokens. They are samples: material studies to look at and borrow from, not
+controls to ship. The tactile ones answer to a pointer only, with no keyboard or screen reader support yet.
+
+| Samples | Elements |
+| --- | --- |
+| Material | `hy-field` (the [Form-World](field/) engine) · `hy-pane` |
+| Tactile, pointer only | `hy-knob` · `hy-fader` · `hy-slider` · `hy-key` · `hy-joystick` · `hy-dial` · `hy-transport` · `hy-scroll-wheel` · `hy-crater` |
+| Displays | `hy-meter` · `hy-vu` · `hy-waveform` · `hy-screen` · `hy-display` · `hy-digital-display` · `hy-mini-display` |
+| Surfaces | `hy-card` · `hy-grille` · `hy-jack` |
+| Retired | `hy-button`, `hy-chip`, `hy-input` and `hy-toggle`: use the current controls |
 
 ```bash
 npm install
-npm run tokens:build   # compile tokens → :hyle module + build/{web,ios}
-npm run storybook      # browse the Field, Pane, tokens, components at :6006
+npm run storybook      # the field, the pane, tokens and samples at :6006
 ```
-
-#### Component inventory
-
-| Group     | Elements                                                                 |
-| --------- | ------------------------------------------------------------------------ |
-| Material  | `hy-field` · `hy-pane`                                                    |
-| Controls  | `hy-chip` · `hy-button` · `hy-input` · `hy-slider`                        |
-| Tactile   | `hy-knob` · `hy-fader` · `hy-toggle` · `hy-key` · `hy-joystick` · `hy-dial` · `hy-transport` |
-| Displays  | `hy-meter` · `hy-vu` · `hy-waveform` · `hy-screen`                        |
-| Surfaces  | `hy-card` · `hy-grille` · `hy-jack`                                       |
 
 Two larger, app-specific pieces from the Tactile Kit are intentionally **left
 living in [`kit/`](kit/)** rather than reimplemented as components: the full HSL
@@ -112,7 +225,12 @@ Mock apps that compose the components live under **Storybook → Mock Apps**.
 | `hyle/`                   | Android library: `Finish`/`Pulse`/`RadiantHues` + generated tokens. |
 | `hyle-probe/`             | Android on-device render harness.                                |
 | `wallpaper/`              | **Hyle Worlds** — Brutalist live wallpaper (Form-World via GLES2).|
-| `src/components/`         | Lit web components, one folder per component, with stories.      |
+| `src/hyle/`               | The current web controls, themes, colour and sound.              |
+| `web/`                    | **Generated and committed**: what an install gets.               |
+| `themes/`                 | Finished themes, one JSON file each.                             |
+| `samples/`                | Quick starts for web and Android, and sample notes.              |
+| `fonts/`                  | Typefaces, each with its own licence. See `NOTICE`.              |
+| `src/components/`         | The Lit samples, one folder each, with stories.                  |
 | `field/`                  | The Form-World engine + its README / ARCHITECTURE / ROADMAP.     |
 | `kit/`                    | The Tactile Kit (physical-control language) + its README.        |
 | `public/`                 | Engine + kit served to Storybook (`<hy-field>`, Tactile Kit story). |
@@ -130,9 +248,7 @@ alpha; dimensions are stored **unitless** so each platform applies its own unit
 `Int` on Kotlin. Editing a token and running `npm run tokens:build` updates the
 Kotlin `HyleTokens`, the Android resources, the web CSS, and the iOS Swift at once.
 
-The provenance hues are aligned across platforms: `provenance.native`
-(`#C7EF9E`) matches `RadiantHues.RADIUM`, `provenance.cloud` (`#35E0FF`) matches
-`RadiantHues.COLD_CYAN`.
+The provenance hues are the same everywhere: radium `#CCEC75` for on-device, alien `#3ED4FF` for the cloud.
 
 Fractional dimensions (e.g. `font.size.micro` = 9.5) compile to a rounded `Int` AND an
 exact `...Exact: Float` constant on Kotlin (`HyleTokens.Dimension.fontSizeMicroExact`).
@@ -183,7 +299,7 @@ flips awaiting owner approval and the device checklist: `docs/CORE-ADOPTION.md`.
 
 - Provenance must **never** carry meaning by colour alone — pair every hue with a
   second non-colour channel (form, motion, position, icon). WCAG 1.4.1.
-- UI surfaces sit at `#121212`-class, never pure black, to reduce halation.
+- The dark ground is `#07070A`, never pure black. Only the glance species, for wrists and OLED, uses `#000000`.
 - Verify ≥4.5:1 text / ≥3:1 non-text contrast per theme with real testing.
 
 ## Scripts

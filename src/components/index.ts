@@ -1,9 +1,9 @@
 /**
- * Hyle Design System — web component entry point.
+ * The older Lit elements: material layers, displays and the tactile samples, with the current controls beside them.
+ * An app that only wants the current controls imports 'hyle-design-system' instead, which needs nothing else.
  *
- * Importing this module registers every custom element (<hy-field>, <hy-pane>,
- * <hy-chip>, …). Remember to also load the token stylesheet once in your app:
- *   import 'hyle-design-system/tokens.css';
+ *   import 'hyle-design-system/hyle.css';
+ *   import 'hyle-design-system/samples';     needs lit, chroma-js and iwanthue installed
  *
  * Core law: state is SHOWN by material behavior, never SAID by language.
  */
@@ -69,4 +69,5 @@ export type { HyIconName } from './icon/icons.js';
 
 // — Theming (user-selectable accent + iwanthue supporting palette) —
 export { createTheme, applyTheme, randomAccent } from '../theme/theme.js';
-export type { Theme, ThemeOptions } from '../theme/theme.js';
+// `Theme` is the theme file's type, from ../hyle. The older generated palette keeps its own name.
+export type { Theme as Palette, ThemeOptions as PaletteOptions } from '../theme/theme.js';

@@ -88,4 +88,22 @@ test('the web and the checks measure colour the same way', () => { for (const [a
 test('every sound renders, stays in range and is over quickly', () => {
   for (const id of Object.keys(K.events)) { const s = K.render(id, 22050), peak = s.reduce((m, v) => Math.max(m, Math.abs(v)), 0); assert.ok(peak > 0.02 && peak <= 1, `${id} peak ${peak}`); assert.ok(s.length / 22050 < 0.62, `${id} ${s.length / 22050}s`); }
 });
+test('a tray holds every place inside one hard square, apart, and big enough to press', () => {
+  const pts = (d) => [...d.matchAll(/[MLQ]?(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]), inside = ([x, y], p) => p.reduce((c, [ax, ay], i) => { const [bx, by] = p[(i + 1) % p.length]; return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !c : c; }, false);
+  const notes = JSON.parse(readFileSync(`${root}/samples/field-notes.json`, 'utf8')).notes;
+  for (const [names, cols, w, h] of [[notes.map((n) => n.id), 3, 296, 488], [['a', 'b', 'c', 'd', 'e'], 2, 300, 300], [Array.from({ length: 24 }, (_, i) => `n${i}`), 4, 600, 700]]) {
+    const cells = K.tray(names, cols, w, h); assert.equal(cells.length, names.length); assert.deepEqual(cells, K.tray(names, cols, w, h));
+    const shapes = cells.map((c) => { assert.ok(!/NaN|Infinity/.test(c.d)); return pts(c.d.replace(/A[\d.]+ [\d.]+ 0 0 1 /g, 'L')); });
+    shapes.forEach((p, i) => {
+      const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]), box = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+      assert.ok(Math.min(...xs) >= -0.01 && Math.max(...xs) <= w + 0.01 && Math.min(...ys) >= -0.01 && Math.max(...ys) <= h + 0.01, `${names[i]} leaves the tray`); assert.ok(Math.min(...box) >= 44, `${names[i]} is ${box}`);
+      shapes.forEach((o, j) => { if (i !== j) assert.ok(!p.some((q) => inside(q, o)), `${names[i]} and ${names[j]} overlap`); });
+    });
+  }
+});
+test('the sample notes hold what screens need, awkward ones included', () => {
+  const { notes } = JSON.parse(readFileSync(`${root}/samples/field-notes.json`, 'utf8'));
+  assert.equal(new Set(notes.map((n) => n.id)).size, notes.length); for (const n of notes) assert.deepEqual(Object.keys(n).slice(0, 8), ['id', 'name', 'latin', 'order', 'seen', 'place', 'count', 'note']);
+  assert.ok(notes.some((n) => !n.name) && notes.some((n) => n.name.length > 30) && notes.some((n) => n.picture === 'missing') && notes.some((n) => n.count === 0));
+});
 console.log(`${n} passed`);

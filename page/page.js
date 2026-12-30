@@ -1,6 +1,6 @@
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet, wearTheme, SPECIES } = Hyle;
+const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet, wearTheme, SPECIES, tray } = Hyle;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Neutral specimens: a cell with a nucleus, one face per name. No borrowed drawings. */
@@ -252,6 +252,60 @@ async function load(how) {
 }
 mito.addEventListener('hy-retry', async (e) => { const me = run; tell('Growing back.'); await wait(900); if (me !== run) return; $(`div[data-k="${e.detail.id}"]`, grid).classList.add('on'); mito.land(e.detail.id); tell('Whole.'); });
 $('#load').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) load(b.dataset.name); });
+
+/* ---- absence: failed, empty, waiting. Each ends as the same screen of notes. */
+const NOTES = /*{notes}*/ [];
+const day = (d) => (d ? new Date(`${d}T12:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : 'No date');
+const line = (n) => `<svg class="spec" viewBox="0 0 100 100" aria-hidden="true">${specimen(n.latin || n.id)}</svg><div>${n.name || 'No name yet'}<span>${[n.place, day(n.seen)].filter(Boolean).join(', ')}</span></div>`;
+const PICTURES = /*{pictures}*/ {};
+const GONE = {
+  Failed: { art: 'failed', said: 'THE NOTES<br>DID NOT LOAD', way: 'Try again' }, Offline: { art: 'offline', said: 'NO CONNECTION', way: 'Try again' },
+  'Nothing found': { art: 'nothing-found', said: 'NOTHING FOUND<br>FOR MOTH', way: 'Clear the search' }, 'No permission': { art: 'no-permission', said: 'PHOTOS<br>ARE CLOSED', way: 'Open settings' },
+  'Picture missing': { art: 'picture-missing', said: 'THE PICTURE<br>IS MISSING', way: 'Load it again' },
+};
+$$('#absence figure').forEach((fig) => {
+  const kind = fig.dataset.k, shot = $('.shot', fig), first = NOTES.find((n) => n.id === 'cicada');
+  let run = 0, held = 0;
+  const parts = { title: '<h3>FIELD NOTES</h3>', plate: `<svg class="spec" viewBox="0 0 300 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(46 16)">${specimen(first.latin, 210, 200)}</g></svg>`, r1: line(NOTES[0]), r2: line(NOTES[1]), r3: line(NOTES[2]) };
+  const where = () => {
+    const w = shot.clientWidth, h = shot.clientHeight, p = 22, t = 56, r = Math.min(78, h * 0.13), g = 12, y3 = h - p - r, all = (y, hh) => ({ x: p, y, w: w - p * 2, h: hh });
+    return { title: all(p, t), plate: all(p + t + g, y3 - (r + g) * 2 - (p + t + g) - g), r1: all(y3 - (r + g) * 2, r), r2: all(y3 - r - g, r), r3: all(y3, r) };
+  };
+  async function grow(hold) {
+    const me = ++run; shot.className = 'shot';
+    shot.innerHTML = `${Object.entries(parts).map(([k, v]) => `<div class="part ${{ plate: 'pic', title: '' }[k] ?? 'row'}" data-k="${k}">${v}</div>`).join('')}<hy-mitosis></hy-mitosis>`;
+    const at = where(), m = $('hy-mitosis', shot);
+    for (const [k, r] of Object.entries(at)) $(`[data-k="${k}"]`, shot).style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    m.start(at, { quiet: true });
+    for (let i = 0; i < 4; i++) { await wait(i ? 260 : 380); if (me !== run) return; m.stage(); }
+    if (hold) { shot.classList.add('press'); shot.onclick = () => { shot.onclick = null; shot.classList.remove('press'); land(m, me); }; return; }
+    await wait(500); land(m, me);
+  }
+  async function land(m, me) { for (const k of Object.keys(parts)) { if (me !== run) return; $(`[data-k="${k}"]`, shot).classList.add('on'); m.land(k); await wait(110); } }
+  function failed() {
+    const why = GONE[$('#why').value] ?? GONE.Failed, art = PICTURES[why.art];
+    run++; shot.className = `shot gone${art ? ' has' : ''}`; shot.setAttribute('data-theme', 'dark'); shot.style.setProperty('--art', art ? `url(${art})` : 'none');
+    shot.innerHTML = `${art ? '' : `<svg class="husk" viewBox="0 0 200 200" aria-hidden="true"><path d="${cellPath(why.art, 200, 200)}"/><circle cx="100" cy="100" r="5"/></svg>`}<div class="say"><h3>${why.said}</h3><hy-cells size="large" mute><button data-form="primary">${why.way}</button></hy-cells></div>`;
+    $('hy-cells', shot).addEventListener('click', (e) => { if (e.target.closest('button')) { shot.removeAttribute('data-theme'); grow(false); } });
+  }
+  function empty() {
+    run++; held = 0; shot.className = 'shot';
+    const w = shot.clientWidth - 44, h = shot.clientHeight - 44 - 68, places = NOTES.slice(0, 12), at = tray(places.map((n) => n.latin || n.id), 3, w, h);
+    shot.innerHTML = `<h3 class="ttl2">FIELD NOTES</h3><svg class="tray" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${at.map((c, i) => `<g data-i="${i}"><path class="well" d="${c.d}"/><g class="bug spec" transform="translate(${c.x - 31} ${c.y - 31})">${specimen(places[i].latin || places[i].id, 62, 62)}</g><path class="plus" d="M${c.x - 11} ${c.y}h22M${c.x} ${c.y - 11}v22"/></g>`).join('')}</svg>`;
+    const svg = $('.tray', shot), cells = $$('g[data-i]', svg);
+    const next = () => cells.forEach((g, i) => { g.classList.toggle('full', i < held); g.classList.toggle('next', i === held); if (i === held) { g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', held ? 'Add another note' : 'Add the first note'); } else for (const a of ['role', 'tabindex', 'aria-label']) g.removeAttribute(a); });
+    const add = (g) => { if (!g?.classList.contains('next')) return; const on = document.activeElement === g; held++; next(); voice('commit'); if (on) cells[held]?.focus(); };
+    svg.addEventListener('click', (e) => add(e.target.closest('g[data-i]')));
+    svg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(e.target.closest('g[data-i]')); } });
+    next();
+  }
+  const set = { failed, empty, waiting: () => grow(true) }[kind];
+  if (kind === 'failed') $('#why').addEventListener('hy-change', () => failed());
+  // Back to nothing once it is out of sight, and drawn again when it returns, so a page at rest draws nothing.
+  let seen = false, width = 0;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; shot.removeAttribute('data-theme'); set(); } else if (!e.isIntersecting && seen) { seen = false; run++; shot.innerHTML = ''; } }).observe(shot);
+  new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (width && w !== width && seen) { shot.removeAttribute('data-theme'); set(); } width = w; }).observe(shot);
+});
 
 /* ---- voice: sound above, touch below, drawn from the same data that plays */
 const traces = $('#traces'), ids = Object.keys(events);

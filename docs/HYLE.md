@@ -66,6 +66,7 @@ These are the current ones. Anything slanted, the cap switch, the Well toggle an
 | Sections of a room | `HyleWordTabs` | plain links, chosen one violet and underlined |
 | Where it came from | `HyleProvenanceMark` | `<hy-light>` |
 | Not here yet | to build | `<hy-mitosis>` |
+| Places for things, full or empty | to build | `tray()` |
 | Here, working | to build | `<hy-subsurface>` |
 | Light and dark | `HyleThemeSwitch` | `<hy-theme>` |
 | Are you sure | `HyleConfirmDialog` | `confirmSheet()` |
@@ -130,6 +131,25 @@ each works alone. The join is a neck, never a shared outline, and each part keep
 failed one dies, and a press grows it back. `<hy-subsurface>` is for a thing that is here while work goes on
 in it: an eighth of the size, at most 20 draws a second. At rest both draw nothing. With reduced motion both
 hold one still frame.
+
+## Nothing to show
+
+| Screen | Form | The way out |
+|---|---|---|
+| One part failed | its cell dies, the rest of the screen stays | press the husk and it grows back |
+| The whole screen failed | one dead cell with a carnelian point, or the picture for that place | one filled button that says the way out |
+| Empty | the places its things will go, `tray(names, cols, w, h)` | the first empty place is the button |
+| Waiting | cells growing into the layout that is coming | none needed; a stalled cell asks |
+
+Say what happened in one short line and nothing else. Never use a whole-screen picture for one failed part, and never
+show an empty tray while things may still arrive: that is waiting. In a tray the walls lean by the names beside them and
+rows are staggered, so three walls meet and never four. A full place keeps the shape it had when it was empty.
+
+Five places can have a picture: failed, offline, nothing found, no permission and picture missing. `page/pictures/README.md`
+says how each is named and framed. A place without one shows the dead cell.
+
+`samples/field-notes.json` is twelve notes for screens and tests. The insects are real; the places, dates and counts
+are made up. Use the last three to break a layout: a long name, a blank note, and a picture that will not load.
 
 ## Sound and touch
 

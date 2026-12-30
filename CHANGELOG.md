@@ -1,18 +1,41 @@
 # Changelog
 
-## Unreleased: one palette, the web catches up, sound and touch (2026-12-24)
+## 0.3.0: one palette, the web catches up, sound and touch (not released yet)
+
+### Upgrading to 0.3.0
+
+Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
+
+- **Colours change on every screen, with no code change.** Compare a screen before and after. To keep an accent of your
+  own, grow a theme and wear it: `HyleTheme("Yours", HyleSpecies.GLASS, "#b0417a").grow()`.
+- **Web: import `hyle-design-system/hyle.css`.** `tokens.css` and `themes.css` still exist, now as real files in the
+  package. The old paths pointed at files an install never had.
+- **Web: `hyle-design-system` is now the current controls alone.** The older Lit elements moved to
+  `hyle-design-system/samples`, and `lit`, `chroma-js` and `iwanthue` are only needed there.
+- **Web: `Theme` is the theme file's type.** The older generated palette's types are `Palette` and `PaletteOptions`.
+- **Android: nothing was renamed or removed.** `HylePill` and `HyleChoicePill` stay; new work uses the cell controls.
+- **Retired on the web:** `hy-button`, `hy-chip`, `hy-input` and `hy-toggle`. Use `hy-cells`, `hy-capsule` and `hy-switch`.
+
+### What changed
+
 
 - Colour comes from `tokens/` alone. The 7 October palette replaces five sets that disagreed. `Color.kt`,
   `HyleRoles.kt`, `RadiantHues`, the toggle and the capsule now read the tokens. **Apps will look different:** the
   ground goes from `#0E0F12` to `#07070A`, on-device from `#C7EF9E` to `#CCEC75`, cloud from `#35E0FF` and `#08FED5`
   to `#3ED4FF`, error and warning become one carnelian told apart by shape, and every green becomes `#30A568`.
-- `tokens/theme.json`: dark and light roles, written to `build/web/themes.css` as `--hy-*`.
+- `tokens/theme.json`: dark and light roles, written to `web/hyle.css` as `--hy-*`.
 - `scripts/check-colour.mjs`: contrast in both themes, and every pair of colours tellable apart in red-green vision.
 - `src/hyle`: `<hy-capsule>`, `<hy-select>`, `<hy-switch>`, `<hy-cells>`, `<hy-light>`, `<hy-mitosis>`,
   `<hy-subsurface>`, `<hy-theme>`, `confirmSheet`, `voice`, `setAccent`. No dependencies.
 - `hy-button`, `hy-chip`, `hy-input` and `hy-toggle` are retired: still exported, marked deprecated.
 - `voice/hyle.registry.json`: thirteen events of sound and touch in HAfx's format. `HyleHaptics.play(HyleEvent.DONE)`
   on Android. Felt on no device yet.
+- Failed, empty and waiting screens, `tray()` for places that are empty or full, and `samples/field-notes.json`:
+  twelve insect notes for screens and tests.
+- `web/` is committed: an install from git or a packed copy works with no build step. `scripts/test-install.mjs` proves it
+  in an empty project, and `samples/android-quick-start` does the same for Android.
+- Every typeface in `fonts/` carries its whole licence, and `NOTICE` says which families are not open under the OFL alone.
+- `fonts/HyleDeco` is 3.007, the same drawing the page uses.
 - `docs/HYLE.md`: the written contract. `page/built/index.html`: the page.
 - `<hy-cells>`: a group is one hard outside, `shape="square"` or `shape="capsule"`, with irregular seams inside. The
   chosen tile is filled and its name set in contrast. `size="large"` is 64 high.
@@ -32,7 +55,7 @@
   confirmed. Earlier commits still have them.
 - `package.json` said MIT; the repository is Apache-2.0, so it says that now.
 
-## Unreleased: capsule actions (2026-12-22)
+### Capsule actions (2026-12-22)
 
 The actions that belong beside the capsule field, additive but for the last line.
 

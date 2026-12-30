@@ -19,6 +19,9 @@
 // read as gradients instead of one flat averaged swatch, the HCL tab's palette-roll near-
 // gray substitution uses LCH-native hue instead of HSV-native hue, and the hue ring's touch
 // target now matches the source's 70%/15%-inset region instead of the whole stage.
+//
+// `0.3.0`: one palette, themes, the cell controls. Colours change on every screen; see
+// "Upgrading to 0.3.0" in CHANGELOG.md.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -31,7 +34,7 @@ plugins {
 // project-level `group`/`version` set below (not the publication block alone).
 val hyleGroup = "com.asystemofcells"
 val hyleArtifact = "hyle"
-val hyleVersion = "0.2.1"
+val hyleVersion = "0.3.0"
 
 // Project coordinate — REQUIRED for Gradle composite-build (`includeBuild`) dependency
 // substitution: a consumer's `com.asystemofcells:hyle:<v>` is replaced by this project only when

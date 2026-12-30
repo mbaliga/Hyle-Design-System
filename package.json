@@ -1,26 +1,38 @@
 {
   "name": "hyle-design-system",
-  "version": "0.1.0",
-  "description": "Cross-platform design system — one set of tokens for web, Android, and iOS, with Lit web components and Storybook docs.",
+  "version": "0.3.0",
+  "description": "Hyle: controls, themes and tokens for the web, with Android, Apple and QML built from the same tokens.",
   "type": "module",
   "license": "Apache-2.0",
   "files": [
-    "build",
-    "src"
+    "web",
+    "themes",
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "exports": {
-    ".": "./src/components/index.ts",
-    "./hyle": "./src/hyle/index.ts",
-    "./tokens.css": "./build/web/tokens.css",
-    "./themes.css": "./build/web/themes.css",
-    "./tokens": "./build/web/tokens.js"
+    ".": {
+      "types": "./web/hyle/index.d.ts",
+      "default": "./web/hyle/index.js"
+    },
+    "./hyle.css": "./web/hyle.css",
+    "./tokens.css": "./web/tokens.css",
+    "./themes.css": "./web/themes.css",
+    "./tokens": {
+      "types": "./web/tokens.d.ts",
+      "default": "./web/tokens.js"
+    },
+    "./themes/*": "./themes/*",
+    "./samples": "./web/components/index.js",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "tokens:build": "node scripts/build-tokens.js",
     "tokens:check": "node scripts/check-meaning-colours.js && node scripts/check-colour.mjs",
     "voice:build": "node scripts/build-voice.mjs",
     "page:build": "node scripts/build-page.mjs",
-    "check": "npm run tokens:check && node scripts/build-voice.mjs --check && node scripts/build-page.mjs --check && node scripts/test-hyle.mjs",
+    "web:build": "node scripts/build-web.mjs",
+    "check": "npm run tokens:check && node scripts/build-voice.mjs --check && node scripts/build-web.mjs --check && node scripts/build-page.mjs --check && node scripts/check-licences.mjs && node scripts/check-readme.mjs && node scripts/test-hyle.mjs",
     "picker:build": "node scripts/build-color-picker.js",
     "surface:build": "node scripts/build-texture-surface.js",
     "assets:build": "npm run tokens:build && npm run picker:build && npm run surface:build",
@@ -28,25 +40,45 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "prebuild-storybook": "npm run assets:build",
     "build-storybook": "storybook build",
-    "build": "npm run assets:build",
-    "format": "prettier --write \"**/*.{ts,js,json,css,md}\""
-  },
-  "dependencies": {
-    "@fontsource-variable/archivo": "^5.2.8",
-    "@fontsource-variable/jetbrains-mono": "^5.2.8",
-    "chroma-js": "^3.2.0",
-    "iwanthue": "^2.0.0",
-    "lit": "^3.2.1"
+    "format": "prettier --write \"**/*.{ts,js,json,css,md}\"",
+    "test:install": "node scripts/test-install.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
     "@storybook/addon-essentials": "^8.6.14",
     "@storybook/blocks": "^8.6.14",
     "@storybook/web-components-vite": "^8.6.14",
     "@types/chroma-js": "^3.1.2",
+    "chroma-js": "^3.2.0",
+    "iwanthue": "^2.0.0",
+    "lit": "^3.2.1",
     "prettier": "^3.4.2",
     "storybook": "^8.6.14",
     "style-dictionary": "^4.3.0",
     "typescript": "^5.7.3",
     "vite": "^5.4.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mbaliga/Hyle-Design-System.git"
+  },
+  "homepage": "https://github.com/mbaliga/Hyle-Design-System#readme",
+  "sideEffects": true,
+  "peerDependencies": {
+    "chroma-js": "^3.2.0",
+    "iwanthue": "^2.0.0",
+    "lit": "^3.2.1"
+  },
+  "peerDependenciesMeta": {
+    "chroma-js": {
+      "optional": true
+    },
+    "iwanthue": {
+      "optional": true
+    },
+    "lit": {
+      "optional": true
+    }
   }
 }

@@ -28,7 +28,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
 <header class="bar">
   <a class="mark" href="#top" aria-label="Hyle, top of the page">HYLE</a>
   <nav id="nav" aria-label="Sections">
-    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#themes">Themes</a><a href="#type">Type</a>
+    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#absence">Absence</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#themes">Themes</a><a href="#type">Type</a>
   </nav>
   <div class="tools">
     <button id="sound" class="round" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="cone" d="M9 16v8h5l7 6V10l-7 6z"/><path class="w1" d="M25.5 15.5a7 7 0 0 1 0 9"/><path class="w2" d="M29.5 11.5a13 13 0 0 1 0 17"/></svg></button>
@@ -128,6 +128,17 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
   <div class="drive"><hy-cells id="load" mute foldable label="Load"><button>Quick</button><button>Slow</button><button>From elsewhere</button><button data-form="open">One stalls</button><button data-form="open">One dies</button><button data-where="local">Work inside</button></hy-cells></div>
   <div class="dish"><div class="grid" id="grid"></div><hy-mitosis id="mito"></hy-mitosis><hy-subsurface id="under" amount="1"></hy-subsurface></div>
   <p class="quiet" id="count">&nbsp;</p>
+</section>
+
+<section id="absence" class="wide">
+  <h2>ABSENCE</h2>
+  <p class="lead">Three ways to have nothing. Press them. <button class="i" type="button" aria-label="About failed, empty and waiting screens"></button></p>
+  <p class="tip" hidden>If one part of a screen fails, only its cell dies and the rest stays. A whole screen that is gone keeps one dead cell, until it has a picture of its own. An empty screen shows the places its things will go, and the first place is the button. A waiting screen grows into the layout that is coming. The notes are sample data.</p>
+  <div class="shots">
+    <figure data-k="failed"><div class="shot"></div><figcaption><hy-select id="why" label="What went wrong" value="Failed" options="Failed,Offline,Nothing found,No permission,Picture missing"></hy-select></figcaption></figure>
+    <figure data-k="empty"><div class="shot"></div><figcaption>Empty</figcaption></figure>
+    <figure data-k="waiting"><div class="shot"></div><figcaption>Waiting</figcaption></figure>
+  </div>
 </section>
 
 <section id="voice" class="wide">

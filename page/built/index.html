@@ -173,6 +173,18 @@ form { margin-top: 40px; } form > label { display: block; margin: 24px 0 9px 4px
 .spec path.a { fill: var(--hy-control); stroke: var(--hy-edge); stroke-opacity: .6; } .spec path.b { fill: var(--hy-edge); opacity: .55; }
 
 /* Voice */
+/* ---- absence */
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 48px); margin-top: 48px; } .shots figure { margin: 0; } .shots figcaption { min-height: 52px; display: flex; align-items: center; margin-top: 14px; color: var(--hy-ink-2); } .shots figcaption hy-select { flex: 1; max-width: 300px; }
+.shot { --tall: clamp(560px, 50vw, 720px); position: relative; height: var(--tall); overflow: hidden; border-radius: 6px; background: var(--hy-pane); color: var(--hy-ink); } .shot.press { cursor: pointer; }
+.shot h3 { font: 400 clamp(26px, 2.5vw, 38px)/1.02 var(--deco); margin: 0; } .shot .part { position: absolute; opacity: 0; transition: opacity 180ms; } .shot .part.on { opacity: 1; } .shot hy-mitosis { position: absolute; inset: 0; pointer-events: none; }
+.shot .pic { border-radius: 16px; overflow: hidden; background: linear-gradient(155deg, var(--hy-pressed), var(--hy-ground)); } .shot .pic svg { width: 100%; height: 100%; } .shot .row { display: flex; align-items: center; gap: 14px; line-height: 1.25; } .shot .row svg { width: 46px; height: 46px; flex: none; } .shot span { color: var(--hy-ink-2); font-size: 15px; display: block; }
+.shot.gone { background: #07070a; } .shot.gone.has { background: #07070a var(--art) 50% 0 / cover no-repeat; } .shot.gone.has::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #07070a 62%); }
+.shot .husk { position: absolute; left: 50%; top: 30%; width: 30%; overflow: visible; transform: translate(-50%, -50%); } .shot .husk path { fill: none; stroke: var(--hy-edge); stroke-width: 1.5; stroke-dasharray: 5 7; } .shot .husk circle { fill: var(--hy-signal); }
+.shot .say { position: absolute; z-index: 1; inset: auto 22px 26px; display: grid; gap: 20px; justify-items: start; }
+.ttl2 { position: absolute; left: 22px; top: 22px; } .tray { position: absolute; left: 22px; bottom: 22px; } .tray .well { fill: var(--hy-ground); transition: fill 160ms; } .tray .bug { opacity: 0; transition: opacity 160ms; } .tray .plus { opacity: 0; fill: none; stroke: var(--hy-on-accent, #fff); stroke-width: 3; }
+.tray .next { cursor: pointer; outline: none; } .tray .next:focus-visible .well { stroke: var(--hy-ink); stroke-width: 3; } .tray .next .well { fill: var(--hy-accent); } .tray .next .plus { opacity: 1; } .tray .full .well { fill: var(--hy-pressed); } .tray .full .bug { opacity: 1; }
+@media (max-width: 900px) { .shots { grid-template-columns: minmax(0, 1fr); gap: 44px; } .shot { --tall: 600px; } }
+
 .traces { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 0; margin-top: clamp(36px, 5vw, 70px); height: clamp(320px, 38vw, 560px); }
 .traces button { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 14px; border: 0; background: none; padding: 0 clamp(2px, .5vw, 9px); cursor: pointer; color: var(--hy-ink-2); font-size: 13px; line-height: 1.2; text-align: left; } .traces button:hover, .traces button.hit { color: var(--hy-ink); }
 .traces canvas { flex: 1; width: 100%; min-height: 0; } .traces b { font-weight: 400; min-height: 2.5em; }
@@ -227,7 +239,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
 <header class="bar">
   <a class="mark" href="#top" aria-label="Hyle, top of the page">HYLE</a>
   <nav id="nav" aria-label="Sections">
-    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#themes">Themes</a><a href="#type">Type</a>
+    <a href="#bodies">State</a><a href="#light">Light</a><a href="#cells">Cells</a><a href="#hands">Hands</a><a href="#arrival">Arrival</a><a href="#absence">Absence</a><a href="#voice">Voice</a><a href="#colour">Colour</a><a href="#themes">Themes</a><a href="#type">Type</a>
   </nav>
   <div class="tools">
     <button id="sound" class="round" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="cone" d="M9 16v8h5l7 6V10l-7 6z"/><path class="w1" d="M25.5 15.5a7 7 0 0 1 0 9"/><path class="w2" d="M29.5 11.5a13 13 0 0 1 0 17"/></svg></button>
@@ -327,6 +339,17 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
   <div class="drive"><hy-cells id="load" mute foldable label="Load"><button>Quick</button><button>Slow</button><button>From elsewhere</button><button data-form="open">One stalls</button><button data-form="open">One dies</button><button data-where="local">Work inside</button></hy-cells></div>
   <div class="dish"><div class="grid" id="grid"></div><hy-mitosis id="mito"></hy-mitosis><hy-subsurface id="under" amount="1"></hy-subsurface></div>
   <p class="quiet" id="count">&nbsp;</p>
+</section>
+
+<section id="absence" class="wide">
+  <h2>ABSENCE</h2>
+  <p class="lead">Three ways to have nothing. Press them. <button class="i" type="button" aria-label="About failed, empty and waiting screens"></button></p>
+  <p class="tip" hidden>If one part of a screen fails, only its cell dies and the rest stays. A whole screen that is gone keeps one dead cell, until it has a picture of its own. An empty screen shows the places its things will go, and the first place is the button. A waiting screen grows into the layout that is coming. The notes are sample data.</p>
+  <div class="shots">
+    <figure data-k="failed"><div class="shot"></div><figcaption><hy-select id="why" label="What went wrong" value="Failed" options="Failed,Offline,Nothing found,No permission,Picture missing"></hy-select></figcaption></figure>
+    <figure data-k="empty"><div class="shot"></div><figcaption>Empty</figcaption></figure>
+    <figure data-k="waiting"><div class="shot"></div><figcaption>Waiting</figcaption></figure>
+  </div>
 </section>
 
 <section id="voice" class="wide">
@@ -519,7 +542,40 @@ function cellPath(name        , w        , h        , organism = 'cell')        
     return `${i ? 'L' : 'M'}${n2(V[0] + (A[0] - V[0]) * t)} ${n2(V[1] + (A[1] - V[1]) * t)}Q${n2(V[0])} ${n2(V[1])} ${n2(V[0] + (B[0] - V[0]) * t)} ${n2(V[1] + (B[1] - V[1]) * t)}`;
   }).join('')}Z`;
 }
-return { clamp, n2, hard, soften, frame, stand, tissue, neck, cellPath };
+/** Push every side of a shape inwards, each by its own amount. */
+function inset(p                    , by          )                     {
+  const n = p.length, line = p.map((a, i) => {
+    const b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, k = by[i] / l;
+    return [a[0] - dy * k, a[1] + dx * k, dx, dy];
+  });
+  return p.map((_, i) => {
+    const [ax, ay, ux, uy] = line[(i + n - 1) % n], [bx, by2, vx, vy] = line[i], den = ux * vy - uy * vx;
+    if (Math.abs(den) < 1e-6) return [bx, by2];
+    const t = ((bx - ax) * vy - (by2 - ay) * vx) / den;
+    return [ax + ux * t, ay + uy * t];
+  });
+}
+/**
+ * A tray: places for things, in rows. The outside is one hard square; the walls inside lean by the names beside
+ * them, and rows are staggered so three walls meet, never four. An empty place has the same shape as a full one.
+ */
+function tray(names          , cols        , w        , h        , gap = 6, organism = 'hyle')                                        {
+  const rows = Math.ceil(names.length / cols), cw = w / cols, rh = h / rows, id = (r        , c        ) => names[r * cols + c] ?? `${r},${c}`;
+  const walls = Array.from({ length: rows }, (_, r) => Array.from({ length: cols + 1 }, (_, c) => (c === 0 ? 0 : c === cols ? w : (c + (r % 2 ? 0.17 : -0.17) + gene(`${id(r, c - 1)}|${id(r, c)}`, organism).corners[0] * 0.07) * cw)));
+  const floors = Array.from({ length: rows + 1 }, (_, r) => {
+    const xs = r === 0 ? walls[0] : r === rows ? walls[rows - 1] : [...new Set([...walls[r - 1], ...walls[r]])].sort((a, b) => a - b);
+    return xs.map((x, i)                   => [x, r * rh + (r === 0 || r === rows ? 0 : gene(`${r}/${i}/${id(r, 0)}`, organism).corners[1] * rh * 0.09)]);
+  });
+  const edge = hard(Math.min(cw, rh)), soft = Math.min(cw, rh) * 0.13;
+  return names.map((_, k) => {
+    const r = Math.floor(k / cols), c = k % cols, a = walls[r][c], b = walls[r][c + 1], on = (f                    ) => f.filter(([x]) => x >= a && x <= b);
+    const top = on(floors[r]), low = on(floors[r + 1]).reverse(), pts = [...top, ...low];
+    const g = gap / 2, by = pts.map((_, i) => (i < top.length - 1 ? (r ? g : 0) : i === top.length - 1 ? (c < cols - 1 ? g : 0) : i < pts.length - 1 ? (r < rows - 1 ? g : 0) : c ? g : 0));
+    const inn = inset(pts, by), out = (x        , y        ) => (x < 0.5 || x > w - 0.5) && (y < 0.5 || y > h - 0.5);
+    return { d: soften(inn.map(([x, y]) => ({ x, y, r: out(x, y) ? edge : soft, arc: out(x, y) }))).d, x: n2(inn.reduce((s, q) => s + q[0], 0) / inn.length), y: n2(inn.reduce((s, q) => s + q[1], 0) / inn.length) };
+  });
+}
+return { clamp, n2, hard, soften, frame, stand, tissue, neck, cellPath, tray };
 })();
 const _acts = (() => {
 const { clamp, frame, hard, n2 } = _membrane;
@@ -1833,12 +1889,12 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, css: _style.css, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, css: _style.css, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet, wearTheme, SPECIES } = Hyle;
+const { voice, events, render, setSound, soundOn, setAccent, tissue, frame, cellPath, gene, mulberry, fnv, seenAs, VISION, contrast, confirmSheet, wearTheme, SPECIES, tray } = Hyle;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Neutral specimens: a cell with a nucleus, one face per name. No borrowed drawings. */
@@ -2090,6 +2146,60 @@ async function load(how) {
 }
 mito.addEventListener('hy-retry', async (e) => { const me = run; tell('Growing back.'); await wait(900); if (me !== run) return; $(`div[data-k="${e.detail.id}"]`, grid).classList.add('on'); mito.land(e.detail.id); tell('Whole.'); });
 $('#load').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) load(b.dataset.name); });
+
+/* ---- absence: failed, empty, waiting. Each ends as the same screen of notes. */
+const NOTES = [{"id":"jewel","name":"Jewel beetle","latin":"Sternocera aequisignata","order":"Coleoptera","seen":"2026-10-04","place":"Bark, scrub edge","count":1,"note":"Green even in shade."},{"id":"weaver","name":"Weaver ant","latin":"Oecophylla smaragdina","order":"Hymenoptera","seen":"2026-10-03","place":"Mango tree","count":214,"note":"Leaves sewn shut with silk from their own larvae."},{"id":"glider","name":"Wandering glider","latin":"Pantala flavescens","order":"Odonata","seen":"2026-10-02","place":"Open field","count":37,"note":"Crosses oceans."},{"id":"mantis","name":"Violin mantis","latin":"Gongylus gongylodes","order":"Mantodea","seen":"2026-09-29","place":"Dry thicket","count":1,"note":"Sways like a twig."},{"id":"atlas","name":"Atlas moth","latin":"Attacus atlas","order":"Lepidoptera","seen":"2026-09-27","place":"Porch light","count":2,"note":"Adults do not eat."},{"id":"rhino","name":"Rhinoceros beetle","latin":"Oryctes rhinoceros","order":"Coleoptera","seen":"2026-09-21","place":"Coconut stump","count":3,"note":""},{"id":"bee","name":"Giant honey bee","latin":"Apis dorsata","order":"Hymenoptera","seen":"2026-09-18","place":"Water tower","count":0,"note":"One comb, left empty."},{"id":"cicada","name":"Cicada, shed skin","latin":"Cicadidae","order":"Hemiptera","seen":"2026-09-14","place":"Tamarind trunk","count":1,"note":"Split down the back. Nobody home."},{"id":"cricket","name":"Mole cricket","latin":"Gryllotalpa orientalis","order":"Orthoptera","seen":"2026-09-11","place":"Wet lawn","count":1,"note":"Heard first."},{"id":"long","name":"Giant water bug carrying its eggs","latin":"Diplonychus rusticus","order":"Hemiptera","seen":"2026-09-08","place":"Tank, north steps, below the second landing","count":1,"note":"The male carries them."},{"id":"blank","name":"","latin":"","order":"","seen":null,"place":"","count":null,"note":""},{"id":"lost","name":"Stalk-eyed fly","latin":"Teleopsis dalmanni","order":"Diptera","seen":"2026-09-02","place":"Stream bank","count":5,"note":"","picture":"missing"}];
+const day = (d) => (d ? new Date(`${d}T12:00`).toLocaleDateString(undefined, { day: '2-digit', month: 'short' }) : 'No date');
+const line = (n) => `<svg class="spec" viewBox="0 0 100 100" aria-hidden="true">${specimen(n.latin || n.id)}</svg><div>${n.name || 'No name yet'}<span>${[n.place, day(n.seen)].filter(Boolean).join(', ')}</span></div>`;
+const PICTURES = {};
+const GONE = {
+  Failed: { art: 'failed', said: 'THE NOTES<br>DID NOT LOAD', way: 'Try again' }, Offline: { art: 'offline', said: 'NO CONNECTION', way: 'Try again' },
+  'Nothing found': { art: 'nothing-found', said: 'NOTHING FOUND<br>FOR MOTH', way: 'Clear the search' }, 'No permission': { art: 'no-permission', said: 'PHOTOS<br>ARE CLOSED', way: 'Open settings' },
+  'Picture missing': { art: 'picture-missing', said: 'THE PICTURE<br>IS MISSING', way: 'Load it again' },
+};
+$$('#absence figure').forEach((fig) => {
+  const kind = fig.dataset.k, shot = $('.shot', fig), first = NOTES.find((n) => n.id === 'cicada');
+  let run = 0, held = 0;
+  const parts = { title: '<h3>FIELD NOTES</h3>', plate: `<svg class="spec" viewBox="0 0 300 230" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g transform="translate(46 16)">${specimen(first.latin, 210, 200)}</g></svg>`, r1: line(NOTES[0]), r2: line(NOTES[1]), r3: line(NOTES[2]) };
+  const where = () => {
+    const w = shot.clientWidth, h = shot.clientHeight, p = 22, t = 56, r = Math.min(78, h * 0.13), g = 12, y3 = h - p - r, all = (y, hh) => ({ x: p, y, w: w - p * 2, h: hh });
+    return { title: all(p, t), plate: all(p + t + g, y3 - (r + g) * 2 - (p + t + g) - g), r1: all(y3 - (r + g) * 2, r), r2: all(y3 - r - g, r), r3: all(y3, r) };
+  };
+  async function grow(hold) {
+    const me = ++run; shot.className = 'shot';
+    shot.innerHTML = `${Object.entries(parts).map(([k, v]) => `<div class="part ${{ plate: 'pic', title: '' }[k] ?? 'row'}" data-k="${k}">${v}</div>`).join('')}<hy-mitosis></hy-mitosis>`;
+    const at = where(), m = $('hy-mitosis', shot);
+    for (const [k, r] of Object.entries(at)) $(`[data-k="${k}"]`, shot).style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`;
+    m.start(at, { quiet: true });
+    for (let i = 0; i < 4; i++) { await wait(i ? 260 : 380); if (me !== run) return; m.stage(); }
+    if (hold) { shot.classList.add('press'); shot.onclick = () => { shot.onclick = null; shot.classList.remove('press'); land(m, me); }; return; }
+    await wait(500); land(m, me);
+  }
+  async function land(m, me) { for (const k of Object.keys(parts)) { if (me !== run) return; $(`[data-k="${k}"]`, shot).classList.add('on'); m.land(k); await wait(110); } }
+  function failed() {
+    const why = GONE[$('#why').value] ?? GONE.Failed, art = PICTURES[why.art];
+    run++; shot.className = `shot gone${art ? ' has' : ''}`; shot.setAttribute('data-theme', 'dark'); shot.style.setProperty('--art', art ? `url(${art})` : 'none');
+    shot.innerHTML = `${art ? '' : `<svg class="husk" viewBox="0 0 200 200" aria-hidden="true"><path d="${cellPath(why.art, 200, 200)}"/><circle cx="100" cy="100" r="5"/></svg>`}<div class="say"><h3>${why.said}</h3><hy-cells size="large" mute><button data-form="primary">${why.way}</button></hy-cells></div>`;
+    $('hy-cells', shot).addEventListener('click', (e) => { if (e.target.closest('button')) { shot.removeAttribute('data-theme'); grow(false); } });
+  }
+  function empty() {
+    run++; held = 0; shot.className = 'shot';
+    const w = shot.clientWidth - 44, h = shot.clientHeight - 44 - 68, places = NOTES.slice(0, 12), at = tray(places.map((n) => n.latin || n.id), 3, w, h);
+    shot.innerHTML = `<h3 class="ttl2">FIELD NOTES</h3><svg class="tray" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${at.map((c, i) => `<g data-i="${i}"><path class="well" d="${c.d}"/><g class="bug spec" transform="translate(${c.x - 31} ${c.y - 31})">${specimen(places[i].latin || places[i].id, 62, 62)}</g><path class="plus" d="M${c.x - 11} ${c.y}h22M${c.x} ${c.y - 11}v22"/></g>`).join('')}</svg>`;
+    const svg = $('.tray', shot), cells = $$('g[data-i]', svg);
+    const next = () => cells.forEach((g, i) => { g.classList.toggle('full', i < held); g.classList.toggle('next', i === held); if (i === held) { g.setAttribute('role', 'button'); g.setAttribute('tabindex', '0'); g.setAttribute('aria-label', held ? 'Add another note' : 'Add the first note'); } else for (const a of ['role', 'tabindex', 'aria-label']) g.removeAttribute(a); });
+    const add = (g) => { if (!g?.classList.contains('next')) return; const on = document.activeElement === g; held++; next(); voice('commit'); if (on) cells[held]?.focus(); };
+    svg.addEventListener('click', (e) => add(e.target.closest('g[data-i]')));
+    svg.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); add(e.target.closest('g[data-i]')); } });
+    next();
+  }
+  const set = { failed, empty, waiting: () => grow(true) }[kind];
+  if (kind === 'failed') $('#why').addEventListener('hy-change', () => failed());
+  // Back to nothing once it is out of sight, and drawn again when it returns, so a page at rest draws nothing.
+  let seen = false, width = 0;
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; shot.removeAttribute('data-theme'); set(); } else if (!e.isIntersecting && seen) { seen = false; run++; shot.innerHTML = ''; } }).observe(shot);
+  new ResizeObserver(([e]) => { const w = Math.round(e.contentRect.width); if (width && w !== width && seen) { shot.removeAttribute('data-theme'); set(); } width = w; }).observe(shot);
+});
 
 /* ---- voice: sound above, touch below, drawn from the same data that plays */
 const traces = $('#traces'), ids = Object.keys(events);

@@ -117,3 +117,38 @@ export function cellPath(name: string, w: number, h: number, organism = 'cell'):
     return `${i ? 'L' : 'M'}${n2(V[0] + (A[0] - V[0]) * t)} ${n2(V[1] + (A[1] - V[1]) * t)}Q${n2(V[0])} ${n2(V[1])} ${n2(V[0] + (B[0] - V[0]) * t)} ${n2(V[1] + (B[1] - V[1]) * t)}`;
   }).join('')}Z`;
 }
+
+/** Push every side of a shape inwards, each by its own amount. */
+function inset(p: [number, number][], by: number[]): [number, number][] {
+  const n = p.length, line = p.map((a, i) => {
+    const b = p[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, k = by[i] / l;
+    return [a[0] - dy * k, a[1] + dx * k, dx, dy];
+  });
+  return p.map((_, i) => {
+    const [ax, ay, ux, uy] = line[(i + n - 1) % n], [bx, by2, vx, vy] = line[i], den = ux * vy - uy * vx;
+    if (Math.abs(den) < 1e-6) return [bx, by2];
+    const t = ((bx - ax) * vy - (by2 - ay) * vx) / den;
+    return [ax + ux * t, ay + uy * t];
+  });
+}
+
+/**
+ * A tray: places for things, in rows. The outside is one hard square; the walls inside lean by the names beside
+ * them, and rows are staggered so three walls meet, never four. An empty place has the same shape as a full one.
+ */
+export function tray(names: string[], cols: number, w: number, h: number, gap = 6, organism = 'hyle'): { d: string; x: number; y: number }[] {
+  const rows = Math.ceil(names.length / cols), cw = w / cols, rh = h / rows, id = (r: number, c: number) => names[r * cols + c] ?? `${r},${c}`;
+  const walls = Array.from({ length: rows }, (_, r) => Array.from({ length: cols + 1 }, (_, c) => (c === 0 ? 0 : c === cols ? w : (c + (r % 2 ? 0.17 : -0.17) + gene(`${id(r, c - 1)}|${id(r, c)}`, organism).corners[0] * 0.07) * cw)));
+  const floors = Array.from({ length: rows + 1 }, (_, r) => {
+    const xs = r === 0 ? walls[0] : r === rows ? walls[rows - 1] : [...new Set([...walls[r - 1], ...walls[r]])].sort((a, b) => a - b);
+    return xs.map((x, i): [number, number] => [x, r * rh + (r === 0 || r === rows ? 0 : gene(`${r}/${i}/${id(r, 0)}`, organism).corners[1] * rh * 0.09)]);
+  });
+  const edge = hard(Math.min(cw, rh)), soft = Math.min(cw, rh) * 0.13;
+  return names.map((_, k) => {
+    const r = Math.floor(k / cols), c = k % cols, a = walls[r][c], b = walls[r][c + 1], on = (f: [number, number][]) => f.filter(([x]) => x >= a && x <= b);
+    const top = on(floors[r]), low = on(floors[r + 1]).reverse(), pts = [...top, ...low];
+    const g = gap / 2, by = pts.map((_, i) => (i < top.length - 1 ? (r ? g : 0) : i === top.length - 1 ? (c < cols - 1 ? g : 0) : i < pts.length - 1 ? (r < rows - 1 ? g : 0) : c ? g : 0));
+    const inn = inset(pts, by), out = (x: number, y: number) => (x < 0.5 || x > w - 0.5) && (y < 0.5 || y > h - 0.5);
+    return { d: soften(inn.map(([x, y]) => ({ x, y, r: out(x, y) ? edge : soft, arc: out(x, y) }))).d, x: n2(inn.reduce((s, q) => s + q[0], 0) / inn.length), y: n2(inn.reduce((s, q) => s + q[1], 0) / inn.length) };
+  });
+}
