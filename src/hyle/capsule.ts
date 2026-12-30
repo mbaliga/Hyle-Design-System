@@ -1,5 +1,5 @@
 import { HyControl, asked, christen, describe, float, follow, hush, ours, shows, sink, tidy, unpressed, wordsOf, zoomed } from './control.js';
-import { Base, define, lift, reflect, still, wear, words } from './style.js';
+import { Base, define, lift, mended, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -31,7 +31,9 @@ function fit(cap: HTMLElement, hint: HTMLElement) {
 }
 function place(cap: HTMLElement, hint: HTMLElement) {
   cap.removeAttribute('data-below');
-  if (cap.dataset.glyph !== 'alert' || (hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
+  // A date cannot be moved along to read its end, so nothing is put beside it.
+  const date = !!cap.querySelector('input:is([type=date], [type=time], [type=datetime-local], [type=month], [type=week])');
+  if (cap.dataset.glyph !== 'alert' || (!date && hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
   cap.setAttribute('data-below', ''); cap.style.setProperty('--said', `${hint.offsetHeight}px`);
 }
 /** The badge, the hint and whatever else is Hyle's own, as nodes to add beside what the page put there. */
@@ -415,11 +417,10 @@ export class HySwitch extends HyControl {
       this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
       if (!this.led) this.first = this.on;
       this.dataset.glyph = 'dot';
-      if (!this.hasAttribute('role')) this.setAttribute('role', 'switch');
       // A link in its words is a link: following it switches nothing.
       this.addEventListener('click', (e) => { const on = (e.target as Element).closest('a[href], button, input, select, textarea, summary'); if (!on || !this.contains(on)) this.flip(); });
       this.addEventListener('keydown', (e) => { if (e.target === this && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) this.flip(); } });
-      new MutationObserver(() => this.whole()).observe(this, { childList: true });
+      mended(this, () => this.own!.every((p) => p.parentNode === this) && ['role', 'tabindex', 'aria-checked', 'data-glyph'].every((a) => this.hasAttribute(a)), () => { this.whole(); this.refresh(); });
       this.ro = new ResizeObserver(() => this.reach());
     }
     this.ro?.observe(this);
@@ -427,7 +428,7 @@ export class HySwitch extends HyControl {
   }
   disconnectedCallback() { this.ro?.disconnect(); }
   /** New words put in the switch may have swept the badge and the disc out. */
-  private whole() { for (const p of this.own!) if (p.parentNode !== this) this.append(p); }
+  private whole() { if (!this.hasAttribute('role')) this.setAttribute('role', 'switch'); for (const p of this.own!) if (p.parentNode !== this) this.append(p); }
   attributeChangedCallback() { this.refresh(); }
   protected focal() { return this; }
   /** It was refused, and says so until it is on or the form is reset. */

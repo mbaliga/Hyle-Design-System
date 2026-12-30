@@ -1,5 +1,5 @@
 import { tidy, ours } from './control.js';
-import { Base, define, ground, lift, reflect, still, wear, words } from './style.js';
+import { mended, Base, define, ground, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
 type RGB = [number, number, number];
@@ -75,6 +75,7 @@ export class HyMitosis extends Base {
     tidy(this);
     this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c);
     this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
+    mended(this, () => this.c.parentNode === this && this.hear.parentNode === this && this.hasAttribute('role'), () => { this.append(this.c, this.hear); this.setAttribute('role', 'group'); this.christen(); if (this.root) { this.paint(); this.kick(); } });
     this.setAttribute('role', 'group'); this.c.setAttribute('role', 'progressbar'); this.christen();
     // Started in a tab that is not shown, it has no size yet. It is drawn once it has one.
     new ResizeObserver(() => { if (this.root && this.busy && !(this.W && this.H) && this.offsetWidth && this.offsetHeight) { this.sized(); this.kick(); } }).observe(this);
@@ -235,7 +236,7 @@ export class HySubsurface extends Base {
   static observedAttributes = ['on', 'kind', 'amount'];
   private c?: HTMLCanvasElement; private g!: CanvasRenderingContext2D; private img?: ImageData; private env = 0; private stir = 0; private ox = 0; private last = 0; private raf = 0;
   frames = 0;
-  connectedCallback() { lift(this); if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
+  connectedCallback() { lift(this); if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c); mended(this, () => this.c!.parentNode === this, () => { this.append(this.c!); this.setAttribute('aria-hidden', 'true'); this.wake(); }); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
   disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
   attributeChangedCallback(n: string) { if (n === 'on' && this.hasAttribute('on')) this.stir = 1; if (this.isConnected) this.wake(); }
   private wake() {

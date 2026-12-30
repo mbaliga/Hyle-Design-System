@@ -1,4 +1,4 @@
-import { Base, define, lift, reflect, wear } from './style.js';
+import { Base, define, lift, mended, reflect, wear } from './style.js';
 
 /**
  * <hy-light kind="local|cloud|open|dead">: where a thing came from, or that it needs you.
@@ -9,8 +9,8 @@ import { Base, define, lift, reflect, wear } from './style.js';
 export interface HyLight { kind: string; label: string; live: boolean }
 export class HyLight extends Base {
   static observedAttributes = ['kind', 'label'];
-  private said = false;
-  connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); }
+  private said = false; private kept = false;
+  connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); if (!this.kept) { this.kept = true; mended(this, () => !!this.querySelector(':scope > svg') && (!this.getAttribute('label') || this.hasAttribute('role')), () => this.paint()); } }
   attributeChangedCallback() { if (this.isConnected) this.paint(); }
   private paint() {
     const k = this.getAttribute('kind') ?? 'local';

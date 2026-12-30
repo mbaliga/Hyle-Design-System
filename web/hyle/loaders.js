@@ -1,5 +1,5 @@
 import { tidy, ours } from './control.js';
-import { Base, define, ground, lift, reflect, still, wear, words } from './style.js';
+import { mended, Base, define, ground, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -95,6 +95,10 @@ export class HyMitosis extends Base {
         this.hear.className = 'hy-heard';
         this.hear.setAttribute('role', 'status');
         this.append(this.hear);
+        mended(this, () => this.c.parentNode === this && this.hear.parentNode === this && this.hasAttribute('role'), () => { this.append(this.c, this.hear); this.setAttribute('role', 'group'); this.christen(); if (this.root) {
+            this.paint();
+            this.kick();
+        } });
         this.setAttribute('role', 'group');
         this.c.setAttribute('role', 'progressbar');
         this.christen();
@@ -452,6 +456,7 @@ export class HySubsurface extends Base {
         this.c = ours(document.createElement('canvas'));
         this.g = this.c.getContext('2d');
         this.append(this.c);
+        mended(this, () => this.c.parentNode === this, () => { this.append(this.c); this.setAttribute('aria-hidden', 'true'); this.wake(); });
     } this.setAttribute('aria-hidden', 'true'); this.wake(); }
     disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
     attributeChangedCallback(n) { if (n === 'on' && this.hasAttribute('on'))

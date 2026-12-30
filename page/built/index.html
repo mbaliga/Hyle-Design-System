@@ -1230,10 +1230,14 @@ function define(name        , c                          )       {
   wear();
   if (!customElements.get(name)) customElements.define(name, c);
 }
-return { ground, reflect, lift, Base, words, fills, filled, css, hang, dress, lamps, wear, still, define };
+/** A page brought up to date by comparing it with the server's (Turbo, htmx, Livewire) takes out what the server never sent. This puts it back. */
+function mended(el             , whole               , mend            ) {
+  new MutationObserver(() => { if (el.isConnected && !whole()) mend(); }).observe(el, { childList: true, attributes: true, attributeFilter: ['role', 'tabindex', 'aria-checked', 'data-glyph'] });
+}
+return { ground, reflect, lift, Base, words, fills, filled, css, hang, dress, lamps, wear, still, define, mended };
 })();
 const _light = (() => {
-const { Base, define, lift, reflect, wear } = _style;
+const { Base, define, lift, mended, reflect, wear } = _style;
 /**
  * <hy-light kind="local|cloud|open|dead">: where a thing came from, or that it needs you.
  * The shape carries it; the colour repeats it. `live` breathes on the 2.4s watched pulse.
@@ -1242,8 +1246,8 @@ const { Base, define, lift, reflect, wear } = _style;
  */
 class HyLight extends Base {
   static observedAttributes = ['kind', 'label'];
-          said = false;
-  connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); }
+          said = false;         kept = false;
+  connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); if (!this.kept) { this.kept = true; mended(this, () => !!this.querySelector(':scope > svg') && (!this.getAttribute('label') || this.hasAttribute('role')), () => this.paint()); } }
   attributeChangedCallback() { if (this.isConnected) this.paint(); }
           paint() {
     const k = this.getAttribute('kind') ?? 'local';
@@ -1924,7 +1928,7 @@ return { HyCells };
 })();
 const _capsule = (() => {
 const { HyControl, asked, christen, describe, float, follow, hush, ours, shows, sink, tidy, unpressed, wordsOf, zoomed } = _control;
-const { Base, define, lift, reflect, still, wear, words } = _style;
+const { Base, define, lift, mended, reflect, still, wear, words } = _style;
 const { voice } = _voice;
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
 /** The badge, from Madhav's field drawing: 320 units tall, everything centred on 0,0. */
@@ -1949,7 +1953,9 @@ function fit(cap             , hint             ) {
 }
 function place(cap             , hint             ) {
   cap.removeAttribute('data-below');
-  if (cap.dataset.glyph !== 'alert' || (hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
+  // A date cannot be moved along to read its end, so nothing is put beside it.
+  const date = !!cap.querySelector('input:is([type=date], [type=time], [type=datetime-local], [type=month], [type=week])');
+  if (cap.dataset.glyph !== 'alert' || (!date && hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
   cap.setAttribute('data-below', ''); cap.style.setProperty('--said', `${hint.offsetHeight}px`);
 }
 /** The badge, the hint and whatever else is Hyle's own, as nodes to add beside what the page put there. */
@@ -2316,11 +2322,10 @@ class HySwitch extends HyControl {
       this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
       if (!this.led) this.first = this.on;
       this.dataset.glyph = 'dot';
-      if (!this.hasAttribute('role')) this.setAttribute('role', 'switch');
       // A link in its words is a link: following it switches nothing.
       this.addEventListener('click', (e) => { const on = (e.target           ).closest('a[href], button, input, select, textarea, summary'); if (!on || !this.contains(on)) this.flip(); });
       this.addEventListener('keydown', (e) => { if (e.target === this && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) this.flip(); } });
-      new MutationObserver(() => this.whole()).observe(this, { childList: true });
+      mended(this, () => this.own .every((p) => p.parentNode === this) && ['role', 'tabindex', 'aria-checked', 'data-glyph'].every((a) => this.hasAttribute(a)), () => { this.whole(); this.refresh(); });
       this.ro = new ResizeObserver(() => this.reach());
     }
     this.ro?.observe(this);
@@ -2328,7 +2333,7 @@ class HySwitch extends HyControl {
   }
   disconnectedCallback() { this.ro?.disconnect(); }
   /** New words put in the switch may have swept the badge and the disc out. */
-          whole() { for (const p of this.own ) if (p.parentNode !== this) this.append(p); }
+          whole() { if (!this.hasAttribute('role')) this.setAttribute('role', 'switch'); for (const p of this.own ) if (p.parentNode !== this) this.append(p); }
   attributeChangedCallback() { this.refresh(); }
             focal() { return this; }
   /** It was refused, and says so until it is on or the form is reset. */
@@ -2400,7 +2405,7 @@ const { voice } = _voice;
 const { accentRamp } = _colour;
 const { grow,                                          } = _theming;
 const { neck } = _membrane;
-const { Base, define, dress, filled, hang, lamps, still, words } = _style;
+const { Base, define, dress, filled, hang, lamps, mended, still, words } = _style;
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 const KEY = 'hyle-mode';
 const recall = ()       => { try { const m = localStorage.getItem(KEY); return m === 'light' || m === 'dark' ? m : 'auto'; } catch { return 'auto'; } };
@@ -2462,10 +2467,11 @@ class HyTheme extends Base {
           turns = 0;
           hold = -1;
           raf = 0;
-          paint             ;
+          paint             ;         kept = false;
   disconnectedCallback() { if (this.paint) document.removeEventListener('hy-theme', this.paint); if (this.paint) document.removeEventListener('hy-words', this.paint); cancelAnimationFrame(this.raf); }
   connectedCallback() {
     if (this.paint) { document.addEventListener('hy-theme', this.paint); document.addEventListener('hy-words', this.paint); this.paint(); return; }
+    if (!this.kept) { this.kept = true; mended(this, () => !!this.querySelector(':scope > .sky') && !!this.querySelector(':scope > .auto'), () => { this.disconnectedCallback(); this.paint = undefined; this.hold = -1; this.turns = 0; this.connectedCallback(); }); }
     this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;
     // Where someone can choose, their choice is kept, also when the page came with a data-theme of its own.
@@ -2508,7 +2514,7 @@ return { setMode, getMode, setAccent, themeRoles, wearTheme, HyTheme };
 })();
 const _loaders = (() => {
 const { tidy, ours } = _control;
-const { Base, define, ground, lift, reflect, still, wear, words } = _style;
+const { mended, Base, define, ground, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
 const clamp = (v        , a        , b        ) => Math.max(a, Math.min(b, v));
 const lerp = (a        , b        , t        ) => a + (b - a) * t;
@@ -2570,6 +2576,7 @@ class HyMitosis extends Base {
     tidy(this);
     this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d') ; this.append(this.c);
     this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
+    mended(this, () => this.c.parentNode === this && this.hear.parentNode === this && this.hasAttribute('role'), () => { this.append(this.c, this.hear); this.setAttribute('role', 'group'); this.christen(); if (this.root) { this.paint(); this.kick(); } });
     this.setAttribute('role', 'group'); this.c.setAttribute('role', 'progressbar'); this.christen();
     // Started in a tab that is not shown, it has no size yet. It is drawn once it has one.
     new ResizeObserver(() => { if (this.root && this.busy && !(this.W && this.H) && this.offsetWidth && this.offsetHeight) { this.sized(); this.kick(); } }).observe(this);
@@ -2723,7 +2730,7 @@ class HySubsurface extends Base {
   static observedAttributes = ['on', 'kind', 'amount'];
           c                    ;         g                           ;         img            ;         env = 0;         stir = 0;         ox = 0;         last = 0;         raf = 0;
   frames = 0;
-  connectedCallback() { lift(this); if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d') ; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
+  connectedCallback() { lift(this); if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d') ; this.append(this.c); mended(this, () => this.c .parentNode === this, () => { this.append(this.c ); this.setAttribute('aria-hidden', 'true'); this.wake(); }); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
   disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
   attributeChangedCallback(n        ) { if (n === 'on' && this.hasAttribute('on')) this.stir = 1; if (this.isConnected) this.wake(); }
           wake() {
@@ -2766,7 +2773,7 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, shows: _control.shows, zoomed: _control.zoomed, float: _control.float, sink: _control.sink, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, follow: _control.follow, unpressed: _control.unpressed, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, mended: _style.mended, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, shows: _control.shows, zoomed: _control.zoomed, float: _control.float, sink: _control.sink, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, follow: _control.follow, unpressed: _control.unpressed, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {

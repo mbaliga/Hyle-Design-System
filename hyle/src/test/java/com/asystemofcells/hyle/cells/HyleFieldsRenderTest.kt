@@ -144,7 +144,7 @@ class HyleFieldsRenderTest {
         val said = ArrayList<String>()
         val spec = HyleConfirmSpec(
             title = "Delete the field notes?", body = "Two hundred notes go with them.",
-            safe = HyleConfirmAction("Keep them"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER,
+            safe = HyleConfirmAction("Keep them"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER_OUTLINE,
         )
         show { HyleConfirmDialog(spec, onSafe = { said += "safe" }, onRisky = { said += "risky" }) }
         compose.onNode(hasText("Two hundred notes go with them.")).performClick()
@@ -161,7 +161,7 @@ class HyleFieldsRenderTest {
         var risky = 0
         val spec = HyleConfirmSpec(
             title = "Delete the field notes?", body = "Two hundred notes go with them. ".repeat(12),
-            safe = HyleConfirmAction("Keep every one of the field notes where they are"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER,
+            safe = HyleConfirmAction("Keep every one of the field notes where they are"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER_OUTLINE,
         )
         show { HyleConfirmDialog(spec, onSafe = {}, onRisky = { risky++ }) }
         compose.onNode(hasText("Delete them")).performScrollTo().performClick()

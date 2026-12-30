@@ -71,7 +71,8 @@ What to know before you build with them:
 - **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put
   `data-hy-strict` on `<html>` and the browser logs nothing either. Trusted Types are not supported yet.
 - **Shadow roots.** A control inside one dresses it.
-- **Copied markup.** A page that is cloned, or saved and put back as Turbo and htmx do, keeps one of each control.
+- **Copied markup.** A page that is cloned, saved and put back, or brought up to date in place, as Turbo and htmx do, keeps one
+  of each control, whole.
 - **Room to open.** A menu or a list opens over the whole page, so a dialog or a box that scrolls does not cut it off. In a browser
   without `popover` (before 2024) it opens inside its parent.
 - **On a server** the package loads and does nothing. The controls start in the browser.

@@ -21,6 +21,7 @@ export declare class HyTheme extends Base {
     private hold;
     private raf;
     private paint?;
+    private kept;
     disconnectedCallback(): void;
     connectedCallback(): void;
     private fuse;

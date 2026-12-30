@@ -2,7 +2,7 @@ import { voice } from './voice.js';
 import { accentRamp } from './colour.js';
 import { grow } from './theming.js';
 import { neck } from './membrane.js';
-import { Base, define, dress, filled, hang, lamps, still, words } from './style.js';
+import { Base, define, dress, filled, hang, lamps, mended, still, words } from './style.js';
 const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 const KEY = 'hyle-mode';
 const recall = () => { try {
@@ -92,6 +92,7 @@ export class HyTheme extends Base {
     hold = -1;
     raf = 0;
     paint;
+    kept = false;
     disconnectedCallback() { if (this.paint)
         document.removeEventListener('hy-theme', this.paint); if (this.paint)
         document.removeEventListener('hy-words', this.paint); cancelAnimationFrame(this.raf); }
@@ -101,6 +102,10 @@ export class HyTheme extends Base {
             document.addEventListener('hy-words', this.paint);
             this.paint();
             return;
+        }
+        if (!this.kept) {
+            this.kept = true;
+            mended(this, () => !!this.querySelector(':scope > .sky') && !!this.querySelector(':scope > .auto'), () => { this.disconnectedCallback(); this.paint = undefined; this.hold = -1; this.turns = 0; this.connectedCallback(); });
         }
         this.innerHTML = `<svg class="neck" aria-hidden="true"><path/></svg><button class="sky hy-round" type="button"><span class="wheel"><i class="sun"></i><i class="moon"></i></span><span class="w"></span></button>
       <button class="auto hy-round" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><g><path d="M20 6V23.4"/><circle cx="20" cy="28.2" r="4.7"/></g></svg></button>`;

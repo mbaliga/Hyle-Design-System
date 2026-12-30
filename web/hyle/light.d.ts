@@ -13,6 +13,7 @@ export interface HyLight {
 export declare class HyLight extends Base {
     static observedAttributes: string[];
     private said;
+    private kept;
     connectedCallback(): void;
     attributeChangedCallback(): void;
     private paint;

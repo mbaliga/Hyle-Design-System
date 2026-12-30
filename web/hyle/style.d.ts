@@ -52,4 +52,6 @@ export declare function wear(at?: Node): void;
 /** Nothing should move here: the person asked for less motion, or the theme's species holds still. */
 export declare const still: (el?: Element) => boolean;
 export declare function define(name: string, c: CustomElementConstructor): void;
+/** A page brought up to date by comparing it with the server's (Turbo, htmx, Livewire) takes out what the server never sent. This puts it back. */
+export declare function mended(el: HTMLElement, whole: () => boolean, mend: () => void): void;
 export {};

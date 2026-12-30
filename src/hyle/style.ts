@@ -313,3 +313,8 @@ export function define(name: string, c: CustomElementConstructor): void {
   wear();
   if (!customElements.get(name)) customElements.define(name, c);
 }
+
+/** A page brought up to date by comparing it with the server's (Turbo, htmx, Livewire) takes out what the server never sent. This puts it back. */
+export function mended(el: HTMLElement, whole: () => boolean, mend: () => void) {
+  new MutationObserver(() => { if (el.isConnected && !whole()) mend(); }).observe(el, { childList: true, attributes: true, attributeFilter: ['role', 'tabindex', 'aria-checked', 'data-glyph'] });
+}

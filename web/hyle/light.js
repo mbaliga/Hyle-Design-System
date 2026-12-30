@@ -1,8 +1,12 @@
-import { Base, define, lift, reflect, wear } from './style.js';
+import { Base, define, lift, mended, reflect, wear } from './style.js';
 export class HyLight extends Base {
     static observedAttributes = ['kind', 'label'];
     said = false;
-    connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); }
+    kept = false;
+    connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); if (!this.kept) {
+        this.kept = true;
+        mended(this, () => !!this.querySelector(':scope > svg') && (!this.getAttribute('label') || this.hasAttribute('role')), () => this.paint());
+    } }
     attributeChangedCallback() { if (this.isConnected)
         this.paint(); }
     paint() {
