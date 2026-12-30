@@ -13,7 +13,10 @@ catch {
     return 'auto';
 } };
 let mode = 'auto';
-/** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
+/** One hy-theme on the document each time the theme, the accent or the light changes, always with what is worn now. */
+let told;
+const tell = () => { const now = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; told = document.documentElement.dataset.theme; document.dispatchEvent(new CustomEvent('hy-theme', { detail: { mode, theme: now } })); };
+/** The theme in force, set as data-theme on the root. Fires hy-theme on the document. */
 export function setMode(m, keep = true) {
     if (typeof document === 'undefined')
         return;
@@ -27,24 +30,22 @@ export function setMode(m, keep = true) {
         }
         catch { /* private window */ }
     const now = m === 'auto' ? sys() : m, root = document.documentElement;
-    if (root.dataset.theme !== now) {
+    if (root.dataset.theme !== now)
         root.dataset.theme = now;
-    }
-    document.dispatchEvent(new CustomEvent('hy-theme', { detail: { mode: m, theme: now } }));
+    tell();
 }
 export const getMode = () => mode;
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
 export function setAccent(hex) {
     if (typeof document === 'undefined')
         return;
-    const root = document.documentElement;
     if (!hex)
         dress('hy-accent', null);
     else {
         const roles = (th) => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
         dress('hy-accent', `[data-theme="dark"][data-theme]{${roles('dark')}}[data-theme="light"][data-theme]{${roles('light')}}`);
     }
-    root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+    tell();
 }
 /** A grown theme as custom properties, for one ground. */
 export function themeRoles(g, th, id = '') {
@@ -80,7 +81,7 @@ export function wearTheme(theme, on) {
         delete on.dataset.wears;
     }
     document.dispatchEvent(new CustomEvent('hy-worn'));
-    document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+    tell();
     return v;
 }
 /** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides.
@@ -145,7 +146,9 @@ if (typeof document !== 'undefined') {
     else
         mode = document.documentElement.dataset.auto ? 'auto' : given;
     // A host page can change the theme from outside; the switch and the canvases follow.
-    new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    told = document.documentElement.dataset.theme;
+    new MutationObserver(() => { if (document.documentElement.dataset.theme !== told)
+        tell(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (mode === 'auto')
         setMode('auto', false); });
     define('hy-theme', HyTheme);

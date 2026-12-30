@@ -240,7 +240,7 @@ internal object ThemeGrowth {
         val changes = ArrayList<HyleThemeChange>()
         val (light, gap) = nearest(asked)
         if (gap < 10) {
-            accent = separate(asked) ?: return HyleVerdict.Refused(listOf("accent: cannot be told from ${NAMES[light]}, and no colour near it can"))
+            accent = separate(asked) ?: return HyleVerdict.Refused(listOf("accent: cannot be told from ${NAMES[light]}${if (ramp(asked, true).base == asked) "" else " once it is light enough to be seen on dark"}, and no colour near it can"))
             changes += HyleThemeChange("accent", asked, accent, "could be mistaken for ${NAMES[light]}")
         }
         return HyleVerdict.Grown(t.copy(accent = asked), roles(t, true, accent, changes), roles(t, false, accent, changes), changes)

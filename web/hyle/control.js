@@ -171,3 +171,32 @@ export class HyControl extends Base {
             this.inside.setValidity(faults, this.lack);
     }
 }
+/** Runs `go` whenever `el` has moved or changed size, until told to stop: something above it can grow with no scroll and no resize. */
+export function follow(el, go) {
+    const at = () => { const b = el.getBoundingClientRect(); return `${b.left}|${b.top}|${b.width}|${b.height}`; };
+    let was = at(), raf = requestAnimationFrame(function look() { const now = at(); if (now !== was) {
+        was = now;
+        go();
+    } raf = requestAnimationFrame(look); });
+    return () => cancelAnimationFrame(raf);
+}
+let since = -Infinity;
+const waiting = new Set();
+if (typeof document !== 'undefined') {
+    const down = () => { since = performance.now(); }, up = () => { setTimeout(() => { since = -Infinity; for (const go of [...waiting]) {
+        waiting.delete(go);
+        go();
+    } }); };
+    for (const n of ['pointerdown', 'mousedown'])
+        addEventListener(n, down, true);
+    for (const n of ['pointerup', 'pointercancel', 'mouseup', 'contextmenu', 'dragend', 'keydown'])
+        addEventListener(n, up, true);
+    // A release outside the window may never be heard of. The next move with nothing held says it.
+    addEventListener('pointermove', (e) => { if (waiting.size && !e.buttons)
+        up(); }, { capture: true, passive: true });
+}
+/** Runs `go` now, or, when a press has just begun, once it is over: what moves the page under a press takes the press away. */
+export function unpressed(go) { if (performance.now() - since < 300)
+    waiting.add(go);
+else
+    go(); }

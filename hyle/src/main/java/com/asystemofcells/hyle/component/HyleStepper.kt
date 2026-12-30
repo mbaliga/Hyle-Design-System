@@ -1,6 +1,7 @@
 package com.asystemofcells.hyle.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -130,6 +132,8 @@ private fun StepperCore(
     val jumpNow by rememberUpdatedState(onJump)
     val lowerFocus = remember { MutableInteractionSource() }
     val raiseFocus = remember { MutableInteractionSource() }
+    val valueFocus = remember { MutableInteractionSource() }
+    val valueFocused by valueFocus.collectIsFocusedAsState()
     val lowerFocused by lowerFocus.collectIsFocusedAsState()
     val raiseFocused by raiseFocus.collectIsFocusedAsState()
     val edgeWord = when (stepperEdgeWord(edges)) {
@@ -158,7 +162,8 @@ private fun StepperCore(
                     }
                     true
                 }
-                .focusable()
+                .focusable(interactionSource = valueFocus)
+                .border(2.dp, if (valueFocused) c.violet else Color.Transparent, RoundedCornerShape(6.dp))
                 .clearAndSetSemantics {
                     contentDescription = label
                     stateDescription = spokenValue + (edgeWord?.let { ", ${it.lowercase()}" } ?: "")

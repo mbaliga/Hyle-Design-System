@@ -148,7 +148,7 @@ export function grow(raw: ThemeFile): Verdict {
   const near = nearest(asked);
   if (near.gap < 10) {
     const moved = separate(asked);
-    if (!moved) return { ok: false, problems: [`accent: cannot be told from ${NAMES[near.light]}, and no colour near it can`] };
+    if (!moved) return { ok: false, problems: [`accent: cannot be told from ${NAMES[near.light]}${accentRamp(asked, 'dark').base === asked ? '' : ' once it is light enough to be seen on dark'}, and no colour near it can`] };
     changes.push({ what: 'accent', from: asked, to: moved, why: `could be mistaken for ${NAMES[near.light]}` });
     accent = moved;
   }

@@ -54,6 +54,6 @@ declare global {
         'hy-theme': CustomEvent<{
             mode: Mode;
             theme: 'dark' | 'light';
-        } | null>;
+        }>;
     }
 }

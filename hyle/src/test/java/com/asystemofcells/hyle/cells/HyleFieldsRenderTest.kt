@@ -24,6 +24,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -137,5 +138,43 @@ class HyleFieldsRenderTest {
         row("Wasps").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals(2, at)
+    }
+
+    @Test fun aTapOnTheQuestionItselfIsNotAnAnswer() {
+        val said = ArrayList<String>()
+        val spec = HyleConfirmSpec(
+            title = "Delete the field notes?", body = "Two hundred notes go with them.",
+            safe = HyleConfirmAction("Keep them"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER,
+        )
+        show { HyleConfirmDialog(spec, onSafe = { said += "safe" }, onRisky = { said += "risky" }) }
+        compose.onNode(hasText("Two hundred notes go with them.")).performClick()
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), said)
+        compose.onNode(hasText("Delete them")).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("risky"), said)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h480dp-420dpi")
+    fun aLongQuestionInLargeTextCanStillBeAnswered() {
+        scale = 2f
+        var risky = 0
+        val spec = HyleConfirmSpec(
+            title = "Delete the field notes?", body = "Two hundred notes go with them. ".repeat(12),
+            safe = HyleConfirmAction("Keep every one of the field notes where they are"), risky = HyleConfirmAction("Delete them"), riskyTone = HyleButtonTone.DANGER,
+        )
+        show { HyleConfirmDialog(spec, onSafe = {}, onRisky = { risky++ }) }
+        compose.onNode(hasText("Delete them")).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(1, risky)
+    }
+
+    @Test fun aButtonWithALongNameGrowsInsteadOfCuttingIt() {
+        var name by mutableStateOf("Save")
+        show { HyleButton(name, {}) }
+        val one = tall()
+        compose.runOnIdle { name = "Save every note in this field guide to the folder on this phone" }
+        compose.waitForIdle()
+        assertTrue("$one to ${tall()}", tall() > one)
     }
 }

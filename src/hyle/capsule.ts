@@ -1,4 +1,4 @@
-import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf, zoomed } from './control.js';
+import { HyControl, asked, christen, describe, float, follow, hush, ours, shows, sink, tidy, unpressed, wordsOf, zoomed } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -23,8 +23,13 @@ function show(cap: HTMLElement, glyph: Glyph, wash: Wash) {
 }
 
 let uid = 0;
-/** A message that does not fit beside the value goes under it. */
+const fits = new WeakMap<HTMLElement, () => void>();
+/** A message that does not fit beside the value goes under it, though not while something is being pressed: it would move away. */
 function fit(cap: HTMLElement, hint: HTMLElement) {
+  let go = fits.get(cap); if (!go) fits.set(cap, go = () => place(cap, hint));
+  unpressed(go);
+}
+function place(cap: HTMLElement, hint: HTMLElement) {
   cap.removeAttribute('data-below');
   if (cap.dataset.glyph !== 'alert' || (hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
   cap.setAttribute('data-below', ''); cap.style.setProperty('--said', `${hint.offsetHeight}px`);
@@ -313,11 +318,11 @@ export class HySelect extends HyControl {
     voice('press'); this.paint(); this.kick();
   }
   /** The field and its list go over the page together while the list is open, and its place is kept for it. */
-  private up = false; private held = '';
+  private up = false; private held = ''; private unfollow?: () => void;
   private rise() {
     if (!this.up) {
       const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
-      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
+      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); this.unfollow = follow(this, () => this.move()); }
     }
     this.lie();
   }
@@ -329,12 +334,12 @@ export class HySelect extends HyControl {
   }
   private rest() {
     if (!this.up) return;
-    this.up = false; if (this.open) this.hide(this.near(), false); removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
+    this.up = false; if (this.open) this.hide(this.near(), false); removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move); this.unfollow?.(); this.unfollow = undefined;
     const on = this.btn.matches(':focus');
     sink(this.cap); for (const k of ['left', 'top', 'width'] as const) this.cap.style[k] = ''; this.style.minHeight = this.held; if (!this.getAttribute('style')) this.removeAttribute('style');
     if (on && !this.btn.matches(':focus')) this.btn.focus({ preventScroll: true });
   }
-  private move = (e: Event) => { if (this.open && e.type === 'scroll' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
+  private move = (e?: Event) => { if (this.open && e?.type !== 'resize' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
   private hide(v: number, take: boolean) {
     if (take && this.disabled) take = false;
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }

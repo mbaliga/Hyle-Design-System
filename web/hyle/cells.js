@@ -1,5 +1,5 @@
 import { ACTS, act } from './acts.js';
-import { HyControl, christen, describe, float, ours, shows, tidy, zoomed } from './control.js';
+import { HyControl, christen, describe, float, follow, ours, shows, tidy, zoomed } from './control.js';
 import { frame, stand, tissue } from './membrane.js';
 import { define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -658,15 +658,15 @@ export class HyCells extends HyControl {
         // Anywhere else is outside it, another button of the same group too.
         const out = (e) => { const on = e.composedPath(); if (!on.includes(m) && !on.includes(b))
             this.shutMenu?.(); };
-        const move = (e) => { if (e.target === m)
-            return; if (e.type === 'scroll' && !shows(b))
+        const move = (e) => { if (e?.target === m)
+            return; if (e?.type !== 'resize' && !shows(b))
             this.shutMenu?.();
         else
-            m.later(); };
+            m.later(); }, unfollow = follow(b, () => move());
         const left = (e) => { const to = e.relatedTarget; if (to && !m.contains(to) && !b.contains(to))
             this.shutMenu?.(); };
         this.addEventListener('focusout', left);
-        this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); this.draw(); this.later(); };
+        this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); unfollow(); this.draw(); this.later(); };
         addEventListener('pointerdown', out, true);
         addEventListener('scroll', move, true);
         addEventListener('resize', move);

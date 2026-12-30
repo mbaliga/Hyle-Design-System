@@ -168,8 +168,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wr
 @media (max-width: 700px) {
   .bar { gap: 10px 14px; flex-wrap: wrap; } .bar::before { bottom: -18px; background: linear-gradient(var(--hy-ground) 70%, transparent); } .mark { flex: 1; } nav { order: 3; flex: 1 0 100%; margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); gap: 20px; } nav a { padding: 6px 0 8px; } html { scroll-padding-top: 110px; }
   .stage { grid-auto-columns: 66vw; }
-  .four { grid-template-columns: 1fr 1fr; row-gap: 40px; } .four button:nth-child(1) { grid-column: 1 / -1; margin-left: -12vw; } .four button:nth-child(1) b { margin-left: 17vw; } .four button:nth-child(2) { margin-left: var(--gut); }
-  .four button:nth-child(4) { grid-column: 2; } .big.local { width: 104%; }
+  .four { grid-template-columns: 1.3fr 1fr .8fr; row-gap: 40px; } .four button:nth-child(1) { grid-column: 1 / -1; margin-left: -12vw; } .four button:nth-child(1) b { margin-left: 17vw; } .four button:nth-child(2) { margin-left: var(--gut); }
   .traces { grid-template-columns: repeat(4, minmax(0, 1fr)); } .traces canvas { height: 130px; }
   .dish { height: 620px; } .codes { grid-template-columns: minmax(0, 1fr); gap: 40px; } .strata button { padding-bottom: 12px; }
 }

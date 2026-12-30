@@ -94,7 +94,7 @@ own `input` and `change`.
 | `hy-light` | `kind="local\|cloud\|open\|dead"`, `label`, `live` | | |
 | `hy-mitosis` | `label` | `start(regions)`, `stage()`, `land(id)`, `stall(id)`, `fail(id)`, `clear()` | `hy-retry` `{ id }` · `hy-whole` |
 | `hy-subsurface` | `on`, `kind="local\|cloud"`, `amount="0..1"` | | |
-| `hy-theme` | | | `hy-theme` on `document` when light or dark changes |
+| `hy-theme` | | | `hy-theme` on `document` when the light, the accent or the theme changes, with `{ mode, theme }` |
 
 Three functions go with them: `setMode('dark' | 'light' | 'auto')`, `wearTheme(theme, part?)`, and
 `await confirmSheet('This lets it go for good.', 'Let it go')`, which answers `true` or `false`. `setSound(true)` turns the sounds on, and `setTouch(false)` stops a phone from

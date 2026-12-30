@@ -75,3 +75,7 @@ export declare abstract class HyControl extends Base {
     /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
     protected carry(value: string | FormData | null, missing: boolean, state: string): void;
 }
+/** Runs `go` whenever `el` has moved or changed size, until told to stop: something above it can grow with no scroll and no resize. */
+export declare function follow(el: Element, go: () => void): () => void;
+/** Runs `go` now, or, when a press has just begun, once it is over: what moves the page under a press takes the press away. */
+export declare function unpressed(go: () => void): void;

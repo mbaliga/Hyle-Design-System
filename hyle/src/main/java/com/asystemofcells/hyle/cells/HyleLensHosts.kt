@@ -85,10 +85,10 @@ fun HyleFocusLens(
             ) {
                 Column(
                     Modifier
+                        // Takes the taps on the lens itself, its margins too, so only the ground dismisses.
+                        .pointerInput(Unit) { detectTapGestures {} }
                         .fillMaxWidth()
-                        .padding(20.dp)
-                        // Swallow taps on the lens itself, so only the ground dismisses.
-                        .pointerInput(Unit) {},
+                        .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     content = content,
                 )
@@ -136,9 +136,9 @@ fun HyleEdgeLens(
                 ) {
                     Column(
                         Modifier
+                            .pointerInput(Unit) { detectTapGestures {} }
                             .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 16.dp)
-                            .pointerInput(Unit) {},
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         content = content,
                     )

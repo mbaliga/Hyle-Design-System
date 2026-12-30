@@ -38,6 +38,6 @@ declare global {
     'hy-whole': CustomEvent<null>;
   }
   interface DocumentEventMap {
-    'hy-theme': CustomEvent<{ mode: Mode; theme: 'dark' | 'light' } | null>;
+    'hy-theme': CustomEvent<{ mode: Mode; theme: 'dark' | 'light' }>;
   }
 }

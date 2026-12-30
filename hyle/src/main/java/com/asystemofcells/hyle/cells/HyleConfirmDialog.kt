@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +59,8 @@ fun HyleConfirmDialog(
         onDismiss = onSafe,
         modifier = modifier,
     ) {
-        HyleConfirmContent(spec, onSafe, onNeutral, onRisky, layout)
+        // Large text and long names can be taller than the phone: the answers are then reached by scrolling.
+        Column(Modifier.verticalScroll(rememberScrollState())) { HyleConfirmContent(spec, onSafe, onNeutral, onRisky, layout) }
     }
 }
 
@@ -147,7 +150,7 @@ fun HyleConfirmContent(
             HyleConfirmLayout.SIDE_BY_SIDE -> Row(
                 Modifier.fillMaxWidth().padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) { buttons(Modifier) }
+            ) { buttons(Modifier.weight(1f, fill = false)) }
         }
     }
 }

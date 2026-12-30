@@ -1,7 +1,7 @@
 import { type Grown, type ThemeFile, type Verdict } from './theming.js';
 import { Base } from './style.js';
 export type Mode = 'light' | 'dark' | 'auto';
-/** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
+/** The theme in force, set as data-theme on the root. Fires hy-theme on the document. */
 export declare function setMode(m: Mode, keep?: boolean): void;
 export declare const getMode: () => Mode;
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */

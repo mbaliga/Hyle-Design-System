@@ -531,7 +531,7 @@ fun HyleButton(
                 indication = LocalIndication.current,
                 onClick = { haptics.tap(); onClick() },
             )
-            .padding(horizontal = if (field) 14.dp else 18.dp),
+            .padding(horizontal = if (field) 14.dp else 18.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -550,7 +550,7 @@ fun HyleButton(
                 HyleMarkCanvas(d.glyph, content, null, size = HyleMarkSize.MEDIUM)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, textAlign = TextAlign.Center)
         }
     }
 }

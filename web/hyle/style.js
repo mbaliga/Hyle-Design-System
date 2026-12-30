@@ -180,7 +180,7 @@ hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:
 :is(hy-capsule, .hy-cap)::after { content: ""; display: block; width: 12em; max-width: 100%; height: 0; }
 
 /* Choice: the badge and the arrows stay put, the list runs behind them. */
-hy-select .hy-cap { cursor: pointer; } hy-select .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+hy-select .hy-cap { cursor: pointer; } hy-select .hy-cap .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 hy-select { display: block; } hy-select .chev { position: absolute; inset-inline-end: calc(var(--h) * .22); top: calc(var(--h) * .22); width: calc(var(--h) * .56); height: calc(var(--h) * .56); z-index: 2; pointer-events: none; }
 hy-select .chev path { fill: var(--hy-ink-2); }
 hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.05); }

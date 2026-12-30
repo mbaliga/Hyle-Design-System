@@ -223,8 +223,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wr
 @media (max-width: 700px) {
   .bar { gap: 10px 14px; flex-wrap: wrap; } .bar::before { bottom: -18px; background: linear-gradient(var(--hy-ground) 70%, transparent); } .mark { flex: 1; } nav { order: 3; flex: 1 0 100%; margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); gap: 20px; } nav a { padding: 6px 0 8px; } html { scroll-padding-top: 110px; }
   .stage { grid-auto-columns: 66vw; }
-  .four { grid-template-columns: 1fr 1fr; row-gap: 40px; } .four button:nth-child(1) { grid-column: 1 / -1; margin-left: -12vw; } .four button:nth-child(1) b { margin-left: 17vw; } .four button:nth-child(2) { margin-left: var(--gut); }
-  .four button:nth-child(4) { grid-column: 2; } .big.local { width: 104%; }
+  .four { grid-template-columns: 1.3fr 1fr .8fr; row-gap: 40px; } .four button:nth-child(1) { grid-column: 1 / -1; margin-left: -12vw; } .four button:nth-child(1) b { margin-left: 17vw; } .four button:nth-child(2) { margin-left: var(--gut); }
   .traces { grid-template-columns: repeat(4, minmax(0, 1fr)); } .traces canvas { height: 130px; }
   .dish { height: 620px; } .codes { grid-template-columns: minmax(0, 1fr); gap: 40px; } .strata button { padding-bottom: 12px; }
 }
@@ -840,7 +839,7 @@ function grow(raw           )          {
   const near = nearest(asked);
   if (near.gap < 10) {
     const moved = separate(asked);
-    if (!moved) return { ok: false, problems: [`accent: cannot be told from ${NAMES[near.light]}, and no colour near it can`] };
+    if (!moved) return { ok: false, problems: [`accent: cannot be told from ${NAMES[near.light]}${accentRamp(asked, 'dark').base === asked ? '' : ' once it is light enough to be seen on dark'}, and no colour near it can`] };
     changes.push({ what: 'accent', from: asked, to: moved, why: `could be mistaken for ${NAMES[near.light]}` });
     accent = moved;
   }
@@ -1089,7 +1088,7 @@ hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:
 /* All that is in a field is laid over it, so its own width is said here: as wide as its place, and 12em where a place asks. */
 :is(hy-capsule, .hy-cap)::after { content: ""; display: block; width: 12em; max-width: 100%; height: 0; }
 /* Choice: the badge and the arrows stay put, the list runs behind them. */
-hy-select .hy-cap { cursor: pointer; } hy-select .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+hy-select .hy-cap { cursor: pointer; } hy-select .hy-cap .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 hy-select { display: block; } hy-select .chev { position: absolute; inset-inline-end: calc(var(--h) * .22); top: calc(var(--h) * .22); width: calc(var(--h) * .56); height: calc(var(--h) * .56); z-index: 2; pointer-events: none; }
 hy-select .chev path { fill: var(--hy-ink-2); }
 hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.05); }
@@ -1385,11 +1384,28 @@ class HyControl extends Base {
     else if (at && at !== this) this.inside.setValidity(faults, this.lack, at); else this.inside.setValidity(faults, this.lack);
   }
 }
-return { describe, ours, tidy, shows, zoomed, float, sink, wordsOf, asked, quiet, hush, christen, HyControl };
+/** Runs `go` whenever `el` has moved or changed size, until told to stop: something above it can grow with no scroll and no resize. */
+function follow(el         , go            )             {
+  const at = () => { const b = el.getBoundingClientRect(); return `${b.left}|${b.top}|${b.width}|${b.height}`; };
+  let was = at(), raf = requestAnimationFrame(function look() { const now = at(); if (now !== was) { was = now; go(); } raf = requestAnimationFrame(look); });
+  return () => cancelAnimationFrame(raf);
+}
+let since = -Infinity;
+const waiting = new Set            ();
+if (typeof document !== 'undefined') {
+  const down = () => { since = performance.now(); }, up = () => { setTimeout(() => { since = -Infinity; for (const go of [...waiting]) { waiting.delete(go); go(); } }); };
+  for (const n of ['pointerdown', 'mousedown']) addEventListener(n, down, true);
+  for (const n of ['pointerup', 'pointercancel', 'mouseup', 'contextmenu', 'dragend', 'keydown']) addEventListener(n, up, true);
+  // A release outside the window may never be heard of. The next move with nothing held says it.
+  addEventListener('pointermove', (e) => { if (waiting.size && !e.buttons) up(); }, { capture: true, passive: true });
+}
+/** Runs `go` now, or, when a press has just begun, once it is over: what moves the page under a press takes the press away. */
+function unpressed(go            ) { if (performance.now() - since < 300) waiting.add(go); else go(); }
+return { describe, ours, tidy, shows, zoomed, float, sink, wordsOf, asked, quiet, hush, christen, HyControl, follow, unpressed };
 })();
 const _cells = (() => {
 const { ACTS, act,          } = _acts;
-const { HyControl, christen, describe, float, ours, shows, tidy, zoomed } = _control;
+const { HyControl, christen, describe, float, follow, ours, shows, tidy, zoomed } = _control;
 const { frame, stand, tissue,            } = _membrane;
 const { define, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
@@ -1787,10 +1803,10 @@ class HyCells extends HyControl {
     voice('cell-divides');
     // Anywhere else is outside it, another button of the same group too.
     const out = (e       ) => { const on = e.composedPath(); if (!on.includes(m) && !on.includes(b)) this.shutMenu?.(); };
-    const move = (e       ) => { if (e.target === m) return; if (e.type === 'scroll' && !shows(b)) this.shutMenu?.(); else m.later(); };
+    const move = (e        ) => { if (e?.target === m) return; if (e?.type !== 'resize' && !shows(b)) this.shutMenu?.(); else m.later(); }, unfollow = follow(b, () => move());
     const left = (e            ) => { const to = e.relatedTarget               ; if (to && !m.contains(to) && !b.contains(to)) this.shutMenu?.(); };
     this.addEventListener('focusout', left);
-    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); this.draw(); this.later(); };
+    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); unfollow(); this.draw(); this.later(); };
     addEventListener('pointerdown', out, true); addEventListener('scroll', move, true); addEventListener('resize', move);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target           ).closest('button'); if (c && !this.asleep(b)) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
     m.addEventListener('keydown', (e) => {
@@ -1907,7 +1923,7 @@ define('hy-cells', HyCells);
 return { HyCells };
 })();
 const _capsule = (() => {
-const { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf, zoomed } = _control;
+const { HyControl, asked, christen, describe, float, follow, hush, ours, shows, sink, tidy, unpressed, wordsOf, zoomed } = _control;
 const { Base, define, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -1925,8 +1941,13 @@ function show(cap             , glyph       , wash      ) {
   if (wash) { cap.style.setProperty('--c', `var(--hy-wash-${wash})`); cap.style.setProperty('--reach', String(REACH[wash])); cap.dataset.wash = wash; } else delete cap.dataset.wash;
 }
 let uid = 0;
-/** A message that does not fit beside the value goes under it. */
+const fits = new WeakMap                         ();
+/** A message that does not fit beside the value goes under it, though not while something is being pressed: it would move away. */
 function fit(cap             , hint             ) {
+  let go = fits.get(cap); if (!go) fits.set(cap, go = () => place(cap, hint));
+  unpressed(go);
+}
+function place(cap             , hint             ) {
   cap.removeAttribute('data-below');
   if (cap.dataset.glyph !== 'alert' || (hint.scrollHeight <= cap.clientHeight - 8 && hint.scrollWidth <= hint.clientWidth + 1)) return;
   cap.setAttribute('data-below', ''); cap.style.setProperty('--said', `${hint.offsetHeight}px`);
@@ -2200,11 +2221,11 @@ class HySelect extends HyControl {
     voice('press'); this.paint(); this.kick();
   }
   /** The field and its list go over the page together while the list is open, and its place is kept for it. */
-          up = false;         held = '';
+          up = false;         held = '';         unfollow             ;
           rise() {
     if (!this.up) {
       const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
-      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
+      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); this.unfollow = follow(this, () => this.move()); }
     }
     this.lie();
   }
@@ -2216,12 +2237,12 @@ class HySelect extends HyControl {
   }
           rest() {
     if (!this.up) return;
-    this.up = false; if (this.open) this.hide(this.near(), false); removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
+    this.up = false; if (this.open) this.hide(this.near(), false); removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move); this.unfollow?.(); this.unfollow = undefined;
     const on = this.btn.matches(':focus');
     sink(this.cap); for (const k of ['left', 'top', 'width']         ) this.cap.style[k] = ''; this.style.minHeight = this.held; if (!this.getAttribute('style')) this.removeAttribute('style');
     if (on && !this.btn.matches(':focus')) this.btn.focus({ preventScroll: true });
   }
-          move = (e       ) => { if (this.open && e.type === 'scroll' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
+          move = (e        ) => { if (this.open && e?.type !== 'resize' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
           hide(v        , take         ) {
     if (take && this.disabled) take = false;
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }
@@ -2384,25 +2405,27 @@ const sys = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light'
 const KEY = 'hyle-mode';
 const recall = ()       => { try { const m = localStorage.getItem(KEY); return m === 'light' || m === 'dark' ? m : 'auto'; } catch { return 'auto'; } };
 let mode       = 'auto';
-/** The theme in force, set as data-theme on the root. Fires hy-theme on the document when it changes. */
+/** One hy-theme on the document each time the theme, the accent or the light changes, always with what is worn now. */
+let told                    ;
+const tell = () => { const now = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; told = document.documentElement.dataset.theme; document.dispatchEvent(new CustomEvent('hy-theme', { detail: { mode, theme: now } })); };
+/** The theme in force, set as data-theme on the root. Fires hy-theme on the document. */
 function setMode(m      , keep = true) {
   if (typeof document === 'undefined') return;
   mode = m;
   if (keep) try { if (m === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch { /* private window */ }
   const now = m === 'auto' ? sys() : m, root = document.documentElement;
-  if (root.dataset.theme !== now) { root.dataset.theme = now; }
-  document.dispatchEvent(new CustomEvent('hy-theme', { detail: { mode: m, theme: now } }));
+  if (root.dataset.theme !== now) root.dataset.theme = now;
+  tell();
 }
 const getMode = () => mode;
 /** Any accent: its lit and shaded edges, words on it, and words in it are worked out so they stay readable. */
 function setAccent(hex               ) {
   if (typeof document === 'undefined') return;
-  const root = document.documentElement;
   if (!hex) dress('hy-accent', null); else {
     const roles = (th                  ) => { const a = accentRamp(hex, th); return `--hy-accent:${a.base};--hy-accent-lit:${a.lit};--hy-accent-shade:${a.shade};--hy-accent-top:${a.top};--hy-accent-foot:${a.foot};--hy-accent-held:${a.held};--hy-on-accent:${a.on};--hy-accent-ink:${a.ink};--hy-wash-focus:${a.base}60;`; };
     dress('hy-accent', `[data-theme="dark"][data-theme]{${roles('dark')}}[data-theme="light"][data-theme]{${roles('light')}}`);
   }
-  root.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+  tell();
 }
 /** A grown theme as custom properties, for one ground. */
 function themeRoles(g       , th                  , id = '')         {
@@ -2429,7 +2452,7 @@ function wearTheme(theme                  , on              )                 {
     hang(id, (['dark', 'light']         ).map((th) => { const f = lamps(th, `-${id}`); f.dataset.for = id; return f; }), on === root ? null : on);
   } else { hang(id, null); dress(`hy-worn-${id}`, null); delete on.dataset.wears; }
   document.dispatchEvent(new CustomEvent('hy-worn'));
-  document.documentElement.dispatchEvent(new CustomEvent('hy-theme', { bubbles: true }));
+  tell();
   return v;
 }
 /** <hy-theme>: a capsule with the sun or the moon, and a clock that runs while the system decides.
@@ -2476,7 +2499,8 @@ if (typeof document !== 'undefined') {
   const given = document.documentElement.dataset.theme                    ;
   if (!given) setMode(recall(), false); else mode = document.documentElement.dataset.auto ? 'auto' : given;
   // A host page can change the theme from outside; the switch and the canvases follow.
-  new MutationObserver(() => document.dispatchEvent(new CustomEvent('hy-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  told = document.documentElement.dataset.theme;
+  new MutationObserver(() => { if (document.documentElement.dataset.theme !== told) tell(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (mode === 'auto') setMode('auto', false); });
   define('hy-theme', HyTheme);
 }
@@ -2742,7 +2766,7 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, shows: _control.shows, zoomed: _control.zoomed, float: _control.float, sink: _control.sink, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, shows: _control.shows, zoomed: _control.zoomed, float: _control.float, sink: _control.sink, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, follow: _control.follow, unpressed: _control.unpressed, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {

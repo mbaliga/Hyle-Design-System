@@ -24,7 +24,8 @@ export class HyColorPicker extends LitElement {
   @property({ reflect: true }) value = '#8e7bff';
   /** Path to the generated standalone picker document. Relative by default so it
    *  resolves against the host document — works at a site root and under a
-   *  sub-path (e.g. GitHub Pages project sites). Set an absolute URL to override. */
+   *  sub-path (e.g. GitHub Pages project sites). Set an absolute URL to override.
+   *  The document is not in the npm package: copy `public/kit/color-picker.html` from the repository to your site. */
   @property() src = 'kit/color-picker.html';
 
   @query('iframe') private _frame?: HTMLIFrameElement;

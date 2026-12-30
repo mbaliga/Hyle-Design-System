@@ -1,5 +1,5 @@
 import { ACTS, act, type Act } from './acts.js';
-import { HyControl, christen, describe, float, ours, shows, tidy, zoomed } from './control.js';
+import { HyControl, christen, describe, float, follow, ours, shows, tidy, zoomed } from './control.js';
 import { frame, stand, tissue, type Shape } from './membrane.js';
 import { define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -421,10 +421,10 @@ export class HyCells extends HyControl {
     voice('cell-divides');
     // Anywhere else is outside it, another button of the same group too.
     const out = (e: Event) => { const on = e.composedPath(); if (!on.includes(m) && !on.includes(b)) this.shutMenu?.(); };
-    const move = (e: Event) => { if (e.target === m) return; if (e.type === 'scroll' && !shows(b)) this.shutMenu?.(); else m.later(); };
+    const move = (e?: Event) => { if (e?.target === m) return; if (e?.type !== 'resize' && !shows(b)) this.shutMenu?.(); else m.later(); }, unfollow = follow(b, () => move());
     const left = (e: FocusEvent) => { const to = e.relatedTarget as Node | null; if (to && !m.contains(to) && !b.contains(to)) this.shutMenu?.(); };
     this.addEventListener('focusout', left);
-    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); this.draw(); this.later(); };
+    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); unfollow(); this.draw(); this.later(); };
     addEventListener('pointerdown', out, true); addEventListener('scroll', move, true); addEventListener('resize', move);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target as Element).closest('button'); if (c && !this.asleep(b)) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
     m.addEventListener('keydown', (e) => {
