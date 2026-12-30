@@ -55,11 +55,11 @@ export abstract class HyControl extends Base {
 
   get form(): HTMLFormElement | null { return this.inside.form; }
   get name(): string { return this.getAttribute('name') ?? ''; }
-  set name(v: string) { this.setAttribute('name', v); }
+  set name(v: string | null) { if (v === null || v === undefined) this.removeAttribute('name'); else this.setAttribute('name', v); }
   get required(): boolean { return this.hasAttribute('required'); }
-  set required(v: boolean) { this.toggleAttribute('required', v); }
+  set required(v: boolean) { this.toggleAttribute('required', !!v); }
   get disabled(): boolean { return this.off || this.hasAttribute('disabled'); }
-  set disabled(v: boolean) { this.toggleAttribute('disabled', v); }
+  set disabled(v: boolean) { this.toggleAttribute('disabled', !!v); }
   get validity(): ValidityState { return this.inside.validity; }
   get validationMessage(): string { return this.inside.validationMessage; }
   get willValidate(): boolean { return this.inside.willValidate; }
@@ -85,12 +85,15 @@ export abstract class HyControl extends Base {
     this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail }));
   }
 
+  /** What was kept, or what a browser fills in by itself. */
+  protected kept(was: unknown): string { const t = typeof was === 'string' ? was : ''; return t.startsWith('hy:') ? t.slice(3) : t; }
+
   formDisabledCallback(off: boolean): void { this.off = off; this.refresh(); }
 
-  /** What goes with the form, and whether something is missing. */
-  protected carry(value: string | FormData | null, missing: boolean): void {
+  /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
+  protected carry(value: string | FormData | null, missing: boolean, state: string): void {
     const at = this.focal();
-    this.inside.setFormValue(value);
+    this.inside.setFormValue(value, `hy:${state}`);
     if (!missing) this.inside.setValidity({});
     else if (at && at !== this) this.inside.setValidity({ valueMissing: true }, this.lack, at); else this.inside.setValidity({ valueMissing: true }, this.lack);
   }

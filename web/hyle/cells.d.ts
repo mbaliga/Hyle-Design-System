@@ -22,13 +22,25 @@ import { HyControl } from './control.js';
  * Fires input, change and hy-change with { value, label, on } from a choice, hy-pick with { value, label } from a menu. A menu entry may
  * be "value=Label".
  */
+export interface HyCells {
+    choice: string;
+    label: string;
+    hint: string;
+    shape: string;
+    size: string;
+    organism: string;
+    variance: string;
+    fill: boolean;
+    mute: boolean;
+}
 export declare class HyCells extends HyControl {
     static observedAttributes: string[];
     private svg;
     private seen?;
     private first;
+    private known;
     private wanted?;
-    private hint?;
+    private note?;
     private hear?;
     private shift;
     private acting;
@@ -57,7 +69,7 @@ export declare class HyCells extends HyControl {
     private reword;
     disconnectedCallback(): void;
     private begin;
-    private get size();
+    private get extent();
     private fitted;
     private later;
     loosen(how: 'data-tight' | 'data-col' | null): void;

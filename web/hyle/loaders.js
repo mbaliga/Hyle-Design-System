@@ -1,5 +1,5 @@
 import { tidy, ours } from './control.js';
-import { Base, define, ground, still, wear, words } from './style.js';
+import { Base, define, ground, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -52,18 +52,6 @@ function plant(ids, map) {
     const by = [...ids].sort((a, b) => map[a][k] + map[a][s] / 2 - map[b][k] - map[b][s] / 2), m = by.length >> 1;
     return [plant(by.slice(0, m), map), plant(by.slice(m), map)];
 }
-/**
- * <hy-mitosis>: for a thing that is not here yet. One cell grows and divides into the regions
- * the screen will have; each region lets go of its cell the moment its content lands.
- *
- *   loader.start(regions)      regions in the element's own pixels
- *   loader.stage()             a stage of the work finished: one division
- *   loader.land(id)            that region's content is here; show it now, the cell dissolves over it
- *   loader.stall(id) / fail(id)  it goes still, or it dies; a press there, or Enter from the keyboard, fires hy-retry with { id }
- *
- * `label` says what is loading. A screen reader hears that it is, that it is done, and what needs another try.
- * Nothing is drawn before 80ms and nothing divides before 300ms, so a quick load shows nothing.
- */
 export class HyMitosis extends Base {
     c;
     g;
@@ -89,6 +77,7 @@ export class HyMitosis extends Base {
     /** Frames drawn since start. Idle adds none. */
     frames = 0;
     connectedCallback() {
+        lift(this);
         wear(this.getRootNode());
         document.addEventListener('hy-theme', this.themed);
         if (this.c)
@@ -103,9 +92,9 @@ export class HyMitosis extends Base {
         this.append(this.hear);
         this.setAttribute('role', 'group');
         this.c.setAttribute('role', 'progressbar');
-        this.name();
+        this.christen();
     }
-    name() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
+    christen() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
     /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
     tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on)
         this.c.removeAttribute('aria-hidden');
@@ -202,7 +191,7 @@ export class HyMitosis extends Base {
             this.formedAt = now - 1000;
         }
         this.unask();
-        this.name();
+        this.christen();
         this.tell();
         this.say(this.quiet ? '' : this.getAttribute('label') ?? words.loading);
         this.kick();
@@ -427,10 +416,6 @@ function vn(x, y) {
     const a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1);
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + h(ix + 1, iy + 1)) * fx * fy;
 }
-/**
- * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
- * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
- */
 export class HySubsurface extends Base {
     static observedAttributes = ['on', 'kind', 'amount'];
     c;
@@ -442,7 +427,7 @@ export class HySubsurface extends Base {
     last = 0;
     raf = 0;
     frames = 0;
-    connectedCallback() { if (!this.c) {
+    connectedCallback() { lift(this); if (!this.c) {
         tidy(this);
         this.c = ours(document.createElement('canvas'));
         this.g = this.c.getContext('2d');
@@ -510,5 +495,7 @@ export class HySubsurface extends Base {
         this.g.putImageData(this.img, 0, 0);
     }
 }
+reflect(HyMitosis, ['label']);
+reflect(HySubsurface, ['kind', 'amount'], ['on']);
 define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);

@@ -9,6 +9,36 @@ export const ground = (el) => {
     }
     return 'dark';
 };
+/**
+ * Every documented attribute is a property as well. React and Vue write the property when an element has one of that name,
+ * so none of these names may be used for anything else inside an element. `flags` are on or off.
+ */
+export const reflect = (on, names, flags = []) => {
+    const at = on.prototype;
+    for (const k of names)
+        Object.defineProperty(at, k, { configurable: true, enumerable: true, get() { return this.getAttribute(k) ?? ''; }, set(v) { if (v === null || v === undefined || v === false)
+                this.removeAttribute(k);
+            else
+                this.setAttribute(k, v === true ? '' : String(v)); } });
+    for (const k of flags)
+        Object.defineProperty(at, k, { configurable: true, enumerable: true, get() { return this.hasAttribute(k); }, set(v) { this.toggleAttribute(k, v === '' || !!v); } });
+};
+/** A property the page set before the element was defined lies on top of the real one. It is taken off and set again. */
+export const lift = (el) => {
+    const own = el;
+    for (const k of Object.keys(el))
+        for (let p = Object.getPrototypeOf(el); p; p = Object.getPrototypeOf(p)) {
+            const d = Object.getOwnPropertyDescriptor(p, k);
+            if (!d)
+                continue;
+            if (d.set) {
+                const v = own[k];
+                delete own[k];
+                own[k] = v;
+            }
+            break;
+        }
+};
 /** What an element extends. On a server there is no HTMLElement: the file still loads there, and the elements start in the browser. */
 export const Base = (typeof HTMLElement === 'undefined' ? class {
 } : HTMLElement);
@@ -121,14 +151,14 @@ hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; 
 :is(.hy-cap, hy-capsule, hy-switch) .plain { fill: var(--hy-badge); }
 :is(.hy-cap, hy-capsule, hy-switch) :is(.dot, .off) .plain { stroke: var(--hy-edge); stroke-width: 6; }
 /* Tells the field when what the page put in it becomes right or wrong, however that came about. */
-@keyframes hy-right { from { outline-color: transparent; } } @keyframes hy-wrong { from { outline-color: transparent; } }
-hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:invalid { animation: hy-wrong 1ms !important; }
+@keyframes hy-right { from { outline-color: transparent; } } @keyframes hy-wrong { from { outline-color: transparent; } } @keyframes hy-shut { from { outline-color: transparent; } }
+hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:invalid { animation: hy-wrong 1ms !important; } hy-capsule input:disabled { animation: hy-shut 1ms !important; }
 :is(.hy-cap, hy-capsule, hy-switch) .alert circle.bg { fill: var(--hy-signal); } :is(.hy-cap, hy-capsule, hy-switch) .check circle.bg { fill: var(--hy-ok); transition: fill 320ms; }
 :is(.hy-cap, hy-capsule, hy-switch) .mk { fill: var(--color-palette-matter-black-silicon); stroke: none; } :is(.hy-cap, hy-capsule, hy-switch) .check path { stroke: var(--color-palette-matter-black-silicon); fill: none; stroke-width: 14; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-held] .check circle.bg { fill: var(--hy-accent); }
 :is(.hy-cap, hy-capsule, hy-switch) .star path { fill: var(--hy-accent-ink); }
 :is(.hy-cap, hy-capsule, hy-switch) input, :is(.hy-cap, hy-capsule, hy-switch) .value { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; outline: 0; background: none; color: var(--hy-ink); font: inherit; text-align: start; border-radius: 999px; padding: 0; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * .5); appearance: none; -webkit-appearance: none; }
-:is(.hy-cap, hy-capsule, hy-switch) input::placeholder { color: var(--hy-ink-3); opacity: 1; } :is(.hy-cap, hy-capsule, hy-switch) .value.empty { color: var(--hy-ink-3); }
+:is(.hy-cap, hy-capsule, hy-switch) input::placeholder { color: var(--hy-ink-3); opacity: 1; } :is(hy-capsule)[data-wash] input::placeholder { color: var(--hy-ink-2); } :is(.hy-cap, hy-capsule, hy-switch) .value.empty { color: var(--hy-ink-3); }
 :is(.hy-cap, hy-capsule, hy-switch) input:disabled { color: var(--hy-ink-3); -webkit-text-fill-color: var(--hy-ink-3); opacity: 1; }
 :is(.hy-cap, hy-capsule, hy-switch) .hint { position: absolute; inset-inline-end: calc(var(--h) * .42); top: 50%; max-width: 46%; font-size: 13px; line-height: 1.2; text-align: end; color: var(--hy-ink); opacity: 0; transform: translate(8px, -50%); transition: opacity 320ms, transform 320ms; pointer-events: none; }
 :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"] .hint { opacity: 1; transform: translate(0, -50%); }
@@ -138,6 +168,9 @@ hy-capsule input:valid { animation: hy-right 1ms !important; } hy-capsule input:
 :is(.hy-cap, hy-capsule, hy-switch):has(:focus-visible), :is(.hy-cap, hy-capsule, hy-switch):focus-visible, .hy-round:focus-visible { outline: var(--hy-ring) solid var(--hy-accent-ink); outline-offset: 2px; }
 :is(.hy-cap, hy-capsule, hy-switch):dir(rtl) { --from: calc(100% - var(--h) / 2); }
 
+/* All that is in a field is laid over it, so its own width is said here: as wide as its place, and 12em where a place asks. */
+:is(hy-capsule, .hy-cap)::after { content: ""; display: block; width: 12em; max-width: 100%; height: 0; }
+
 /* Choice: the badge and the arrows stay put, the list runs behind them. */
 hy-select .hy-cap { cursor: pointer; } hy-select .value { cursor: pointer; padding-inline-end: calc(var(--h) * 1.1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 hy-select { display: block; } hy-select .chev { position: absolute; inset-inline-end: calc(var(--h) * .22); top: calc(var(--h) * .22); width: calc(var(--h) * .56); height: calc(var(--h) * .56); z-index: 2; pointer-events: none; }
@@ -146,7 +179,7 @@ hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
 hy-select .it { position: absolute; inset: 0 0 auto; overflow: hidden; text-overflow: ellipsis; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
-hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[data-of]::after { content: attr(data-of); margin-inline-start: .7em; font-size: .78em; color: var(--hy-ink-3); } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
+hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[data-of]::after { content: attr(data-of); margin-inline-start: .7em; font-size: .78em; } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */

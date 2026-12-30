@@ -1,5 +1,14 @@
 /** The ground a part of the page stands on, light or dark, through any shadow roots around it. */
 export declare const ground: (el: Element) => "dark" | "light";
+/**
+ * Every documented attribute is a property as well. React and Vue write the property when an element has one of that name,
+ * so none of these names may be used for anything else inside an element. `flags` are on or off.
+ */
+export declare const reflect: (on: {
+    prototype: HTMLElement;
+}, names: string[], flags?: string[]) => void;
+/** A property the page set before the element was defined lies on top of the real one. It is taken off and set again. */
+export declare const lift: (el: HTMLElement) => void;
 /** What an element extends. On a server there is no HTMLElement: the file still loads there, and the elements start in the browser. */
 export declare const Base: typeof HTMLElement;
 declare const SAID: {

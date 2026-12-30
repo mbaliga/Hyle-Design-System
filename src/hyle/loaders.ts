@@ -1,5 +1,5 @@
 import { tidy, ours } from './control.js';
-import { Base, define, ground, still, wear, words } from './style.js';
+import { Base, define, ground, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
 type RGB = [number, number, number];
@@ -60,6 +60,7 @@ function plant(ids: string[], map: Record<string, Region>): Tree {
  * `label` says what is loading. A screen reader hears that it is, that it is done, and what needs another try.
  * Nothing is drawn before 80ms and nothing divides before 300ms, so a quick load shows nothing.
  */
+export interface HyMitosis { label: string }
 export class HyMitosis extends Base {
   private c!: HTMLCanvasElement; private g!: CanvasRenderingContext2D;
   private map: Record<string, Region> = {}; private root!: Node; private order: Node[] = []; private cells: Cell[] = []; private st: Record<string, { s: State; t: number; born?: number }> = {};
@@ -69,14 +70,14 @@ export class HyMitosis extends Base {
   frames = 0;
 
   connectedCallback() {
-    wear(this.getRootNode()); document.addEventListener('hy-theme', this.themed);
+    lift(this); wear(this.getRootNode()); document.addEventListener('hy-theme', this.themed);
     if (this.c) return;
     tidy(this);
     this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c);
     this.hear = ours(document.createElement('span')); this.hear.className = 'hy-heard'; this.hear.setAttribute('role', 'status'); this.append(this.hear);
-    this.setAttribute('role', 'group'); this.c.setAttribute('role', 'progressbar'); this.name();
+    this.setAttribute('role', 'group'); this.c.setAttribute('role', 'progressbar'); this.christen();
   }
-  private name() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
+  private christen() { const l = this.getAttribute('label') ?? words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
   /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
   private tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on) this.c.removeAttribute('aria-hidden'); else this.c.setAttribute('aria-hidden', 'true'); }
   private say(t: string) { if (this.hear.textContent !== t) this.hear.textContent = t; }
@@ -114,7 +115,7 @@ export class HyMitosis extends Base {
     this.t0 = now; this.divided = this.wanted = 0; this.lastDiv = -1e9; this.formedAt = 0; this.st = Object.fromEntries(ids.map((i) => [i, { s: 'pending' as State, t: 0 }]));
     this.grow = { a: 0, b: 0, t: now, d: 300 }; this.cells = [this.cell(this.root, now)];
     if (still()) { const leaves = (nd: Node): Node[] => (nd.leaf ? [nd] : nd.kids.flatMap(leaves)); this.cells = leaves(this.root).map((x) => this.cell(x, now)); this.divided = this.order.length; this.grow = { a: 1, b: 1, t: now, d: 1 }; this.formedAt = now - 1000; }
-    this.unask(); this.name(); this.tell(); this.say(this.quiet ? '' : this.getAttribute('label') ?? words.loading); this.kick();
+    this.unask(); this.christen(); this.tell(); this.say(this.quiet ? '' : this.getAttribute('label') ?? words.loading); this.kick();
   }
   /** Drop everything at once: the work was called off. */
   clear() { this.st = {}; this.cells = []; cancelAnimationFrame(this.raf); this.raf = 0; this.wipe(); this.unask(); this.tell(); this.say(''); }
@@ -222,11 +223,12 @@ function vn(x: number, y: number): number {
  * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
  * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
  */
+export interface HySubsurface { on: boolean; kind: string; amount: string }
 export class HySubsurface extends Base {
   static observedAttributes = ['on', 'kind', 'amount'];
   private c?: HTMLCanvasElement; private g!: CanvasRenderingContext2D; private img?: ImageData; private env = 0; private stir = 0; private ox = 0; private last = 0; private raf = 0;
   frames = 0;
-  connectedCallback() { if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
+  connectedCallback() { lift(this); if (!this.c) { tidy(this); this.c = ours(document.createElement('canvas')); this.g = this.c.getContext('2d')!; this.append(this.c); } this.setAttribute('aria-hidden', 'true'); this.wake(); }
   disconnectedCallback() { cancelAnimationFrame(this.raf); this.raf = 0; }
   attributeChangedCallback(n: string) { if (n === 'on' && this.hasAttribute('on')) this.stir = 1; if (this.isConnected) this.wake(); }
   private wake() {
@@ -264,5 +266,7 @@ export class HySubsurface extends Base {
   }
 }
 
+reflect(HyMitosis, ['label']);
+reflect(HySubsurface, ['kind', 'amount'], ['on']);
 define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);

@@ -10,6 +10,10 @@ import { Base } from './style.js';
  * still being typed: that waits until the field is left, and clears the moment it is right. The input stays
  * where it was put, and can be replaced or added later.
  */
+export interface HyCapsule {
+    hint: string;
+    needed: string;
+}
 export declare class HyCapsule extends Base {
     private rule?;
     get check(): ((value: string) => string | null) | undefined;
@@ -21,7 +25,7 @@ export declare class HyCapsule extends Base {
     private mine;
     private fitted;
     private input;
-    private hint?;
+    private note?;
     private was;
     private judged;
     private late;
@@ -52,12 +56,18 @@ export declare class HyCapsule extends Base {
  * <select>, takes a <label>, and its options, value and disabled can change at any time. A first option with an empty
  * value is the empty choice; without one, there is one called "Select". Fires input, change and hy-change with { value, label }.
  */
+export interface HySelect {
+    options: string;
+    label: string;
+    placeholder: string;
+    hint: string;
+}
 export declare class HySelect extends HyControl {
     static observedAttributes: string[];
     private cap;
     private btn;
     private pop;
-    private hint;
+    private note;
     private hear;
     private list;
     private worth;
@@ -102,6 +112,8 @@ export declare class HySelect extends HyControl {
     protected refuse(): void;
     formResetCallback(): void;
     formStateRestoreCallback(was: string): void;
+    /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */
+    private get sent();
     /** Marks an empty required choice. Returns true when it can go. */
     report(): boolean;
     /** Reads the options again, keeping what was chosen if it is still there. */
@@ -130,6 +142,11 @@ export declare class HySelect extends HyControl {
  * Its words stay where they were put; a <label> or `label` names it when it has none. Fires input, change and hy-change with
  * { on, value, label }.
  */
+export interface HySwitch {
+    label: string;
+    hint: string;
+    loss: boolean;
+}
 export declare class HySwitch extends HyControl {
     static observedAttributes: string[];
     private own?;
@@ -150,8 +167,8 @@ export declare class HySwitch extends HyControl {
     set on(v: boolean);
     get checked(): boolean;
     set checked(v: boolean);
-    get value(): string;
-    set value(v: string);
+    get value(): string | null;
+    set value(v: string | null);
     private flip;
     protected refresh(): void;
     /** The glow round the dot stops at 222 of the drawing's 320 units, whatever the row's width. */

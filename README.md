@@ -59,7 +59,7 @@ Without one, link the two files straight from the package:
 What to know before you build with them:
 
 - **Your nodes stay yours.** A control adds its own drawing beside what you put in it and moves nothing, so React, Vue and
-  the rest can go on changing it. Values, options, words and `disabled` can change at any time.
+  the rest can go on changing it. Values, options, words and `disabled` can change at any time. Tried in React 19 and Vue 3.
 - **Forms.** `name`, `value`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's
   own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. A field shows what
   `setCustomValidity` says.
@@ -73,9 +73,11 @@ What to know before you build with them:
 - **On a server** the package loads and does nothing. The controls start in the browser.
 - **Light and dark can meet.** `data-theme` on any part of a page changes that part.
 - **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`, at any
-  time. On Android they are string resources whose names start with `hyle_`; the 3D colour picker's own panel is still English.
+  time. On Android the words of the cell controls, fields, lists, toggle rows, stepper and theme switch are string resources whose
+  names start with `hyle_`. The rest of the Android library still speaks English.
 
-**What each one takes, and what it tells you.** Events bubble. The fields, choices, selects and switches also fire the browser's
+**What each one takes, and what it tells you.** Every attribute here is a property of the same name too, which is how React 19 and
+Vue 3 set them. In `value` for a choice of `any`, commas part the values; for a value with a comma in it, set `values`. Events bubble. The fields, choices, selects and switches also fire the browser's
 own `input` and `change`.
 
 | Element | Attributes | Properties and methods | Events |

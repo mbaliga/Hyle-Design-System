@@ -27,7 +27,7 @@ export declare abstract class HyControl extends Base {
     abstract formResetCallback(): void;
     get form(): HTMLFormElement | null;
     get name(): string;
-    set name(v: string);
+    set name(v: string | null);
     get required(): boolean;
     set required(v: boolean);
     get disabled(): boolean;
@@ -45,7 +45,9 @@ export declare abstract class HyControl extends Base {
     private ear?;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
     protected shout(detail: Record<string, unknown>): void;
+    /** What was kept, or what a browser fills in by itself. */
+    protected kept(was: unknown): string;
     formDisabledCallback(off: boolean): void;
-    /** What goes with the form, and whether something is missing. */
-    protected carry(value: string | FormData | null, missing: boolean): void;
+    /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
+    protected carry(value: string | FormData | null, missing: boolean, state: string): void;
 }

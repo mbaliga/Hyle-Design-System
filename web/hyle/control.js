@@ -63,11 +63,14 @@ export class HyControl extends Base {
     }
     get form() { return this.inside.form; }
     get name() { return this.getAttribute('name') ?? ''; }
-    set name(v) { this.setAttribute('name', v); }
+    set name(v) { if (v === null || v === undefined)
+        this.removeAttribute('name');
+    else
+        this.setAttribute('name', v); }
     get required() { return this.hasAttribute('required'); }
-    set required(v) { this.toggleAttribute('required', v); }
+    set required(v) { this.toggleAttribute('required', !!v); }
     get disabled() { return this.off || this.hasAttribute('disabled'); }
-    set disabled(v) { this.toggleAttribute('disabled', v); }
+    set disabled(v) { this.toggleAttribute('disabled', !!v); }
     get validity() { return this.inside.validity; }
     get validationMessage() { return this.inside.validationMessage; }
     get willValidate() { return this.inside.willValidate; }
@@ -94,11 +97,13 @@ export class HyControl extends Base {
             this.dispatchEvent(new Event(n, { bubbles: true }));
         this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail }));
     }
+    /** What was kept, or what a browser fills in by itself. */
+    kept(was) { const t = typeof was === 'string' ? was : ''; return t.startsWith('hy:') ? t.slice(3) : t; }
     formDisabledCallback(off) { this.off = off; this.refresh(); }
-    /** What goes with the form, and whether something is missing. */
-    carry(value, missing) {
+    /** What goes with the form, whether something is missing, and what the browser keeps for when someone comes back to the page. */
+    carry(value, missing, state) {
         const at = this.focal();
-        this.inside.setFormValue(value);
+        this.inside.setFormValue(value, `hy:${state}`);
         if (!missing)
             this.inside.setValidity({});
         else if (at && at !== this)

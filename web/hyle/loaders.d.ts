@@ -19,6 +19,9 @@ export interface Region {
  * `label` says what is loading. A screen reader hears that it is, that it is done, and what needs another try.
  * Nothing is drawn before 80ms and nothing divides before 300ms, so a quick load shows nothing.
  */
+export interface HyMitosis {
+    label: string;
+}
 export declare class HyMitosis extends Base {
     private c;
     private g;
@@ -44,7 +47,7 @@ export declare class HyMitosis extends Base {
     /** Frames drawn since start. Idle adds none. */
     frames: number;
     connectedCallback(): void;
-    private name;
+    private christen;
     /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
     private tell;
     private say;
@@ -81,6 +84,11 @@ export declare class HyMitosis extends Base {
  * <hy-subsurface kind="local|cloud" amount="0..1">: for a thing that is here while work goes on in it.
  * Light moves under the surface: an eighth of the size, at most 20 draws a second, none at rest.
  */
+export interface HySubsurface {
+    on: boolean;
+    kind: string;
+    amount: string;
+}
 export declare class HySubsurface extends Base {
     static observedAttributes: string[];
     private c?;

@@ -56,6 +56,8 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   arrive selected, and `<optgroup>`.
 - Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
   chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- Every documented attribute is a property as well, as React 19 and Vue 3 need. A field has a width of its own beside a button. An
+  option that is off, like "Choose a country", is shown and not sent. What was chosen or switched off comes back with the page.
 - A long switch label wraps. The focus ring stands off a violet button, so it can be seen. A part of a page that wears a theme
   keeps its own light or dark. Menus open with the arrow keys and find an entry by its first letter.
 - Android: `HyleCellButton(failed = true)`. TalkBack hears that work goes on, that it is done and that it did not work.

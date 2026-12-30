@@ -1,14 +1,8 @@
-import { Base, define, wear } from './style.js';
-/**
- * <hy-light kind="local|cloud|open|dead">: where a thing came from, or that it needs you.
- * The shape carries it; the colour repeats it. `live` breathes on the 2.4s watched pulse.
- * On a light ground the light sits inside a dark mark, because it cannot glow on white. `label` is what a screen reader
- * hears; without one it is told nothing.
- */
+import { Base, define, lift, reflect, wear } from './style.js';
 export class HyLight extends Base {
     static observedAttributes = ['kind', 'label'];
     said = false;
-    connectedCallback() { wear(this.getRootNode()); this.paint(); }
+    connectedCallback() { lift(this); wear(this.getRootNode()); this.paint(); }
     attributeChangedCallback() { if (this.isConnected)
         this.paint(); }
     paint() {
@@ -34,4 +28,5 @@ export class HyLight extends Base {
         }
     }
 }
+reflect(HyLight, ['kind', 'label'], ['live']);
 define('hy-light', HyLight);
