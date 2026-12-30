@@ -56,6 +56,8 @@ Android and web now share this number. Android was 0.2.1 and web was 0.1.0.
   arrive selected, and `<optgroup>`.
 - Markup that is copied, or saved and put back, keeps one of each control. A `<label>` can go round any of them. When the
   chosen tile is off, Tab goes to the first one that is not. A menu opens under its own button in a group.
+- An open menu or list lies over the whole page, so a dialog or a box that scrolls no longer cuts it off, and it follows its button.
+  A menu shuts when another button beside it is used. What a loader says is outside the part it marks busy.
 - An empty `hint` counts as none. In a group, `work(promise)` splits the button that was pressed, and the others still answer.
 - A choice waits for its tiles when an app loads them again. A long name takes more lines, on Android too. A loader that is taken
   off the page and put back goes on. Types for React: `hyle-design-system/react`.

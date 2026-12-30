@@ -137,6 +137,13 @@ export declare class HySelect extends HyControl {
     private free;
     private settle;
     private show;
+    /** The field and its list go over the page together while the list is open, and its place is kept for it. */
+    private up;
+    private held;
+    private rise;
+    private lie;
+    private rest;
+    private move;
     private hide;
     private kick;
     private frame;

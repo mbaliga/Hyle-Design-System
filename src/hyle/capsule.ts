@@ -1,4 +1,4 @@
-import { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -227,7 +227,7 @@ export class HySelect extends HyControl {
     this.pop.addEventListener('wheel', (ev) => { ev.preventDefault(); this.wheel += ev.deltaY; const k = Math.trunc(this.wheel / (this.row * 0.8)); if (k) { this.wheel = 0; this.to = this.clamp(Math.round(this.to) + k); this.kick(); } }, { passive: false });
   }
   private reword = () => this.refresh();
-  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
+  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); this.rest(); }
   private away = (ev: Event) => { if (this.open && !ev.composedPath().includes(this)) this.hide(this.near(), false); };
   private get own() { return Array.from(this.querySelectorAll<HTMLOptionElement>(':scope > option:not([hidden]), :scope > optgroup:not([hidden]) > option:not([hidden])')); }
   private known = new WeakSet<HTMLOptionElement>();
@@ -299,12 +299,34 @@ export class HySelect extends HyControl {
   }
   private show() {
     this.open = true; this.pos = this.to = this.at; this.eTo = 1; this.ticked = this.at;
-    // The list ends at the edge of the screen. What is past it runs in as the list is moved.
-    const b = this.cap.getBoundingClientRect(); this.roomUp = b.top + b.height / 2 - 8; this.roomDown = innerHeight - b.top - b.height / 2 - 8;
+    this.rise();
     this.settle(); this.cap.setAttribute('data-open', ''); this.btn.setAttribute('aria-expanded', 'true'); this.hear.hidden = false; this.mark(); document.addEventListener('pointerdown', this.away, true);
     this.btn.focus({ preventScroll: true });
     voice('press'); this.paint(); this.kick();
   }
+  /** The field and its list go over the page together while the list is open, and its place is kept for it. */
+  private up = false; private held = '';
+  private rise() {
+    if (!this.up) {
+      const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
+      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
+    }
+    this.lie();
+  }
+  private lie() {
+    const b = (this.up ? this : this.cap).getBoundingClientRect(), h = this.h;
+    if (this.up) { this.cap.style.left = `${b.left}px`; this.cap.style.top = `${b.top}px`; this.cap.style.width = `${b.width}px`; }
+    // The list ends at the edge of the screen. What is past it runs in as the list is moved.
+    this.roomUp = b.top + h / 2 - 8; this.roomDown = innerHeight - b.top - h / 2 - 8;
+  }
+  private rest() {
+    if (!this.up) return;
+    this.up = false; removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
+    const on = this.btn.matches(':focus');
+    sink(this.cap); for (const k of ['left', 'top', 'width'] as const) this.cap.style[k] = ''; this.style.minHeight = this.held; if (!this.getAttribute('style')) this.removeAttribute('style');
+    if (on && !this.btn.matches(':focus')) this.btn.focus({ preventScroll: true });
+  }
+  private move = (e: Event) => { if (this.open && e.type === 'scroll' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
   private hide(v: number, take: boolean) {
     if (take && this.disabled) take = false;
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }
@@ -322,7 +344,7 @@ export class HySelect extends HyControl {
     const now = this.mod(Math.round(this.pos)); if (this.open && now !== this.ticked) { this.ticked = now; voice('detent', { step: now }); }
     this.paint();
     if (this.pos !== this.to || this.e !== this.eTo) this.kick();
-    else if (!this.open) this.cap.removeAttribute('data-open');
+    else if (!this.open) { this.cap.removeAttribute('data-open'); this.rest(); }
   }
   private paint() {
     const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;

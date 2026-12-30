@@ -1,5 +1,5 @@
 import { ACTS, act, type Act } from './acts.js';
-import { HyControl, christen, describe, ours, tidy } from './control.js';
+import { HyControl, christen, describe, float, ours, shows, tidy } from './control.js';
 import { frame, stand, tissue, type Shape } from './membrane.js';
 import { define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -167,14 +167,14 @@ export class HyCells extends HyControl {
     const host = this.parentElement; if (!host) return;
     if (!this.classList.contains('hy-menu')) { this.speak(host); return; }
     this.scrolls = false;
-    const all = host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
+    const kept = this.scrollTop, free = this.matches(':popover-open'), all = free ? { left: 0, top: 0, bottom: innerHeight } : host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
     const left = Math.max(12, Math.min(this.rtl ? own.right - w : own.left, room - 12 - w));
     const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom, over = h > innerHeight - 24;
     this.toggleAttribute('data-up', up && !over);
     // A menu taller than the screen draws its cells closer and starts at the top of it.
-    this.style.cssText = `left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
+    this.style.cssText = `${free ? 'position:fixed;' : ''}left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
     // Too many even then: it scrolls.
-    if (over && this.offsetHeight > innerHeight - 24) { this.scrolls = true; this.style.cssText += `;max-height:${innerHeight - 24}px;overflow-y:auto;overscroll-behavior:contain`; }
+    if (over && this.offsetHeight > innerHeight - 24) { this.scrolls = true; this.style.cssText += `;max-height:${innerHeight - 24}px;overflow-y:auto;overscroll-behavior:contain`; this.scrollTop = kept; }
     this.svg.style.height = this.scrolls ? `${this.scrollHeight}px` : '';
   }
   /** What is needed is said under the group, as wide as its place allows, and the page makes room for all of it. */
@@ -397,14 +397,17 @@ export class HyCells extends HyControl {
     }
     b.setAttribute('aria-expanded', 'true');
     this.append(m);
+    float(m);
     queue.add(m); flush();
     m.grow(0.1);
     voice('cell-divides');
-    const out = (e: Event) => { if (!e.composedPath().includes(this)) this.shutMenu?.(); };
-    const left = (e: FocusEvent) => { if (e.relatedTarget && !this.contains(e.relatedTarget as Node)) this.shutMenu?.(); };
+    // Anywhere else is outside it, another button of the same group too.
+    const out = (e: Event) => { const on = e.composedPath(); if (!on.includes(m) && !on.includes(b)) this.shutMenu?.(); };
+    const move = (e: Event) => { if (e.target === m) return; if (e.type === 'scroll' && !shows(b)) this.shutMenu?.(); else m.later(); };
+    const left = (e: FocusEvent) => { const to = e.relatedTarget as Node | null; if (to && !m.contains(to) && !b.contains(to)) this.shutMenu?.(); };
     this.addEventListener('focusout', left);
-    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); this.later(); };
-    addEventListener('pointerdown', out, true);
+    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); this.draw(); this.later(); };
+    addEventListener('pointerdown', out, true); addEventListener('scroll', move, true); addEventListener('resize', move);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target as Element).closest('button'); if (c && !this.asleep(b)) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
     m.addEventListener('keydown', (e) => {
       const all = m.cells, at = all.indexOf(e.target as HTMLButtonElement), n = all.length, ahead = m.rtl ? -1 : 1;
@@ -513,7 +516,7 @@ export class HyCells extends HyControl {
     });
     // An open menu is joined to the button it came out of.
     if (this.classList.contains('hy-menu') && this.from) {
-      const p = this.from, up = this.hasAttribute('data-up'), at = p.offsetLeft + p.offsetWidth * (turn ? 0.6 : 0.4) - this.offsetLeft, g = up ? p.offsetTop - (this.offsetTop + this.offsetHeight) : this.offsetTop - p.offsetTop - p.offsetHeight, y = g / 2 + 0.5, x = turn ? W - at : at;
+      const p = this.from.getBoundingClientRect(), own = this.getBoundingClientRect(), up = this.hasAttribute('data-up'), at = p.left + p.width * (turn ? 0.6 : 0.4) - own.left, g = Math.round(up ? p.top - own.bottom : own.top - p.bottom), y = g / 2 + 0.5, x = turn ? W - at : at;
       if (g > 0 && g < 40) {
       const neck = col ? (up ? `matrix(0 1 -1 0 ${w} 0)` : 'matrix(0 1 1 0 0 0)') : up ? `matrix(1 0 0 -1 0 ${h})` : '';
       over += `<path class="join"${neck ? ` transform="${neck}"` : ''} d="M${x - 13} ${-g - 1}A${y} ${y} 0 0 1 ${x - 13} 1L${x + 13} 1A${y} ${y} 0 0 1 ${x + 13} ${-g - 1}Z"/>`;

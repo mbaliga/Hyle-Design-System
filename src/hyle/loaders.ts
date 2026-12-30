@@ -81,8 +81,8 @@ export class HyMitosis extends Base {
     if (this.due) { const [r, o] = this.due; this.due = undefined; this.start(r, o); }
   }
   private christen() { const l = this.getAttribute('label') || words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
-  /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
-  private tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on) this.c.removeAttribute('aria-hidden'); else this.c.setAttribute('aria-hidden', 'true'); }
+  /** What is still coming, for a screen reader. The drawing is what is busy: a region that is busy may keep back what is said in it. Once nothing is, only the regions that need another try are left. */
+  private tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.c.setAttribute('aria-busy', String(on)); if (on) this.c.removeAttribute('aria-hidden'); else this.c.setAttribute('aria-hidden', 'true'); }
   private say(t: string) { if (this.hear.textContent !== t) this.hear.textContent = t; }
   /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
   private offer(id: string) {
@@ -152,7 +152,7 @@ export class HyMitosis extends Base {
     for (const s of ss) { if (s.s === 'resolving') { moving = true; if (now - s.t > 220) s.s = 'done'; } if (s.s === 'dying') { moving = true; if (now - s.t > 300) s.s = 'dead'; } if (s.born && now - s.born < 260) moving = true; }
     this.draw(now);
     const pending = ss.some((s) => /pending|resolving|dying/.test(s.s));
-    if (!pending) { const busy = this.getAttribute('aria-busy') === 'true'; this.tell(); if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.wipe(); if (busy) { this.say(this.quiet || t < 300 ? '' : words.whole); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
+    if (!pending) { const busy = this.c.getAttribute('aria-busy') === 'true'; this.tell(); if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.wipe(); if (busy) { this.say(this.quiet || t < 300 ? '' : words.whole); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
     if (moving) this.kick();
   }
 

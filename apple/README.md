@@ -12,16 +12,15 @@ first thing that will build it, unsigned, and only while the repo is public. Not
 the Kotlin Multiplatform iOS targets and the Compose-on-iOS harness (blocked on the `:hyle`
 KMP decision).
 
-## OWNER_STEPS (your Apple work, later)
+## For the maintainer, later
 
-Nothing in this repo needs your Apple account yet. When you are ready:
+Nothing in this repo needs an Apple account yet. When it does:
 
-1. Join the Apple Developer Program (OQ-2) and decide the bundle id (NAMES.md row, OQ-25,
-   form `com.asoc.<appname>`).
+1. Join the Apple Developer Program and decide the bundle id.
 2. Review the `Apple tokens` workflow and pin its actions to commit SHAs.
 3. Check the first macOS run: if `swift build` or `swift test` fails, the Swift in
    `scripts/build-tokens.js` needs fixing; if the `xcodebuild` scheme name is wrong, use
    `xcodebuild -list` in `apple/HyleTokens`.
 4. Run the package tests on an iPhone and an iPad (Simulator, then a real device).
-5. Signing, notarisation (macOS), TestFlight and App Store Connect are all yours; none is
+5. Signing, notarisation (macOS), TestFlight and App Store Connect are the maintainer's; none is
    set up or claimed here, and no signing secret belongs in this repo.

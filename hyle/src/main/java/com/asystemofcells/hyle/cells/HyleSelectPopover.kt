@@ -368,7 +368,11 @@ private fun PopoverBody(
     val heightDp = with(density) { (upMax + downMax).toDp() }
 
     // The size of the text or the options can change while the list is open, so a tap reads them as they are then.
-    val tapped by rememberUpdatedState<(Float) -> Unit> { y -> onCommit(clampIdx(pos().roundToInt() + ((y - upMax) / rowPx).roundToInt())) }
+    val tapped by rememberUpdatedState<(Float) -> Unit> { y ->
+        // The window is as tall as the longest list, so a tap past a short one is a tap outside it.
+        val on = y > upMax - upExt(pos()) && y < upMax + downExt(pos())
+        if (on) onCommit(clampIdx(pos().roundToInt() + ((y - upMax) / rowPx).roundToInt())) else onCancel()
+    }
 
     Box(
         Modifier

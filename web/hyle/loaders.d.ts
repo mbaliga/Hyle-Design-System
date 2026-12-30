@@ -48,7 +48,7 @@ export declare class HyMitosis extends Base {
     frames: number;
     connectedCallback(): void;
     private christen;
-    /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
+    /** What is still coming, for a screen reader. The drawing is what is busy: a region that is busy may keep back what is said in it. Once nothing is, only the regions that need another try are left. */
     private tell;
     private say;
     /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */

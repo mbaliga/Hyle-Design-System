@@ -204,7 +204,7 @@ fun HyleCellMenuButton(
             place.gap = with(LocalDensity.current) { MENU_GAP.roundToPx() }
             place.pad = with(LocalDensity.current) { MENU_PAD.roundToPx() }
             Popup(popupPositionProvider = place, onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)) {
-                HyleCellMenu(options, joinAt = placed.joinX, above = placed.above, height = height, organism = organism) { i -> open = false; onPick(i) }
+                HyleCellMenu(options, name = text, joinAt = placed.joinX, above = placed.above, height = height, organism = organism) { i -> open = false; onPick(i) }
             }
         }
     }
@@ -222,6 +222,8 @@ internal fun HyleCellMenu(
     height: Dp = LocalHyleBody.current.height,
     organism: String = LocalHyleBody.current.organism,
     settled: Boolean = false,
+    /** Said when it opens: the button it came out of. */
+    name: String = "",
     onPick: (Int) -> Unit,
 ) {
     val c = LocalHyleColors.current
@@ -229,7 +231,7 @@ internal fun HyleCellMenu(
     val grown = remember { Animatable(if (still || settled) 1f else 0f) }
     LaunchedEffect(Unit) { if (grown.value < 1f) grown.animateTo(1f, tween(280, easing = LinearEasing)) }
     // A menu taller than the screen is scrolled.
-    Box(Modifier.verticalScroll(rememberScrollState()).padding(MENU_PAD)) {
+    Box(Modifier.semantics { if (name.isNotBlank()) paneTitle = name }.verticalScroll(rememberScrollState()).padding(MENU_PAD)) {
         // The page behind steps back, so the menu needs no box round it.
         Box(Modifier.matchParentSize().blur(7.dp, BlurredEdgeTreatment.Unbounded).background(c.ink, RoundedCornerShape(24.dp)))
         Tissue(
@@ -516,7 +518,7 @@ private fun Tissue(
         }
         if (!col) {
             // Filling a width, all are as wide as each other, unless a name would be cut for it: then only what is left over is shared.
-            wide = if (fill && wide.max() <= w / n) List(n) { i -> (w * (i + 1)) / n - (w * i) / n } else {
+            wide = if (fill && inner.max() + 16.dp.roundToPx() <= w / n) List(n) { i -> (w * (i + 1)) / n - (w * i) / n } else {
                 val extra = w - wide.sum()
                 if (extra >= 0) wide.mapIndexed { i, v -> v + (extra * (i + 1)) / n - (extra * i) / n } else listOf(w)
             }

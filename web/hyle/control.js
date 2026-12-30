@@ -21,6 +21,35 @@ export const tidy = (at, ...told) => {
                     describe(t, x.id, false);
     }
 };
+/** True while a point of `el` shows: on the screen, and in everything round it that scrolls or cuts. */
+export const shows = (el) => {
+    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (x < 0 || y < 0 || x > innerWidth || y > innerHeight)
+        return false;
+    for (let p = el; (p = p.assignedSlot ?? p.parentElement ?? p.getRootNode().host ?? null) && p !== document.body && p !== document.documentElement;) {
+        if (getComputedStyle(p).overflow.split(' ').every((o) => o === 'visible'))
+            continue;
+        const b = p.getBoundingClientRect();
+        if (x < b.left || x > b.right || y < b.top || y > b.bottom)
+            return false;
+    }
+    return true;
+};
+/** Lifts something over the whole page, so that nothing round it cuts it off. It stays where it is in the document. */
+export const float = (el) => { if (!el.showPopover || !el.isConnected)
+    return false; el.setAttribute('popover', 'manual'); try {
+    el.showPopover();
+    return true;
+}
+catch {
+    el.removeAttribute('popover');
+    return false;
+} };
+export const sink = (el) => { if (!el.hasAttribute('popover'))
+    return; try {
+    el.hidePopover();
+}
+catch { /* it was not up */ } el.removeAttribute('popover'); };
 const CONTROLS = 'hy-cells, hy-select, hy-switch, hy-capsule';
 /** The words of a <label>, without those of a control that stands in it. */
 export const wordsOf = (label) => {

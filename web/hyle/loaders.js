@@ -110,8 +110,8 @@ export class HyMitosis extends Base {
         }
     }
     christen() { const l = this.getAttribute('label') || words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
-    /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
-    tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on)
+    /** What is still coming, for a screen reader. The drawing is what is busy: a region that is busy may keep back what is said in it. Once nothing is, only the regions that need another try are left. */
+    tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.c.setAttribute('aria-busy', String(on)); if (on)
         this.c.removeAttribute('aria-hidden');
     else
         this.c.setAttribute('aria-hidden', 'true'); }
@@ -278,7 +278,7 @@ export class HyMitosis extends Base {
         this.draw(now);
         const pending = ss.some((s) => /pending|resolving|dying/.test(s.s));
         if (!pending) {
-            const busy = this.getAttribute('aria-busy') === 'true';
+            const busy = this.c.getAttribute('aria-busy') === 'true';
             this.tell();
             if (!ss.some((s) => /stalled|dead/.test(s.s))) {
                 this.wipe();

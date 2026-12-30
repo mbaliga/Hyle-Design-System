@@ -167,7 +167,14 @@ $('#drive').setAttribute('mute', '');
 drive('At rest', true);
 
 /* ---- light */
-$$('.four button').forEach((b) => { b.onclick = () => voice(b.dataset.say, { force: true }); });
+/* Pressed, each does once what it means: it glows, it comes in from elsewhere, it looks for its missing part, it sinks. */
+const DEEDS = {
+  local: [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.25)' }, { transform: 'scale(1)' }],
+  cloud: [{ transform: 'none', opacity: 1 }, { transform: 'translateX(22px)', opacity: 0 }, { transform: 'translateX(-22px)', opacity: 0, offset: 0.51 }, { transform: 'none', opacity: 1 }],
+  open: [{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }],
+  dead: [{ transform: 'none' }, { transform: 'translateY(9px) scaleY(.8)' }, { transform: 'none' }],
+};
+$$('.four button').forEach((b) => { b.onclick = () => { voice(b.dataset.say); const big = b.querySelector('.big'); if (!calm()) big.animate(DEEDS[big.classList[1]], { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)' }); }; });
 
 /* ---- cells */
 const nameIn = $('#cellName'), big = $('#bigCell');

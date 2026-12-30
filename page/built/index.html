@@ -96,7 +96,7 @@ nav a[aria-current] { color: var(--hy-accent-ink); text-decoration: underline; t
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; touch-action: pan-y; }
 .hero .over { position: absolute; inset: auto 0 0; padding: 18vh var(--gut) max(28px, env(safe-area-inset-bottom)); pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--hy-ground) 78%, transparent) 60%, var(--hy-ground)); }
 .hero h1 { font-size: clamp(110px, 31vw, 520px); line-height: .74; margin-left: -.03em; }
-.hero p { font-size: clamp(20px, 2.4vw, 34px); line-height: 1.2; margin: clamp(22px, 3.4vw, 48px) 0 0; }
+.hero p { font-size: clamp(20px, 2.4vw, 34px); line-height: 1.2; margin: clamp(22px, 3.4vw, 48px) 0 0; } .hero .what { font-size: clamp(15px, 1.3vw, 19px); color: var(--hy-ink-2); margin-top: 8px; }
 
 /* Five bodies */
 .drive { display: flex; align-items: center; gap: 18px; margin-top: 34px; } .drive .i { flex: none; }
@@ -258,6 +258,7 @@ try { const m = localStorage.getItem('hyle-mode'), r = document.documentElement;
   <div class="over">
     <h1>HYLE</h1>
     <p>Matter that shows its state.</p>
+    <p class="what">A design system for web and Android.</p>
   </div>
 </section>
 
@@ -617,7 +618,7 @@ const { clamp, frame, hard, n2 } = _membrane;
  *
  * They come in opposites: send and back, copy and join, keep and remove, reduce and share.
  * Geometry only, no DOM. `u` runs 0..1 through the press; 0 and 1 are both at rest, and nothing moves further than
- * a fifth of the height.
+ * a quarter of the height.
  */
 const ACTS        = ['send', 'back', 'copy', 'join', 'reduce', 'find', 'share', 'keep', 'remove'];
 const disc = (x        , y        , r        ) => `M${n2(x - r)} ${n2(y)}A${n2(r)} ${n2(r)} 0 1 1 ${n2(x + r)} ${n2(y)}A${n2(r)} ${n2(r)} 0 1 1 ${n2(x - r)} ${n2(y)}Z`;
@@ -1050,7 +1051,7 @@ hy-cells > button[aria-checked="true"], hy-cells > button[aria-pressed="true"] {
 hy-cells > button[aria-checked="true"] > hy-light, hy-cells > button[aria-pressed="true"] > hy-light { background: var(--color-palette-matter-black-silicon); border-radius: 50%; box-shadow: 0 0 0 4px var(--color-palette-matter-black-silicon); }
 hy-cells > button.unborn, hy-cells > button[data-split] > * { opacity: 0; transition: none; } hy-cells > button[data-split][data-split] { color: transparent; transition: none; }
 hy-cells .hy-menu { position: absolute; z-index: 30; top: calc(100% + 10px); inset-inline-start: 0; max-width: none; width: max-content; isolation: isolate; } hy-cells .hy-menu[data-up] { top: auto; bottom: calc(100% + 10px); }
-hy-cells .hy-menu[data-col] { max-width: calc(100vw - 24px); }
+hy-cells .hy-menu[popover] { inset: auto; margin: 0; padding: 0; border: 0; height: auto; overflow: visible; background: none; color: inherit; } hy-cells .hy-menu[data-col] { max-width: calc(100vw - 24px); }
 hy-cells .hy-menu::before { content: ""; position: absolute; inset: -8px -10px; z-index: -1; border-radius: 30px; background: var(--hy-ground); filter: blur(7px); }
 /* Capsule: one silhouette for fields, choices and switches. All sizes hang off --h. */
 :is(.hy-cap, hy-capsule, hy-switch) { --h: calc(var(--hy-size, 48px) * 13 / 12); --reach: 55; --from: calc(var(--h) / 2); position: relative; display: block; height: var(--h); border-radius: 999px; background: var(--hy-pane); color: var(--hy-ink); isolation: isolate; --hy-t: 0; --c: transparent; transition: --hy-t var(--duration-wash, 640ms) cubic-bezier(.22,.7,.2,1); font-size: calc(var(--h) * .35); }
@@ -1088,7 +1089,7 @@ hy-select .chev path { fill: var(--hy-ink-2); }
 hy-select .hy-cap:not([data-below]) .hint { inset-inline-end: calc(var(--h) * 1.05); }
 hy-select .pop { position: absolute; inset: 0 0 auto; display: none; overflow: hidden; border-radius: calc(var(--h) / 2); background: var(--hy-pane); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; box-shadow: var(--shadow-md); }
 hy-select .hy-cap[data-open] { z-index: 20; } hy-select .hy-cap[data-open] .pop { display: block; } hy-select .hy-cap[data-open] .value { color: transparent; }
-hy-select .it { position: absolute; inset: 0 0 auto; overflow: hidden; text-overflow: ellipsis; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
+hy-select .hy-cap[popover] { position: fixed; inset: auto; margin: 0; padding: 0; border: 0; overflow: visible; } hy-select:has(> .hy-cap[popover])::after { content: ""; display: block; width: calc(var(--hy-size, 48px) * 4.55); max-width: 100%; height: 0; } hy-select .it { position: absolute; inset: 0 0 auto; overflow: hidden; text-overflow: ellipsis; padding-inline: calc(var(--h) * 1.08) calc(var(--h) * 1.1); white-space: nowrap; color: var(--hy-ink); will-change: transform; }
 hy-select .it.ph, hy-select .it.no { color: var(--hy-ink-3); } hy-select .it[data-of]::after { content: attr(data-of); margin-inline-start: .7em; font-size: .78em; } hy-select .it.no { text-decoration: line-through; } hy-select > :is(option, optgroup) { display: none; } hy-select .value:disabled { color: var(--hy-ink-3); cursor: default; } hy-select .hy-cap:has(.value:disabled) { cursor: default; }
 hy-select .hear { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } hy-select .hear[hidden] { display: none; }
 /* Switch: the disc is a light coming on, so its colour is instant. Only the pill turns. */
@@ -1136,7 +1137,7 @@ hy-mitosis > button { position: absolute; margin: 0; padding: 0; border: 0; bord
   hy-cells > button:is(:disabled, [aria-disabled="true"]) { color: GrayText; border-color: GrayText; border-style: dashed; } hy-cells > button:is(:disabled, [aria-disabled="true"]):is([aria-checked="true"], [aria-pressed="true"]) { background: ButtonFace; border-style: double; border-width: 4px; }
   hy-cells > button[data-split][data-split] { color: GrayText; } hy-cells[data-needed] { outline: 2px dashed Mark; outline-offset: 3px; }
   :is(.hy-cap, hy-capsule, hy-switch) { border: 1px solid ButtonText; } :is(.hy-cap, hy-capsule, hy-switch)[data-glyph="alert"] { border: 2px dashed; }
-  :is(.hy-cap, hy-capsule, hy-switch) .badge :is(circle, rect, path) { fill: CanvasText; stroke: none; } :is(.hy-cap, hy-capsule, hy-switch) .badge circle.bg { fill: none; stroke: CanvasText; stroke-width: 8; } :is(.hy-cap, hy-capsule, hy-switch) .check path { fill: none; stroke: CanvasText; } hy-select .chev path { fill: ButtonText; }
+  :is(.hy-cap, hy-capsule, hy-switch) .badge :is(circle, rect, path) { fill: CanvasText; stroke: none; } :is(.hy-cap, hy-capsule, hy-switch) .badge circle.bg { fill: none; stroke: CanvasText; stroke-width: 8; } :is(.hy-cap, hy-capsule, hy-switch) .check path { fill: none; stroke: CanvasText; } hy-select .chev path { fill: ButtonText; } hy-select .pop { border: 1px solid ButtonText; }
   .hy-disc { forced-color-adjust: none; background: ButtonFace; border: 1px solid ButtonText; box-shadow: none; } .hy-disc i { background: ButtonText; box-shadow: none; } [aria-checked="true"] > .hy-disc { background: Highlight; border-color: Highlight; } [aria-checked="true"] > .hy-disc i { background: HighlightText; } [aria-disabled="true"] > .hy-disc { border-color: GrayText; opacity: 1; } [aria-disabled="true"][aria-checked="false"] > .hy-disc i { background: GrayText; }
   hy-light .halo, hy-light .mk { display: none; } hy-light .disc, hy-light .dead { fill: currentColor; } hy-light .ring, hy-light .open { stroke: currentColor; } hy-cells > button > hy-light { background: none; box-shadow: none; }
   hy-theme button { border: 1px solid ButtonText; } hy-theme .auto[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } dialog.hy-sheet button { border: 1px solid ButtonText; }
@@ -1270,6 +1271,20 @@ const ours =                    (e   )    => { e.setAttribute('data-hy', ''); re
 const tidy = (at         , ...told                                )       => {
   for (const x of Array.from(at.children).filter((c) => c.hasAttribute('data-hy'))) { x.remove(); if (x.id) for (const t of [at, ...told]) if (t) describe(t, x.id, false); }
 };
+/** True while a point of `el` shows: on the screen, and in everything round it that scrolls or cuts. */
+const shows = (el         )          => {
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) return false;
+  for (let p                 = el; (p = p.assignedSlot ?? p.parentElement ?? (p.getRootNode()              ).host ?? null) && p !== document.body && p !== document.documentElement; ) {
+    if (getComputedStyle(p).overflow.split(' ').every((o) => o === 'visible')) continue;
+    const b = p.getBoundingClientRect();
+    if (x < b.left || x > b.right || y < b.top || y > b.bottom) return false;
+  }
+  return true;
+};
+/** Lifts something over the whole page, so that nothing round it cuts it off. It stays where it is in the document. */
+const float = (el             )          => { if (!el.showPopover || !el.isConnected) return false; el.setAttribute('popover', 'manual'); try { el.showPopover(); return true; } catch { el.removeAttribute('popover'); return false; } };
+const sink = (el             )       => { if (!el.hasAttribute('popover')) return; try { el.hidePopover(); } catch { /* it was not up */ } el.removeAttribute('popover'); };
 const CONTROLS = 'hy-cells, hy-select, hy-switch, hy-capsule';
 /** The words of a <label>, without those of a control that stands in it. */
 const wordsOf = (label      )         => {
@@ -1351,11 +1366,11 @@ class HyControl extends Base {
     else if (at && at !== this) this.inside.setValidity({ valueMissing: true }, this.lack, at); else this.inside.setValidity({ valueMissing: true }, this.lack);
   }
 }
-return { describe, ours, tidy, wordsOf, asked, quiet, hush, christen, HyControl };
+return { describe, ours, tidy, shows, float, sink, wordsOf, asked, quiet, hush, christen, HyControl };
 })();
 const _cells = (() => {
 const { ACTS, act,          } = _acts;
-const { HyControl, christen, describe, ours, tidy } = _control;
+const { HyControl, christen, describe, float, ours, shows, tidy } = _control;
 const { frame, stand, tissue,            } = _membrane;
 const { define, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
@@ -1514,14 +1529,14 @@ class HyCells extends HyControl {
     const host = this.parentElement; if (!host) return;
     if (!this.classList.contains('hy-menu')) { this.speak(host); return; }
     this.scrolls = false;
-    const all = host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
+    const kept = this.scrollTop, free = this.matches(':popover-open'), all = free ? { left: 0, top: 0, bottom: innerHeight } : host.getBoundingClientRect(), own = (this.from ?? host).getBoundingClientRect(), w = this.offsetWidth, h = this.offsetHeight, room = document.documentElement.clientWidth;
     const left = Math.max(12, Math.min(this.rtl ? own.right - w : own.left, room - 12 - w));
     const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom, over = h > innerHeight - 24;
     this.toggleAttribute('data-up', up && !over);
     // A menu taller than the screen draws its cells closer and starts at the top of it.
-    this.style.cssText = `left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
+    this.style.cssText = `${free ? 'position:fixed;' : ''}left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
     // Too many even then: it scrolls.
-    if (over && this.offsetHeight > innerHeight - 24) { this.scrolls = true; this.style.cssText += `;max-height:${innerHeight - 24}px;overflow-y:auto;overscroll-behavior:contain`; }
+    if (over && this.offsetHeight > innerHeight - 24) { this.scrolls = true; this.style.cssText += `;max-height:${innerHeight - 24}px;overflow-y:auto;overscroll-behavior:contain`; this.scrollTop = kept; }
     this.svg.style.height = this.scrolls ? `${this.scrollHeight}px` : '';
   }
   /** What is needed is said under the group, as wide as its place allows, and the page makes room for all of it. */
@@ -1729,14 +1744,17 @@ class HyCells extends HyControl {
     }
     b.setAttribute('aria-expanded', 'true');
     this.append(m);
+    float(m);
     queue.add(m); flush();
     m.grow(0.1);
     voice('cell-divides');
-    const out = (e       ) => { if (!e.composedPath().includes(this)) this.shutMenu?.(); };
-    const left = (e            ) => { if (e.relatedTarget && !this.contains(e.relatedTarget        )) this.shutMenu?.(); };
+    // Anywhere else is outside it, another button of the same group too.
+    const out = (e       ) => { const on = e.composedPath(); if (!on.includes(m) && !on.includes(b)) this.shutMenu?.(); };
+    const move = (e       ) => { if (e.target === m) return; if (e.type === 'scroll' && !shows(b)) this.shutMenu?.(); else m.later(); };
+    const left = (e            ) => { const to = e.relatedTarget               ; if (to && !m.contains(to) && !b.contains(to)) this.shutMenu?.(); };
     this.addEventListener('focusout', left);
-    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); this.draw(); this.later(); };
-    addEventListener('pointerdown', out, true);
+    this.shutMenu = () => { this.shutMenu = this.from = undefined; this.removeEventListener('focusout', left); m.remove(); b.setAttribute('aria-expanded', 'false'); removeEventListener('pointerdown', out, true); removeEventListener('scroll', move, true); removeEventListener('resize', move); this.draw(); this.later(); };
+    addEventListener('pointerdown', out, true); addEventListener('scroll', move, true); addEventListener('resize', move);
     m.addEventListener('click', (e) => { e.stopPropagation(); const c = (e.target           ).closest('button'); if (c && !this.asleep(b)) { voice('commit'); this.shutMenu?.(); b.focus(); this.dispatchEvent(new CustomEvent('hy-pick', { bubbles: true, detail: { value: worth(c), label: c.dataset.name } })); } });
     m.addEventListener('keydown', (e) => {
       const all = m.cells, at = all.indexOf(e.target                     ), n = all.length, ahead = m.rtl ? -1 : 1;
@@ -1837,7 +1855,7 @@ class HyCells extends HyControl {
     });
     // An open menu is joined to the button it came out of.
     if (this.classList.contains('hy-menu') && this.from) {
-      const p = this.from, up = this.hasAttribute('data-up'), at = p.offsetLeft + p.offsetWidth * (turn ? 0.6 : 0.4) - this.offsetLeft, g = up ? p.offsetTop - (this.offsetTop + this.offsetHeight) : this.offsetTop - p.offsetTop - p.offsetHeight, y = g / 2 + 0.5, x = turn ? W - at : at;
+      const p = this.from.getBoundingClientRect(), own = this.getBoundingClientRect(), up = this.hasAttribute('data-up'), at = p.left + p.width * (turn ? 0.6 : 0.4) - own.left, g = Math.round(up ? p.top - own.bottom : own.top - p.bottom), y = g / 2 + 0.5, x = turn ? W - at : at;
       if (g > 0 && g < 40) {
       const neck = col ? (up ? `matrix(0 1 -1 0 ${w} 0)` : 'matrix(0 1 1 0 0 0)') : up ? `matrix(1 0 0 -1 0 ${h})` : '';
       over += `<path class="join"${neck ? ` transform="${neck}"` : ''} d="M${x - 13} ${-g - 1}A${y} ${y} 0 0 1 ${x - 13} 1L${x + 13} 1A${y} ${y} 0 0 1 ${x + 13} ${-g - 1}Z"/>`;
@@ -1851,7 +1869,7 @@ define('hy-cells', HyCells);
 return { HyCells };
 })();
 const _capsule = (() => {
-const { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } = _control;
+const { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf } = _control;
 const { Base, define, lift, reflect, still, wear, words } = _style;
 const { voice } = _voice;
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -2062,7 +2080,7 @@ class HySelect extends HyControl {
     this.pop.addEventListener('wheel', (ev) => { ev.preventDefault(); this.wheel += ev.deltaY; const k = Math.trunc(this.wheel / (this.row * 0.8)); if (k) { this.wheel = 0; this.to = this.clamp(Math.round(this.to) + k); this.kick(); } }, { passive: false });
   }
           reword = () => this.refresh();
-  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
+  disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open) this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); this.rest(); }
           away = (ev       ) => { if (this.open && !ev.composedPath().includes(this)) this.hide(this.near(), false); };
           get own() { return Array.from(this.querySelectorAll                   (':scope > option:not([hidden]), :scope > optgroup:not([hidden]) > option:not([hidden])')); }
           known = new WeakSet                   ();
@@ -2130,12 +2148,34 @@ class HySelect extends HyControl {
   }
           show() {
     this.open = true; this.pos = this.to = this.at; this.eTo = 1; this.ticked = this.at;
-    // The list ends at the edge of the screen. What is past it runs in as the list is moved.
-    const b = this.cap.getBoundingClientRect(); this.roomUp = b.top + b.height / 2 - 8; this.roomDown = innerHeight - b.top - b.height / 2 - 8;
+    this.rise();
     this.settle(); this.cap.setAttribute('data-open', ''); this.btn.setAttribute('aria-expanded', 'true'); this.hear.hidden = false; this.mark(); document.addEventListener('pointerdown', this.away, true);
     this.btn.focus({ preventScroll: true });
     voice('press'); this.paint(); this.kick();
   }
+  /** The field and its list go over the page together while the list is open, and its place is kept for it. */
+          up = false;         held = '';
+          rise() {
+    if (!this.up) {
+      const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
+      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
+    }
+    this.lie();
+  }
+          lie() {
+    const b = (this.up ? this : this.cap).getBoundingClientRect(), h = this.h;
+    if (this.up) { this.cap.style.left = `${b.left}px`; this.cap.style.top = `${b.top}px`; this.cap.style.width = `${b.width}px`; }
+    // The list ends at the edge of the screen. What is past it runs in as the list is moved.
+    this.roomUp = b.top + h / 2 - 8; this.roomDown = innerHeight - b.top - h / 2 - 8;
+  }
+          rest() {
+    if (!this.up) return;
+    this.up = false; removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
+    const on = this.btn.matches(':focus');
+    sink(this.cap); for (const k of ['left', 'top', 'width']         ) this.cap.style[k] = ''; this.style.minHeight = this.held; if (!this.getAttribute('style')) this.removeAttribute('style');
+    if (on && !this.btn.matches(':focus')) this.btn.focus({ preventScroll: true });
+  }
+          move = (e       ) => { if (this.open && e.type === 'scroll' && !shows(this)) { this.hide(this.near(), false); return; } this.lie(); this.paint(); };
           hide(v        , take         ) {
     if (take && this.disabled) take = false;
     if (take && this.shut[this.mod(v)]) { voice('limit'); return; }
@@ -2153,7 +2193,7 @@ class HySelect extends HyControl {
     const now = this.mod(Math.round(this.pos)); if (this.open && now !== this.ticked) { this.ticked = now; voice('detent', { step: now }); }
     this.paint();
     if (this.pos !== this.to || this.e !== this.eTo) this.kick();
-    else if (!this.open) this.cap.removeAttribute('data-open');
+    else if (!this.open) { this.cap.removeAttribute('data-open'); this.rest(); }
   }
           paint() {
     const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;
@@ -2329,7 +2369,7 @@ function wearTheme(theme                  , on              )                 {
   if (v) {
     // The ground nearest to it: the part's own first, and a dark part of a light page before the page.
     // Then a part of it on the other ground, and the box its own gradients stand in.
-    const at = (th        , other = th === 'dark' ? 'light' : 'dark') => `[data-theme="${th}"]${mine.repeat(5)},[data-theme="${th}"] ${mine}:not([data-theme="${th}"] [data-theme="${other}"] *),${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
+    const at = (th        , other = th === 'dark' ? 'light' : 'dark') => `[data-theme="${th}"]${mine.repeat(5)},[data-theme="${th}"]:not(:has([data-theme="${other}"] ${mine})) ${mine},${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
     dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
     // A gradient takes its colours where it stands, so each theme brings its own.
     hang(id, (['dark', 'light']         ).map((th) => { const f = lamps(th, `-${id}`); f.dataset.for = id; return f; }), on === root ? null : on);
@@ -2458,8 +2498,8 @@ class HyMitosis extends Base {
     if (this.due) { const [r, o] = this.due; this.due = undefined; this.start(r, o); }
   }
           christen() { const l = this.getAttribute('label') || words.loading; this.setAttribute('aria-label', l); this.c.setAttribute('aria-label', l); }
-  /** What is still coming, for a screen reader. Once nothing is, only the regions that need another try are left. */
-          tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.setAttribute('aria-busy', String(on)); if (on) this.c.removeAttribute('aria-hidden'); else this.c.setAttribute('aria-hidden', 'true'); }
+  /** What is still coming, for a screen reader. The drawing is what is busy: a region that is busy may keep back what is said in it. Once nothing is, only the regions that need another try are left. */
+          tell() { const on = Object.values(this.st).some((s) => /pending|resolving|dying/.test(s.s)); this.c.setAttribute('aria-busy', String(on)); if (on) this.c.removeAttribute('aria-hidden'); else this.c.setAttribute('aria-hidden', 'true'); }
           say(t        ) { if (this.hear.textContent !== t) this.hear.textContent = t; }
   /** A real button over each region that went still or died. The page can name a region with `label` in what it gives start(). */
           offer(id        ) {
@@ -2527,7 +2567,7 @@ class HyMitosis extends Base {
     for (const s of ss) { if (s.s === 'resolving') { moving = true; if (now - s.t > 220) s.s = 'done'; } if (s.s === 'dying') { moving = true; if (now - s.t > 300) s.s = 'dead'; } if (s.born && now - s.born < 260) moving = true; }
     this.draw(now);
     const pending = ss.some((s) => /pending|resolving|dying/.test(s.s));
-    if (!pending) { const busy = this.getAttribute('aria-busy') === 'true'; this.tell(); if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.wipe(); if (busy) { this.say(this.quiet || t < 300 ? '' : words.whole); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
+    if (!pending) { const busy = this.c.getAttribute('aria-busy') === 'true'; this.tell(); if (!ss.some((s) => /stalled|dead/.test(s.s))) { this.wipe(); if (busy) { this.say(this.quiet || t < 300 ? '' : words.whole); if (!this.quiet && t > 300) voice('done'); this.dispatchEvent(new CustomEvent('hy-whole', { bubbles: true })); } } return; }
     if (moving) this.kick();
   }
           draw(now        ) {
@@ -2648,7 +2688,7 @@ define('hy-mitosis', HyMitosis);
 define('hy-subsurface', HySubsurface);
 return { HyMitosis, HySubsurface };
 })();
-return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
+return { fnv: _gene.fnv, mulberry: _gene.mulberry, gene: _gene.gene, clamp: _membrane.clamp, n2: _membrane.n2, hard: _membrane.hard, soften: _membrane.soften, frame: _membrane.frame, stand: _membrane.stand, tissue: _membrane.tissue, neck: _membrane.neck, cellPath: _membrane.cellPath, tray: _membrane.tray, ACTS: _acts.ACTS, act: _acts.act, rgb: _colour.rgb, hex: _colour.hex, contrast: _colour.contrast, VISION: _colour.VISION, seenAs: _colour.seenAs, oklab: _colour.oklab, unlab: _colour.unlab, apart: _colour.apart, accentRamp: _colour.accentRamp, SPECIES: _theming.SPECIES, HYLE: _theming.HYLE, LIGHTS: _theming.LIGHTS, OWN: _theming.OWN, onto: _theming.onto, faults: _theming.faults, grow: _theming.grow, pack: _voice_pack.pack, events: _voice.events, soundOn: _voice.soundOn, setSound: _voice.setSound, touchOn: _voice.touchOn, setTouch: _voice.setTouch, render: _voice.render, voice: _voice.voice, ground: _style.ground, reflect: _style.reflect, lift: _style.lift, Base: _style.Base, words: _style.words, fills: _style.fills, filled: _style.filled, css: _style.css, hang: _style.hang, dress: _style.dress, lamps: _style.lamps, wear: _style.wear, still: _style.still, define: _style.define, HyLight: _light.HyLight, describe: _control.describe, ours: _control.ours, tidy: _control.tidy, shows: _control.shows, float: _control.float, sink: _control.sink, wordsOf: _control.wordsOf, asked: _control.asked, quiet: _control.quiet, hush: _control.hush, christen: _control.christen, HyControl: _control.HyControl, HyCells: _cells.HyCells, HyCapsule: _capsule.HyCapsule, HySelect: _capsule.HySelect, HySwitch: _capsule.HySwitch, confirmSheet: _capsule.confirmSheet, setMode: _theme.setMode, getMode: _theme.getMode, setAccent: _theme.setAccent, themeRoles: _theme.themeRoles, wearTheme: _theme.wearTheme, HyTheme: _theme.HyTheme, HyMitosis: _loaders.HyMitosis, HySubsurface: _loaders.HySubsurface };
 })();
 
 {
@@ -2820,7 +2860,14 @@ $('#drive').setAttribute('mute', '');
 drive('At rest', true);
 
 /* ---- light */
-$$('.four button').forEach((b) => { b.onclick = () => voice(b.dataset.say, { force: true }); });
+/* Pressed, each does once what it means: it glows, it comes in from elsewhere, it looks for its missing part, it sinks. */
+const DEEDS = {
+  local: [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', filter: 'brightness(1.25)' }, { transform: 'scale(1)' }],
+  cloud: [{ transform: 'none', opacity: 1 }, { transform: 'translateX(22px)', opacity: 0 }, { transform: 'translateX(-22px)', opacity: 0, offset: 0.51 }, { transform: 'none', opacity: 1 }],
+  open: [{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }],
+  dead: [{ transform: 'none' }, { transform: 'translateY(9px) scaleY(.8)' }, { transform: 'none' }],
+};
+$$('.four button').forEach((b) => { b.onclick = () => { voice(b.dataset.say); const big = b.querySelector('.big'); if (!calm()) big.animate(DEEDS[big.classList[1]], { duration: 520, easing: 'cubic-bezier(.3,.7,.2,1)' }); }; });
 
 /* ---- cells */
 const nameIn = $('#cellName'), big = $('#bigCell');

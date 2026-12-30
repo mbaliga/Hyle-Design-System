@@ -52,7 +52,7 @@ export function wearTheme(theme: ThemeFile | null, on?: HTMLElement): Verdict | 
   if (v) {
     // The ground nearest to it: the part's own first, and a dark part of a light page before the page.
     // Then a part of it on the other ground, and the box its own gradients stand in.
-    const at = (th: string, other = th === 'dark' ? 'light' : 'dark') => `[data-theme="${th}"]${mine.repeat(5)},[data-theme="${th}"] ${mine}:not([data-theme="${th}"] [data-theme="${other}"] *),${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
+    const at = (th: string, other = th === 'dark' ? 'light' : 'dark') => `[data-theme="${th}"]${mine.repeat(5)},[data-theme="${th}"]:not(:has([data-theme="${other}"] ${mine})) ${mine},${mine} [data-theme="${th}"],.hy-defs[data-theme="${th}"]${on === root ? '' : `[data-for="${id}"]`}`;
     dress(`hy-worn-${id}`, `${at('dark')}{${themeRoles(v.grown, 'dark', id)}}${at('light')}{${themeRoles(v.grown, 'light', id)}}`);
     // A gradient takes its colours where it stands, so each theme brings its own.
     hang(id, (['dark', 'light'] as const).map((th) => { const f = lamps(th, `-${id}`); f.dataset.for = id; return f; }), on === root ? null : on);

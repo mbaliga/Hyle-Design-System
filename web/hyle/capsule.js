@@ -1,4 +1,4 @@
-import { HyControl, asked, christen, describe, hush, ours, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -358,7 +358,7 @@ export class HySelect extends HyControl {
     }
     reword = () => this.refresh();
     disconnectedCallback() { this.seen?.disconnect(); this.ro?.disconnect(); document.removeEventListener('hy-words', this.reword); document.removeEventListener('pointerdown', this.away, true); if (this.open)
-        this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); }
+        this.hide(this.near(), false); cancelAnimationFrame(this.raf); this.raf = 0; this.e = 0; this.cap?.removeAttribute('data-open'); this.rest(); }
     away = (ev) => { if (this.open && !ev.composedPath().includes(this))
         this.hide(this.near(), false); };
     get own() { return Array.from(this.querySelectorAll(':scope > option:not([hidden]), :scope > optgroup:not([hidden]) > option:not([hidden])')); }
@@ -468,10 +468,7 @@ export class HySelect extends HyControl {
         this.pos = this.to = this.at;
         this.eTo = 1;
         this.ticked = this.at;
-        // The list ends at the edge of the screen. What is past it runs in as the list is moved.
-        const b = this.cap.getBoundingClientRect();
-        this.roomUp = b.top + b.height / 2 - 8;
-        this.roomDown = innerHeight - b.top - b.height / 2 - 8;
+        this.rise();
         this.settle();
         this.cap.setAttribute('data-open', '');
         this.btn.setAttribute('aria-expanded', 'true');
@@ -483,6 +480,53 @@ export class HySelect extends HyControl {
         this.paint();
         this.kick();
     }
+    /** The field and its list go over the page together while the list is open, and its place is kept for it. */
+    up = false;
+    held = '';
+    rise() {
+        if (!this.up) {
+            const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
+            if (float(this.cap)) {
+                this.up = true;
+                this.held = this.style.minHeight;
+                this.style.minHeight = `${b.height + parseFloat(below)}px`;
+                addEventListener('scroll', this.move, true);
+                addEventListener('resize', this.move);
+            }
+        }
+        this.lie();
+    }
+    lie() {
+        const b = (this.up ? this : this.cap).getBoundingClientRect(), h = this.h;
+        if (this.up) {
+            this.cap.style.left = `${b.left}px`;
+            this.cap.style.top = `${b.top}px`;
+            this.cap.style.width = `${b.width}px`;
+        }
+        // The list ends at the edge of the screen. What is past it runs in as the list is moved.
+        this.roomUp = b.top + h / 2 - 8;
+        this.roomDown = innerHeight - b.top - h / 2 - 8;
+    }
+    rest() {
+        if (!this.up)
+            return;
+        this.up = false;
+        removeEventListener('scroll', this.move, true);
+        removeEventListener('resize', this.move);
+        const on = this.btn.matches(':focus');
+        sink(this.cap);
+        for (const k of ['left', 'top', 'width'])
+            this.cap.style[k] = '';
+        this.style.minHeight = this.held;
+        if (!this.getAttribute('style'))
+            this.removeAttribute('style');
+        if (on && !this.btn.matches(':focus'))
+            this.btn.focus({ preventScroll: true });
+    }
+    move = (e) => { if (this.open && e.type === 'scroll' && !shows(this)) {
+        this.hide(this.near(), false);
+        return;
+    } this.lie(); this.paint(); };
     hide(v, take) {
         if (take && this.disabled)
             take = false;
@@ -534,8 +578,10 @@ export class HySelect extends HyControl {
         this.paint();
         if (this.pos !== this.to || this.e !== this.eTo)
             this.kick();
-        else if (!this.open)
+        else if (!this.open) {
             this.cap.removeAttribute('data-open');
+            this.rest();
+        }
     }
     paint() {
         const H = this.h, R = this.row, n = this.list.length, k = 1 - (1 - this.e) ** 3;

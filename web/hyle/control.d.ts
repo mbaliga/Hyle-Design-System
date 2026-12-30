@@ -5,6 +5,11 @@ export declare const describe: (el: Element, id: string, on: boolean) => void;
 export declare const ours: <T extends Element>(e: T) => T;
 /** Markup that was copied, or saved and put back, brings Hyle's old nodes with it. They are taken out before new ones are made. */
 export declare const tidy: (at: Element, ...told: (Element | null | undefined)[]) => void;
+/** True while a point of `el` shows: on the screen, and in everything round it that scrolls or cuts. */
+export declare const shows: (el: Element) => boolean;
+/** Lifts something over the whole page, so that nothing round it cuts it off. It stays where it is in the document. */
+export declare const float: (el: HTMLElement) => boolean;
+export declare const sink: (el: HTMLElement) => void;
 /** The words of a <label>, without those of a control that stands in it. */
 export declare const wordsOf: (label: Node) => string;
 /** True while a form or a field is only being asked, with checkValidity(). Nothing is shown then and nothing takes focus, as with the browser's own. */

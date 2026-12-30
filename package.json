@@ -18,9 +18,18 @@
     "./react": {
       "types": "./web/react.d.ts"
     },
-    "./hyle.css": "./web/hyle.css",
-    "./tokens.css": "./web/tokens.css",
-    "./themes.css": "./web/themes.css",
+    "./hyle.css": {
+      "types": "./web/css.d.ts",
+      "default": "./web/hyle.css"
+    },
+    "./tokens.css": {
+      "types": "./web/css.d.ts",
+      "default": "./web/tokens.css"
+    },
+    "./themes.css": {
+      "types": "./web/css.d.ts",
+      "default": "./web/themes.css"
+    },
     "./tokens": {
       "types": "./web/tokens.d.ts",
       "default": "./web/tokens.js"

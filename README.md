@@ -71,9 +71,10 @@ What to know before you build with them:
   `data-hy-strict` on `<html>` and the browser logs nothing either.
 - **Shadow roots.** A control inside one dresses it.
 - **Copied markup.** A page that is cloned, or saved and put back as Turbo and htmx do, keeps one of each control.
-- **Room to open.** A menu or a list opens over the page, inside its parent. A parent with `overflow: hidden` cuts it off.
+- **Room to open.** A menu or a list opens over the whole page, so a dialog or a box that scrolls does not cut it off. In a browser
+  without `popover` (before 2024) it opens inside its parent.
 - **On a server** the package loads and does nothing. The controls start in the browser.
-- **Light and dark can meet.** `data-theme` on any part of a page changes that part.
+- **Light and dark can meet.** `data-theme` on any part of a page changes that part. In a shadow root, put it on the host.
 - **Other languages.** The few words Hyle says itself are in `words`: `Object.assign(words, { needed: 'Requis' })`, at any
   time. On Android the words of the cell controls, fields, lists, toggle rows, stepper and theme switch are string resources whose
   names start with `hyle_`. The rest of the Android library still speaks English.
@@ -92,6 +93,10 @@ own `input` and `change`.
 | `hy-light` | `kind="local\|cloud\|open\|dead"`, `label`, `live` | | |
 | `hy-mitosis` | `label` | `start(regions)`, `stage()`, `land(id)`, `stall(id)`, `fail(id)`, `clear()` | `hy-retry` `{ id }` · `hy-whole` |
 | `hy-subsurface` | `on`, `kind="local\|cloud"`, `amount="0..1"` | | |
+| `hy-theme` | | | `hy-theme` on `document` when light or dark changes |
+
+Three functions go with them: `setMode('dark' | 'light' | 'auto')`, `wearTheme(theme, part?)`, and
+`await confirmSheet('This lets it go for good.', 'Let it go')`, which answers `true` or `false`.
 
 ```js
 const send = document.querySelector('hy-cells');                 // <hy-cells><button data-act="send">Publish</button></hy-cells>
@@ -222,12 +227,10 @@ tokens.
 
 It was always a reliability utility rather than a design-system dependency — **zero dependency
 on `:hyle`**, no Compose, no Material, plain `android.widget` views only — precisely so that apps
-which must never depend on Hyle (Animalcules, Clackpad — Personal-Tracker DECISIONS.md **D-L**)
-could still use it. D-O put it in this repo because there was nowhere else to put it.
+which must never depend on Hyle could still use it. It was put in this repo because there was nowhere else to put it.
 
 That left those apps carrying the **entire Hyle submodule** to reach a module with nothing to do
-with Hyle. Shared-Libraries-asoc is the neutral home that removes the contradiction (**D-V**,
-superseding D-O).
+with Hyle. Shared-Libraries-asoc is the neutral home that removes the contradiction.
 
 What remains here keeps the `com.asystemofcells:crash-recovery` coordinate resolvable so that composite
 substitution still matches and consumers get an actionable compile error naming the new home,
@@ -312,37 +315,37 @@ The provenance hues are the same everywhere: radium `#CCEC75` for on-device, ali
 Fractional dimensions (e.g. `font.size.micro` = 9.5) compile to a rounded `Int` AND an
 exact `...Exact: Float` constant on Kotlin (`HyleTokens.Dimension.fontSizeMicroExact`).
 
-### Desktop-parity foundations (wave W0, see `CHANGELOG.md`)
+### Android foundations
 
 `HyleSlope`, `HyleRoles` (dark from tokens, light PROPOSED), the `HyleMark` glyph set,
 `hyleGlow` / `hyleStatusPulse`, `HyleDensity`, and the pure helpers `HyleCodeTextSize`,
 `HyleGestureGuard`, `planTabWindow`, `pickMarker`. JVM-tested; look and feel are
-owner-verified on a device (the probe's Foundations tab).
+not yet checked on a device (the probe's Foundations tab is for that).
 
-### Desktop-parity atoms A (wave W1a, see `CHANGELOG.md`)
+### Android small parts
 
 `HyleStatusLabel` + `HyleStatuses` (nine shared words) + `HyleFileChangeMark`,
 `HyleProvenanceMark` (+ `Provenance.Network`), `HyleCheckbox`, `HyleToggle` words,
 `HyleOptionToggle`, `HyleSegmentedMeter` (+ `hyleStripes`), `HyleKey` + `HyleModifierMachine`.
 Every state keeps a glyph AND a word. JVM-tested logic; gestures, key repeat, haptics,
-TalkBack phrasing and render are owner-verified (probe tab "Atoms A").
+TalkBack phrasing and render are not yet checked on a device (probe tab "Atoms A").
 
-### Desktop-parity composites B (wave W3b, see `CHANGELOG.md`)
+### Android composites
 `HyleSplitPane` / `HyleSplitDivider` / `HylePaneFrame`, `HyleMatchText`, `HyleWrapGutter`,
 `HyleStepper` / `HyleLadderStepper`. Pure logic is JVM-tested; pointer, key, glow and TalkBack behaviour
-are owner-verified (probe tab "Composites B").
+are not yet checked on a device (probe tab "Composites B").
 
-### Desktop-parity layout A (wave W2a, see `CHANGELOG.md`)
+### Android layout
 
 `HyleConfirmDialog` + `planHyleConfirm` (safe first and focused, risky last and outlined, tick or
 typed gate), `HyleBanner` (persistent notice, up to three actions, ERROR is assertive),
 `HyleChoiceCard` + `HyleChoiceGroup` (radio card with SELECTED / NOT AVAILABLE words) and
 `HyleCardTone` on `HyleCard`. JVM-tested logic; scrim, IME, focus restoration, Back and TalkBack
-are owner-verified (probe tab "Layout A").
+are not yet checked on a device (probe tab "Layout A").
 
-### Desktop-parity component set (waves W0 to W3, summary)
+### The older Android set, in one list
 
-Added in waves W0 to W3, all additive and default-compatible (see `CHANGELOG.md` for each wave):
+All additive, with the old defaults kept (`CHANGELOG.md` has each step):
 foundations (`HyleSlope`, `HyleRoles`, `HyleMark`, `hyleGlow`, `HyleDensity`), atoms (`HyleStatusLabel`,
 `HyleFileChangeMark`, `HyleProvenanceMark`, `HyleCheckbox`, `HyleOptionToggle`, `HyleSegmentedMeter`,
 `HyleKey`, `HyleTypedConfirmField`, `HyleSnackbar`, `HyleButton` style/tone, `HyleField` slots), layout
@@ -350,9 +353,8 @@ foundations (`HyleSlope`, `HyleRoles`, `HyleMark`, `hyleGlow`, `HyleDensity`), a
 `HyleSlashTabBar` / `HyleSegmentedToggle` options) and composites (`HyleTabStrip`, `HyleSwipeActionRow`,
 `HyleInlineNameRow`, `HyleSplitPane`, `HyleMatchText`, `HyleWrapGutter`, `HyleStepper`). Rule for every
 state: a drawn glyph AND a word, never hue or glow alone. Light roles are PROPOSED, not adopted.
-`:hyle-probe` opens on an index grouped by wave with theme / density / font scale / reduced motion / RTL
-toggles; `-Dhyle.renders=true` also writes Robolectric PNGs. Which core file adopts what, the default
-flips awaiting owner approval and the device checklist: `docs/CORE-ADOPTION.md`.
+`:hyle-probe`, the sample app, opens on an index with theme / density / font scale / reduced motion / RTL
+toggles; `-Dhyle.renders=true` also writes Robolectric PNGs. The device checklist is in `docs/CORE-ADOPTION.md`.
 
 ### Accessibility (hard gates from the ethos)
 
