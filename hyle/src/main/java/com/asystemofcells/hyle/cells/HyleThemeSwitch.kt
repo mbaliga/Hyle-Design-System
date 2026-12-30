@@ -84,7 +84,7 @@ fun HyleThemeSwitch(
     val body = LocalHyleBody.current
     val p = remember(c, roles, body) { cellPaint(c, roles, body) }
     val haptics = rememberHyleHaptics()
-    val still = LocalHyleReducedMotion.current || systemAnimationsOff()
+    val still = LocalHyleReducedMotion.current || systemAnimationsOff() || LocalHyleBody.current.moves == 0
     val dark = mode.isDark(systemDark)
     val auto = mode == HyleThemeMode.AUTO
 

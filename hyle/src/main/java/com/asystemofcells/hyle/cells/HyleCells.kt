@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
@@ -590,8 +591,14 @@ private fun sweep(path: Path, lean: Float, col: Boolean, vararg stops: Pair<Floa
 }
 
 private fun CellPaint.body(path: Path, col: Boolean = false) = sweep(path, 0.25f, col, 0f to pressed, 0.55f to control, 1f to pane)
-private fun CellPaint.glad(path: Path, col: Boolean = false) = sweep(path, 0.22f, col, 0f to top, 0.2f to lit, 0.62f to accent, 0.84f to shade, 1f to foot)
-private fun CellPaint.chosen(path: Path, col: Boolean = false) = sweep(path, 0.22f, col, 0f to top, 0.45f to accentInk, 0.84f to held, 1f to foot)
+/** A cell of several lines keeps its deep foot under the words, not behind the last of them. */
+private fun tall(path: Path, col: Boolean, unit: Double) = path.getBounds().let { if (col) it.width else it.height } > unit * 1.3
+private fun CellPaint.glad(path: Path, unit: Double, col: Boolean = false) =
+    if (tall(path, col, unit)) sweep(path, 0.05f, col, 0f to top, 0.1f to lit, 0.9f to accent, 0.96f to shade, 1f to foot)
+    else sweep(path, 0.22f, col, 0f to top, 0.2f to lit, 0.62f to accent, 0.84f to shade, 1f to foot)
+private fun CellPaint.chosen(path: Path, unit: Double, col: Boolean = false) =
+    if (tall(path, col, unit)) sweep(path, 0.05f, col, 0f to top, 0.3f to accentInk, 0.9f to accentInk, 0.96f to held, 1f to foot)
+    else sweep(path, 0.22f, col, 0f to top, 0.45f to accentInk, 0.84f to held, 1f to foot)
 
 /** Radium round a violet shape whose work runs here: a lit edge and the light it throws, in three rings. */
 private fun DrawScope.localRim(path: Path, p: CellPaint, cell: HyleCell) {
@@ -615,6 +622,10 @@ private fun DrawScope.drawCells(
     val dash = PathEffect.dashPathEffect(floatArrayOf(3f, 4f))
     val broken = Stroke(1.5f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f, 5f)))
     val focus = Stroke(2f)
+    // One cell on its own can be a choice too.
+    val picked = lone && on(0) && first.enabled
+    val bright = primary || picked
+    fun CellPaint.fill(path: Path) = if (picked) chosen(path, unit) else if (primary) glad(path, unit) else body(path)
     // Round a violet button the ring stands off, because violet on violet cannot be seen.
     fun halo(path: Path) { drawPath(path, p.ink, style = Stroke(8f)); drawPath(path, p.ground, style = Stroke(4f)) }
     withTransform({
@@ -631,15 +642,15 @@ private fun DrawScope.drawCells(
                 when (part.kind) {
                     PartKind.TWIN -> { drawPath(path, p.pane); drawPath(path, edge, alpha = 0.8f, style = Stroke(1f)) }
                     PartKind.GLASS -> { drawPath(path, p.ground); drawPath(path, edge, alpha = 0.8f, style = Stroke(1f)) }
-                    PartKind.HELD -> drawPath(path, if (primary) p.onAccent else p.ink3)
+                    PartKind.HELD -> drawPath(path, if (picked) p.ground else if (primary) p.onAccent else p.ink3)
                     PartKind.LOOSE -> drawPath(path, p.signal, alpha = a, style = Stroke(1.5f))
                     PartKind.BODY, PartKind.PART -> {
-                        if (primary && ring[0] && part.kind == PartKind.BODY) halo(path)
-                        drawPath(path, if (primary) p.glad(path) else p.body(path))
-                        if (part.kind == PartKind.BODY && ring[0] && !primary) drawPath(path, p.accentInk, style = focus)
+                        if (bright && ring[0] && part.kind == PartKind.BODY) halo(path)
+                        drawPath(path, p.fill(path))
+                        if (part.kind == PartKind.BODY && ring[0] && !bright) drawPath(path, p.accentInk, style = focus)
                         else if (failed && part.kind == PartKind.BODY) drawPath(path, p.signal, style = broken)
-                        else if (primary && part.kind == PartKind.BODY) localRim(path, p, first)
-                        else if (!primary) drawPath(path, edge, alpha = 0.55f, style = Stroke(1f))
+                        else if (bright && part.kind == PartKind.BODY) localRim(path, p, first)
+                        else if (!bright) drawPath(path, edge, alpha = 0.55f, style = Stroke(1f))
                     }
                 }
             }
@@ -649,16 +660,16 @@ private fun DrawScope.drawCells(
         val line = HyleTissue.frame(st.now, h, shape, unit, st.left)
         val outer = line.line.toPath()
         if (lone && split < 0.02) {
-            if (first.enabled && primary && ring[0]) halo(outer)
-            if (first.enabled) drawPath(outer, if (primary) p.glad(outer) else p.body(outer))
+            if (first.enabled && bright && ring[0]) halo(outer)
+            if (first.enabled) drawPath(outer, p.fill(outer))
             // A break in the outline: it needs you.
             val nick = line.length.toFloat().let { PathEffect.dashPathEffect(floatArrayOf(it - 11f, 11f), it * 0.8f) }
             when {
-                ring[0] && !primary -> drawPath(outer, p.accentInk, style = focus)
+                ring[0] && !bright -> drawPath(outer, p.accentInk, style = focus)
                 !first.enabled -> drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f, pathEffect = dash))
                 failed -> drawPath(outer, p.signal, style = broken)
                 first.needsYou -> drawPath(outer, edge, alpha = 0.85f, style = Stroke(1f, pathEffect = nick))
-                !primary -> drawPath(outer, edge, alpha = 0.55f, style = Stroke(1f))
+                !bright -> drawPath(outer, edge, alpha = 0.55f, style = Stroke(1f))
                 else -> localRim(outer, p, first)
             }
             return@withTransform
@@ -675,9 +686,9 @@ private fun DrawScope.drawCells(
             val one = lone || b.from == b.to
             val path = b.line.toPath()
             when {
-                one && on(i) && cells[i].enabled -> { drawPath(path, p.chosen(path, at.col)); here = i to path }
+                one && on(i) && cells[i].enabled -> { drawPath(path, p.chosen(path, unit, at.col)); here = i to path }
                 one && !cells[i].enabled -> Unit
-                primary -> drawPath(path, p.glad(path, at.col))
+                primary -> drawPath(path, p.glad(path, unit, at.col))
                 else -> drawPath(path, p.body(path, at.col))
             }
             if (one && ring.getOrElse(i) { false }) { lit = path; chosen = on(i) || primary }
@@ -686,8 +697,8 @@ private fun DrawScope.drawCells(
             val c = Offset((w * x).toFloat(), (h / 2).toFloat())
             val r = (4.5 * split).toFloat()
             val away = first.source != null && first.source != HyleProvenanceSource.ON_DEVICE
-            if (p.light && !primary) drawCircle(p.mark, r * 1.5f, c)
-            if (away) drawCircle(p.cloud, r, c, style = Stroke(2f)) else drawCircle(if (primary) p.onAccent else p.local, r, c)
+            if (p.light && !bright) drawCircle(p.mark, r * 1.5f, c)
+            if (away) drawCircle(p.cloud, r, c, style = Stroke(2f)) else drawCircle(if (picked) p.ground else if (primary) p.onAccent else p.local, r, c)
         }
         drawPath(outer, edge, alpha = 0.8f, style = Stroke(1f))
         here?.let { (i, path) -> if (cells[i].enabled) localRim(path, p, cells[i]) }

@@ -35,6 +35,8 @@ export const shows = (el) => {
     }
     return true;
 };
+/** What a page zoomed with CSS multiplies lengths by, so that a place read from the screen can be written back. */
+export const zoomed = (el) => el.currentCSSZoom || 1;
 /** Lifts something over the whole page, so that nothing round it cuts it off. It stays where it is in the document. */
 export const float = (el) => { if (!el.showPopover || !el.isConnected)
     return false; el.setAttribute('popover', 'manual'); try {
@@ -136,6 +138,9 @@ export class HyControl extends Base {
         return all.map(wordsOf).filter(Boolean).join(' ');
     }
     ear;
+    /** A framework hands a control its value before it is in the page, and again whenever its own state changes. A reset then goes back to the last value
+     * it gave, not counting those that only repeat what a person chose, and hy-change says what that was, so that the two stay the same. */
+    led = false;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
     shout(detail) {
         for (const n of ['input', 'change'])

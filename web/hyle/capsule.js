@@ -1,4 +1,4 @@
-import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf, zoomed } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 const STAR = 'M506.916 719.965C504.277 723.401 499.382 724.112 495.875 721.569C492.241 718.934 491.485 713.825 494.201 710.251L516.585 680.798C518.239 678.621 517.271 675.464 514.682 674.588L483.272 663.964C479.214 662.592 476.968 658.254 478.192 654.147C479.47 649.855 484.035 647.461 488.293 648.849L519.88 659.15C522.466 659.993 525.12 658.066 525.12 655.347V622C525.12 617.582 528.781 614 533.2 614C537.618 614 541.279 617.582 541.279 622V655.334C541.279 658.057 543.94 659.984 546.527 659.134L578.032 648.786C582.198 647.418 586.71 649.72 588.123 653.871C589.547 658.052 587.333 662.659 583.152 664.084L552.319 674.59C549.743 675.468 548.777 678.606 550.412 680.781L572.58 710.259C575.268 713.834 574.469 718.943 570.847 721.568C567.353 724.102 562.446 723.43 559.799 720.02L536.376 689.835C534.77 687.765 531.64 687.773 530.044 689.851L506.916 719.965Z';
@@ -64,6 +64,7 @@ export class HyCapsule extends Base {
         Object.defineProperty(i, 'value', { configurable: true, enumerable: was.enumerable, get() { return was.get.call(i); }, set: (v) => { was.set.call(i, v); if (this.input === i)
                 this.settle(); } });
     }
+    mineToo = [];
     watched;
     heeded;
     mine = '';
@@ -83,6 +84,7 @@ export class HyCapsule extends Base {
             this.ro = new ResizeObserver(() => { if (this.fitted && !this.fitted.endsWith(`|${this.offsetWidth}`))
                 requestAnimationFrame(() => this.settle()); });
             const [badge, hint] = parts(`${BADGE}<span class="hint" aria-live="polite"></span>`);
+            this.mineToo = [badge, hint];
             this.note = hint;
             hint.id = `hy-hint-${++uid}`;
             this.append(badge, hint);
@@ -116,6 +118,9 @@ export class HyCapsule extends Base {
         setTimeout(() => { this.judged = false; this.settle(); }); };
     /** Finds the input, now or when it changes. */
     adopt() {
+        for (const x of this.mineToo)
+            if (x.parentNode !== this)
+                this.append(x); // everything in it was replaced
         const i = this.querySelector('input');
         if (i !== this.input) {
             this.input = i;
@@ -264,7 +269,9 @@ export class HySelect extends HyControl {
     lift = 0;
     get loops() { return this.list.length > 9; }
     get value() { return this.worth[this.at] ?? ''; }
-    set value(x) { const v = String(x ?? ''); this.wanted = v; if (!this.cap)
+    set value(x) { const v = String(x ?? ''); if (!this.cap)
+        this.led = true; if (this.led && v !== (this.cap ? this.value : null))
+        this.start = v; this.wanted = v; if (!this.cap)
         return; this.at = this.find(v); this.settle(); }
     find(v) { if (!v)
         return 0; const i = this.worth.indexOf(v); return Math.max(0, i >= 0 ? i : this.list.indexOf(v, 1)); }
@@ -372,7 +379,14 @@ export class HySelect extends HyControl {
         this.refresh(); }
     focal() { return this.btn; }
     refuse() { this.report(); }
-    formResetCallback() { this.wrong = false; this.value = this.getAttribute('value') ?? this.chosen() ?? ''; }
+    start = '';
+    formResetCallback() {
+        this.wrong = false;
+        const was = this.value;
+        this.value = this.getAttribute('value') ?? (this.led ? this.start : this.chosen()) ?? '';
+        if (this.led && was !== this.value)
+            this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.value, label: this.value ? this.list[this.at] : '' } }));
+    }
     formStateRestoreCallback(was) { this.value = this.kept(was); }
     /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */
     get sent() { return this.shut[this.at] ? '' : this.value; }
@@ -386,6 +400,10 @@ export class HySelect extends HyControl {
     refresh() {
         if (!this.cap)
             return;
+        if (this.isConnected && this.cap.parentNode !== this) {
+            this.rest();
+            this.append(this.cap);
+        } // everything in it was replaced
         if (this.disabled && this.open)
             this.hide(this.near(), false);
         const own = this.own, said = (this.getAttribute('options') ?? '').split(',').map((t) => t.trim()).filter(Boolean);
@@ -489,7 +507,7 @@ export class HySelect extends HyControl {
             if (float(this.cap)) {
                 this.up = true;
                 this.held = this.style.minHeight;
-                this.style.minHeight = `${b.height + parseFloat(below)}px`;
+                this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`;
                 addEventListener('scroll', this.move, true);
                 addEventListener('resize', this.move);
             }
@@ -499,9 +517,10 @@ export class HySelect extends HyControl {
     lie() {
         const b = (this.up ? this : this.cap).getBoundingClientRect(), h = this.h;
         if (this.up) {
-            this.cap.style.left = `${b.left}px`;
-            this.cap.style.top = `${b.top}px`;
-            this.cap.style.width = `${b.width}px`;
+            const z = zoomed(this.cap);
+            this.cap.style.left = `${b.left / z}px`;
+            this.cap.style.top = `${b.top / z}px`;
+            this.cap.style.width = `${b.width / z}px`;
         }
         // The list ends at the edge of the screen. What is past it runs in as the list is moved.
         this.roomUp = b.top + h / 2 - 8;
@@ -511,6 +530,8 @@ export class HySelect extends HyControl {
         if (!this.up)
             return;
         this.up = false;
+        if (this.open)
+            this.hide(this.near(), false);
         removeEventListener('scroll', this.move, true);
         removeEventListener('resize', this.move);
         const on = this.btn.matches(':focus');
@@ -677,7 +698,8 @@ export class HySwitch extends HyControl {
         if (!this.own) {
             tidy(this);
             this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
-            this.first = this.on;
+            if (!this.led)
+                this.first = this.on;
             this.dataset.glyph = 'dot';
             if (!this.hasAttribute('role'))
                 this.setAttribute('role', 'switch');
@@ -725,10 +747,19 @@ export class HySwitch extends HyControl {
     }
     /** The page's own words in it. */
     get says() { return Array.from(this.childNodes).filter((n) => !this.own.includes(n)).map((n) => n.textContent).join('').trim(); }
-    formResetCallback() { this.wrong = false; this.on = this.first; this.refresh(); }
-    formStateRestoreCallback(was) { const t = this.kept(was); this.on = !!t && t !== 'off'; }
+    formResetCallback() {
+        this.wrong = false;
+        const was = this.on;
+        this.toggleAttribute('on', this.first);
+        this.refresh();
+        if (this.led && was !== this.on)
+            this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value, label: this.says } }));
+    }
+    formStateRestoreCallback(was) { const t = this.kept(was); this.toggleAttribute('on', !!t && t !== 'off'); }
     get on() { return this.hasAttribute('on'); }
-    set on(v) { this.toggleAttribute('on', !!v); }
+    set on(v) { if (!this.own)
+        this.led = true; if (this.led && (!this.own || !!v !== this.on))
+        this.first = !!v; this.toggleAttribute('on', !!v); }
     get checked() { return this.on; }
     set checked(v) { this.on = v; }
     get value() { return this.getAttribute('value') ?? 'on'; }
@@ -737,7 +768,7 @@ export class HySwitch extends HyControl {
     else
         this.setAttribute('value', v); }
     flip() { if (this.disabled)
-        return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
+        return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
     refresh() {
         if (!this.own)
             return;

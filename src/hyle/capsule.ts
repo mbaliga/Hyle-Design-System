@@ -1,4 +1,4 @@
-import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf } from './control.js';
+import { HyControl, asked, christen, describe, float, hush, ours, shows, sink, tidy, wordsOf, zoomed } from './control.js';
 import { Base, define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
 
@@ -61,6 +61,7 @@ export class HyCapsule extends Base {
     const was = Object.getOwnPropertyDescriptor(i, 'value') ?? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!;
     Object.defineProperty(i, 'value', { configurable: true, enumerable: was.enumerable, get() { return was.get!.call(i); }, set: (v) => { was.set!.call(i, v); if (this.input === i) this.settle(); } });
   }
+  private mineToo: HTMLElement[] = [];
   private watched?: HTMLInputElement; private heeded?: HTMLInputElement;
   private mine = '';
   private fitted = '';
@@ -78,6 +79,7 @@ export class HyCapsule extends Base {
       tidy(this, this.querySelector('input'));
       this.ro = new ResizeObserver(() => { if (this.fitted && !this.fitted.endsWith(`|${this.offsetWidth}`)) requestAnimationFrame(() => this.settle()); });
       const [badge, hint] = parts(`${BADGE}<span class="hint" aria-live="polite"></span>`);
+      this.mineToo = [badge, hint];
       this.note = hint; hint.id = `hy-hint-${++uid}`;
       this.append(badge, hint);
       this.seen = new MutationObserver((all) => { if (all.some((r) => r.type === 'childList')) this.adopt(); else this.settle(); });
@@ -99,6 +101,7 @@ export class HyCapsule extends Base {
 
   /** Finds the input, now or when it changes. */
   private adopt() {
+    for (const x of this.mineToo) if (x.parentNode !== this) this.append(x); // everything in it was replaced
     const i = this.querySelector('input');
     if (i !== this.input) { this.input = i; this.judged = false; if (i && this.late !== null) { i.value = this.late; this.late = null; } }
     if (i) this.watch(i);
@@ -181,7 +184,7 @@ export class HySelect extends HyControl {
 
   get loops() { return this.list.length > 9; }
   get value(): string { return this.worth[this.at] ?? ''; }
-  set value(x: string | number | null) { const v = String(x ?? ''); this.wanted = v; if (!this.cap) return; this.at = this.find(v); this.settle(); }
+  set value(x: string | number | null) { const v = String(x ?? ''); if (!this.cap) this.led = true; if (this.led && v !== (this.cap ? this.value : null)) this.start = v; this.wanted = v; if (!this.cap) return; this.at = this.find(v); this.settle(); }
   private find(v: string | null) { if (!v) return 0; const i = this.worth.indexOf(v); return Math.max(0, i >= 0 ? i : this.list.indexOf(v, 1)); }
 
   connectedCallback() {
@@ -237,7 +240,11 @@ export class HySelect extends HyControl {
   attributeChangedCallback(name: string, _: string | null, now: string | null) { if (!this.cap) return; if (name === 'value') this.value = now ?? ''; else this.refresh(); }
   protected focal() { return this.btn; }
   protected refuse() { this.report(); }
-  formResetCallback() { this.wrong = false; this.value = this.getAttribute('value') ?? this.chosen() ?? ''; }
+  private start = '';
+  formResetCallback() {
+    this.wrong = false; const was = this.value; this.value = this.getAttribute('value') ?? (this.led ? this.start : this.chosen()) ?? '';
+    if (this.led && was !== this.value) this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { value: this.value, label: this.value ? this.list[this.at] : '' } }));
+  }
   formStateRestoreCallback(was: string) { this.value = this.kept(was); }
   /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */
   private get sent(): string { return this.shut[this.at] ? '' : this.value; }
@@ -251,6 +258,7 @@ export class HySelect extends HyControl {
   /** Reads the options again, keeping what was chosen if it is still there. */
   protected refresh() {
     if (!this.cap) return;
+    if (this.isConnected && this.cap.parentNode !== this) { this.rest(); this.append(this.cap); } // everything in it was replaced
     if (this.disabled && this.open) this.hide(this.near(), false);
     const own = this.own, said = (this.getAttribute('options') ?? '').split(',').map((t) => t.trim()).filter(Boolean);
     const worth = (o: HTMLOptionElement) => o.getAttribute('value') ?? o.textContent!.trim(), blank = !said.length && own.length > 0 && !worth(own[0]);
@@ -309,19 +317,19 @@ export class HySelect extends HyControl {
   private rise() {
     if (!this.up) {
       const b = this.cap.getBoundingClientRect(), below = getComputedStyle(this.cap).marginBottom;
-      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
+      if (float(this.cap)) { this.up = true; this.held = this.style.minHeight; this.style.minHeight = `${b.height / zoomed(this) + parseFloat(below)}px`; addEventListener('scroll', this.move, true); addEventListener('resize', this.move); }
     }
     this.lie();
   }
   private lie() {
     const b = (this.up ? this : this.cap).getBoundingClientRect(), h = this.h;
-    if (this.up) { this.cap.style.left = `${b.left}px`; this.cap.style.top = `${b.top}px`; this.cap.style.width = `${b.width}px`; }
+    if (this.up) { const z = zoomed(this.cap); this.cap.style.left = `${b.left / z}px`; this.cap.style.top = `${b.top / z}px`; this.cap.style.width = `${b.width / z}px`; }
     // The list ends at the edge of the screen. What is past it runs in as the list is moved.
     this.roomUp = b.top + h / 2 - 8; this.roomDown = innerHeight - b.top - h / 2 - 8;
   }
   private rest() {
     if (!this.up) return;
-    this.up = false; removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
+    this.up = false; if (this.open) this.hide(this.near(), false); removeEventListener('scroll', this.move, true); removeEventListener('resize', this.move);
     const on = this.btn.matches(':focus');
     sink(this.cap); for (const k of ['left', 'top', 'width'] as const) this.cap.style[k] = ''; this.style.minHeight = this.held; if (!this.getAttribute('style')) this.removeAttribute('style');
     if (on && !this.btn.matches(':focus')) this.btn.focus({ preventScroll: true });
@@ -397,7 +405,7 @@ export class HySwitch extends HyControl {
     if (!this.own) {
       tidy(this);
       this.own = parts(`${BADGE}<span class="hint" aria-hidden="true" id="hy-hint-${++uid}"></span><span class="hy-disc" aria-hidden="true"><i></i></span>`);
-      this.first = this.on;
+      if (!this.led) this.first = this.on;
       this.dataset.glyph = 'dot';
       if (!this.hasAttribute('role')) this.setAttribute('role', 'switch');
       // A link in its words is a link: following it switches nothing.
@@ -422,16 +430,19 @@ export class HySwitch extends HyControl {
     this.setAttribute('aria-invalid', 'true'); describe(this, hint.id, true); }
   /** The page's own words in it. */
   private get says() { return Array.from(this.childNodes).filter((n) => !this.own!.includes(n as HTMLElement)).map((n) => n.textContent).join('').trim(); }
-  formResetCallback() { this.wrong = false; this.on = this.first; this.refresh(); }
-  formStateRestoreCallback(was: string | null) { const t = this.kept(was); this.on = !!t && t !== 'off'; }
+  formResetCallback() {
+    this.wrong = false; const was = this.on; this.toggleAttribute('on', this.first); this.refresh();
+    if (this.led && was !== this.on) this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail: { on: this.on, value: this.value, label: this.says } }));
+  }
+  formStateRestoreCallback(was: string | null) { const t = this.kept(was); this.toggleAttribute('on', !!t && t !== 'off'); }
 
   get on() { return this.hasAttribute('on'); }
-  set on(v: boolean) { this.toggleAttribute('on', !!v); }
+  set on(v: boolean) { if (!this.own) this.led = true; if (this.led && (!this.own || !!v !== this.on)) this.first = !!v; this.toggleAttribute('on', !!v); }
   get checked() { return this.on; }
   set checked(v: boolean) { this.on = v; }
   get value() { return this.getAttribute('value') ?? 'on'; }
   set value(v: string | null) { if (v === null || v === undefined) this.removeAttribute('value'); else this.setAttribute('value', v); }
-  private flip() { if (this.disabled) return; this.on = !this.on; voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
+  private flip() { if (this.disabled) return; this.toggleAttribute('on'); voice(this.on ? 'toggle-on' : 'toggle-off'); this.shout({ on: this.on, value: this.value, label: this.says }); }
   protected refresh() {
     if (!this.own) return;
     const name = this.getAttribute('label') || (this.says ? '' : this.said());

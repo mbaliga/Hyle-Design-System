@@ -7,6 +7,8 @@ export declare const ours: <T extends Element>(e: T) => T;
 export declare const tidy: (at: Element, ...told: (Element | null | undefined)[]) => void;
 /** True while a point of `el` shows: on the screen, and in everything round it that scrolls or cuts. */
 export declare const shows: (el: Element) => boolean;
+/** What a page zoomed with CSS multiplies lengths by, so that a place read from the screen can be written back. */
+export declare const zoomed: (el: Element) => number;
 /** Lifts something over the whole page, so that nothing round it cuts it off. It stays where it is in the document. */
 export declare const float: (el: HTMLElement) => boolean;
 export declare const sink: (el: HTMLElement) => void;
@@ -55,6 +57,9 @@ export declare abstract class HyControl extends Base {
     /** What a <label> says of it. A label can be round controls, so what changes inside one is not news. */
     protected said(): string;
     private ear?;
+    /** A framework hands a control its value before it is in the page, and again whenever its own state changes. A reset then goes back to the last value
+     * it gave, not counting those that only repeat what a person chose, and hy-change says what that was, so that the two stay the same. */
+    protected led: boolean;
     /** Tells the page in its own words too, so that a listener on the form hears every control. */
     protected shout(detail: Record<string, unknown>): void;
     /** What was kept, or what a browser fills in by itself. */

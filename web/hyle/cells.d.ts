@@ -92,6 +92,7 @@ export declare class HyCells extends HyControl {
     /** Said to a screen reader, and shown to nobody. */
     private say;
     private forgive;
+    private start;
     formResetCallback(): void;
     formStateRestoreCallback(was: string | FormData): void;
     /** Chosen tiles were taken away. An app that loads its tiles again puts new ones in their place, so the choice waits for them. */

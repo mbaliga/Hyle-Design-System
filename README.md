@@ -65,6 +65,7 @@ What to know before you build with them:
 - **Forms.** `name`, `value`, `required`, `disabled`, `<label>`, a reset and `checkValidity()` work as they do on the browser's
   own, and a `<button>` alone in `hy-cells` submits its form unless you give it `type="button"`. A field shows what
   `setCustomValidity` says.
+  In React and Vue a reset goes back to the last value your app gave, and `hy-change` tells you when that changed something.
 - **Narrow screens.** A group that does not fit stands up by itself, and long names take more lines.
 - **Right to left** follows `dir`.
 - **A strict content policy** needs no exception for the controls: `script-src 'self'; style-src 'self'` is enough. Put

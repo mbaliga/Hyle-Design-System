@@ -1,5 +1,5 @@
 import { ACTS, act } from './acts.js';
-import { HyControl, christen, describe, float, ours, shows, tidy } from './control.js';
+import { HyControl, christen, describe, float, ours, shows, tidy, zoomed } from './control.js';
 import { frame, stand, tissue } from './membrane.js';
 import { define, lift, reflect, still, wear, words } from './style.js';
 import { voice } from './voice.js';
@@ -192,7 +192,8 @@ export class HyCells extends HyControl {
         const up = own.bottom + 10 + h > innerHeight && own.top > innerHeight - own.bottom, over = h > innerHeight - 24;
         this.toggleAttribute('data-up', up && !over);
         // A menu taller than the screen draws its cells closer and starts at the top of it.
-        this.style.cssText = `${free ? 'position:fixed;' : ''}left:${left - all.left}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${12 - all.top}px` : up ? `bottom:${all.bottom - own.top + 10}px` : `top:${own.bottom - all.top + 10}px`}`;
+        const z = zoomed(this);
+        this.style.cssText = `${free ? 'position:fixed;' : ''}left:${(left - all.left) / z}px;right:auto;${over ? `--cell:${Math.max(24, Math.floor((innerHeight - 24) / this.cells.length))}px;top:${(12 - all.top) / z}px` : up ? `bottom:${(all.bottom - own.top) / z + 10}px` : `top:${(own.bottom - all.top) / z + 10}px`}`;
         // Too many even then: it scrolls.
         if (over && this.offsetHeight > innerHeight - 24) {
             this.scrolls = true;
@@ -210,8 +211,11 @@ export class HyCells extends HyControl {
         this.style.setProperty('--wide', `${Math.max(own.width, room)}px`);
         this.style.setProperty('--said', `${this.note.offsetHeight}px`);
     }
-    attributeChangedCallback(k, _, v) { if (k === 'value' && v !== _)
+    attributeChangedCallback(k, _, v) { if (k === 'value' && v !== _) {
+        const led = this.led;
         this.value = v ?? '';
+        this.led = led;
+    }
     else
         this.refresh(); }
     refresh() { if (this.ready) {
@@ -275,10 +279,29 @@ export class HyCells extends HyControl {
     }
     forgive() { if (!this.hasAttribute('data-needed'))
         return; this.removeAttribute('data-needed'); this.removeAttribute('aria-invalid'); describe(this, this.note.id, false); this.note.textContent = ''; this.ask(); }
-    formResetCallback() { const v = this.getAttribute('value'); if (v !== null)
-        this.value = v;
-    else
-        this.values = this.first; this.forgive(); }
+    start = [];
+    formResetCallback() {
+        const v = this.getAttribute('value'), was = this.values, any = this.getAttribute('choice') === 'any';
+        if (v !== null)
+            this.value = v;
+        else
+            this.values = this.led ? this.start : this.first;
+        this.forgive();
+        if (!this.led || String(was) === String(this.values))
+            return;
+        const say = (detail) => this.dispatchEvent(new CustomEvent('hy-change', { bubbles: true, detail }));
+        if (any) {
+            for (const b of this.cells) {
+                const x = worth(b), on = this.values.includes(x);
+                if (on !== was.includes(x))
+                    say({ value: x, label: named(b), on });
+            }
+        }
+        else {
+            const b = this.picked[0];
+            say({ value: this.value, label: b ? named(b) : '', on: !!b });
+        }
+    }
     formStateRestoreCallback(was) { const t = this.kept(was); this.values = t.startsWith('[') ? JSON.parse(t) : t ? [t] : []; }
     /** Chosen tiles were taken away. An app that loads its tiles again puts new ones in their place, so the choice waits for them. */
     miss(all) {
@@ -338,13 +361,13 @@ export class HyCells extends HyControl {
             this.seen?.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: NAMED });
             if (!b.hasAttribute('type') && (one || any || b.dataset.form === 'more'))
                 b.type = 'button';
-            let light = b.querySelector(':scope > hy-light');
+            let light = b.querySelector(':scope > hy-light[data-hy]'); // a light the page put there is the page's
             const name = named(b), mark = this.fell(b) ? 'dead' : b.dataset.form === 'open' ? 'open' : b.dataset.where;
             if (!mark)
                 light?.remove();
             else {
                 if (!light) {
-                    light = document.createElement('hy-light');
+                    light = ours(document.createElement('hy-light'));
                     b.prepend(light);
                 }
                 keep(light, 'kind', mark);
@@ -460,7 +483,9 @@ export class HyCells extends HyControl {
     get value() { return this.values[0] ?? ''; }
     set value(v) { this.values = Array.isArray(v) ? v.map(String) : v === null || v === undefined ? [] : this.getAttribute('choice') === 'any' ? (v === '' ? [] : String(v).split(',')) : [String(v)]; }
     get values() { return this.picked.map(worth); }
-    set values(v) { this.lost = false; this.wanted = v.map(String); if (this.ready) {
+    set values(v) { if (!this.ready)
+        this.led = true; if (this.led && (!this.ready || String(v) !== String(this.values)))
+        this.start = v.map(String); this.lost = false; this.wanted = v.map(String); if (this.ready) {
         this.dress();
         this.kick();
     } }
@@ -578,7 +603,7 @@ export class HyCells extends HyControl {
     }
     /** The bud divides into the choices it held. */
     menu(b) {
-        const again = this.from === b;
+        const again = this.from === b, entries = (b.dataset.menu ?? '').split(',').map((t) => t.trim()).filter((t) => t && !t.endsWith('='));
         if (this.shutMenu) {
             this.shutMenu();
             if (again) {
@@ -586,6 +611,8 @@ export class HyCells extends HyControl {
                 return;
             }
         }
+        if (!entries.length)
+            return;
         const m = ours(document.createElement('hy-cells'));
         this.from = m.from = b;
         this.held = b.dataset.menu;
@@ -593,8 +620,8 @@ export class HyCells extends HyControl {
         m.setAttribute('role', 'menu');
         m.setAttribute('aria-label', b.dataset.name ?? '');
         m.setAttribute('mute', '');
-        for (const t of (b.dataset.menu ?? '').split(',')) {
-            const [, v, l] = /^(?:([^=]*)=)?([^]*)$/.exec(t.trim()), x = document.createElement('button');
+        for (const t of entries) {
+            const [, v, l] = /^(?:([^=]*)=)?([^]*)$/.exec(t), x = document.createElement('button');
             x.type = 'button';
             x.textContent = l;
             if (v !== undefined)
@@ -783,7 +810,7 @@ export class HyCells extends HyControl {
     marks(c) {
         const form = this.asleep(c) ? 'dormant' : c.dataset.form ?? '';
         const on = c.getAttribute('aria-checked') === 'true' || c.getAttribute('aria-pressed') === 'true';
-        return [form === 'more' ? '' : form, on ? 'on' : '', c.dataset.where === 'local' ? 'local' : '', this.fell(c) ? 'died' : '', c.matches(':focus-visible') ? 'focus' : ''].filter(Boolean).join(' ');
+        return [form === 'more' ? '' : form, on ? 'on' : '', c.offsetHeight > (parseFloat(getComputedStyle(c).minHeight) || 48) * 1.3 ? 'tall' : '', c.dataset.where === 'local' ? 'local' : '', this.fell(c) ? 'died' : '', c.matches(':focus-visible') ? 'focus' : ''].filter(Boolean).join(' ');
     }
     draw() { this.plan()?.(); }
     /** Measures now, and hands back the drawing to be done once everything else has been measured. */
@@ -796,7 +823,7 @@ export class HyCells extends HyControl {
         const deed = lone && dividing < 0.02 && this.grown >= 1 ? this.deed(first) : undefined;
         if (deed) {
             const parts = act(deed, W, H, this.acting, (first.dataset.menu ?? ',,').split(',').length), marks = this.marks(first);
-            const glow = /primary/.test(marks) && /focus/.test(marks) ? halo(parts.find((x) => x.kind === 'body')?.d ?? '') : '';
+            const glow = /primary|\bon\b/.test(marks) && /focus/.test(marks) ? halo(parts.find((x) => x.kind === 'body')?.d ?? '') : '';
             return () => this.put(glow + parts.map((x) => `<path class="${x.kind} ${marks}" d="${x.d}"${x.opacity < 1 ? ` opacity="${x.opacity.toFixed(3)}"` : ''}/>`).join(''), W, H, false, turn);
         }
         const lean = parseFloat(worn.getPropertyValue('--hy-lean')), tribe = worn.getPropertyValue('--hy-organism').trim();
@@ -805,7 +832,7 @@ export class HyCells extends HyControl {
         const { now, left } = stand(w, h, this.grown, this.anchor), line = frame(now, h, shape, unit, left);
         if (lone && dividing < 0.02) {
             const nick = first.dataset.form === 'open' && !this.asleep(first) ? ` stroke-dasharray="${(line.length - 11).toFixed(1)} 11" stroke-dashoffset="${(-line.length * 0.2).toFixed(1)}"` : '', marks = this.marks(first);
-            return () => this.put(`${/primary/.test(marks) && /focus/.test(marks) ? halo(line.d) : ''}<path class="body ${marks}" d="${line.d}"${nick}/>`, W, H, false, turn);
+            return () => this.put(`${/primary|\bon\b/.test(marks) && /focus/.test(marks) ? halo(line.d) : ''}<path class="body ${marks}" d="${line.d}"${nick}/>`, W, H, false, turn);
         }
         const bodies = tissue({ names: cells.map((c) => c.dataset.name ?? ''), edges, w, h, shape, unit, organism: this.getAttribute('organism') ?? (tribe || undefined), variance: this.hasAttribute('variance') ? Number(this.getAttribute('variance')) : Number.isNaN(lean) ? undefined : lean, shift: this.shift, grown: this.grown, anchor: this.anchor, dividing, split });
         let out = `<path class="frame" d="${line.d}"/>`, over = '';

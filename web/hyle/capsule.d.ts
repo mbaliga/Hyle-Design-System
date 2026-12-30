@@ -20,6 +20,7 @@ export declare class HyCapsule extends Base {
     set check(f: ((value: string) => string | null) | undefined);
     /** With a `check`, a value written by the page has to be judged before the form is. The browser says nothing of it, so it is listened for. */
     private watch;
+    private mineToo;
     private watched?;
     private heeded?;
     private mine;
@@ -114,6 +115,7 @@ export declare class HySelect extends HyControl {
     attributeChangedCallback(name: string, _: string | null, now: string | null): void;
     protected focal(): HTMLButtonElement;
     protected refuse(): void;
+    private start;
     formResetCallback(): void;
     formStateRestoreCallback(was: string): void;
     /** What is sent. An option that cannot be chosen, like "Choose a country", is shown and not sent. */

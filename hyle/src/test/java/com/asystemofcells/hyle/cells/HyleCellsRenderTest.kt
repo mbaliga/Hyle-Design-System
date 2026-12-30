@@ -326,6 +326,17 @@ class HyleCellsRenderTest {
         }
     }
 
+    @Test fun `one cell on its own is filled when it is chosen, so its name can be read`() {
+        for (light in listOf(false, true)) {
+            val p = cellPaint(if (light) lightHyleColors() else darkHyleColors(), if (light) lightHyleRoles() else darkHyleRoles())
+            val on = look(light) { HyleCellSwitches(cells("Mute"), setOf(0), { _, _ -> }) }
+            val off = look(light) { HyleCellSwitches(cells("Mute"), setOf(), { _, _ -> }) }
+            val x = on.w - 9f
+            assertTrue("light=$light: chosen and not filled", far(on.at(x, 0.45f * 48f), p.accentInk.toArgb()) <= 12)
+            assertTrue("light=$light: filled and not chosen", far(off.at(x, 0.45f * 48f), p.accentInk.toArgb()) > 40)
+        }
+    }
+
     @Test fun `violet is lit from above, and edged in radium only where the work runs here, only in dark`() {
         for (light in listOf(false, true)) {
             val p = cellPaint(if (light) lightHyleColors() else darkHyleColors(), if (light) lightHyleRoles() else darkHyleRoles())

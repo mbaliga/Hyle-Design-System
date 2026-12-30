@@ -65,6 +65,9 @@ const FILLS = {
     body: [0.25, [[0, 'pressed'], [0.55, 'control'], [1, 'pane']]],
     lit: [0.22, [[0, 'accent-top'], [0.2, 'accent-lit'], [0.62, 'accent'], [0.84, 'accent-shade'], [1, 'accent-foot']]],
     on: [0.22, [[0, 'accent-top'], [0.45, 'accent-ink'], [0.84, 'accent-held'], [1, 'accent-foot']]],
+    // A cell of several lines keeps its deep foot under the words, not behind the last of them.
+    'lit-tall': [0.05, [[0, 'accent-top'], [0.1, 'accent-lit'], [0.9, 'accent'], [0.96, 'accent-shade'], [1, 'accent-foot']]],
+    'on-tall': [0.05, [[0, 'accent-top'], [0.3, 'accent-ink'], [0.9, 'accent-ink'], [0.96, 'accent-held'], [1, 'accent-foot']]],
 };
 /** The gradients, named hy-body, hy-lit and hy-on. A column is drawn turned, so its own are turned back. */
 export const fills = (id = '') => Object.entries(FILLS).flatMap(([k, [lean, stops]]) => ['', '-col'].map((col) => `<linearGradient id="hy-${k}${col}${id}" x1="0" y1="0" ${col ? `x2="1" y2="${lean}"` : `x2="${lean}" y2="1"`}>${stops.map(([at, c]) => `<stop offset="${at}" class="hy-at-${c}"/>`).join('')}</linearGradient>`)).join('');
@@ -104,21 +107,22 @@ hy-cells[data-col] { flex-direction: column; }
 hy-cells > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 hy-cells > svg path { fill: var(--hy-fill-body, url(#hy-body)); stroke: var(--hy-edge); stroke-opacity: .55; stroke-width: 1; }
 hy-cells[data-col] > svg path.tile { fill: var(--hy-fill-body-col, url(#hy-body-col)); }
-hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; } hy-cells[data-col] > svg path.tile.primary { fill: var(--hy-fill-lit-col, url(#hy-lit-col)); }
+hy-cells > svg path.primary { fill: var(--hy-fill-lit, url(#hy-lit)); stroke: none; } hy-cells[data-col] > svg path.tile.primary { fill: var(--hy-fill-lit-col, url(#hy-lit-col)); } hy-cells > svg path.primary.tall { fill: var(--hy-fill-lit-tall, url(#hy-lit-tall)); } hy-cells[data-col] > svg path.tile.primary.tall { fill: var(--hy-fill-lit-tall-col, url(#hy-lit-tall-col)); }
 hy-cells > svg path.dormant { fill: none; stroke-opacity: .8; stroke-dasharray: 3 4; }
 hy-cells > svg path.body.open { stroke-opacity: .85; }
-hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); }
+hy-cells > svg path.twin { fill: var(--hy-pane); stroke-opacity: .8; } hy-cells > svg path.glass { fill: var(--hy-ground); stroke-opacity: .8; } hy-cells > svg path.held { fill: var(--hy-ink-3); stroke: none; } hy-cells > svg path.held.primary { fill: var(--hy-on-accent); } hy-cells > svg path.held.on { fill: var(--hy-ground); }
 hy-cells > svg path:is(.body, .tile).died { stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; stroke-dasharray: 7 5; }
 hy-cells > svg .bead { fill: var(--hy-local-ink); } hy-cells > svg .bead.onto { fill: var(--hy-on-accent); } hy-cells > svg .bead.away { fill: none; stroke: var(--hy-cloud-ink); stroke-width: 2; }
 hy-cells > svg path.loose { fill: none; stroke: var(--hy-signal); stroke-opacity: 1; stroke-width: 1.5; }
 hy-cells > svg path.frame { fill: var(--hy-ground); stroke: none; } hy-cells > svg path.rim { fill: none; stroke-opacity: .8; }
-hy-cells > svg path.tile { stroke: none; } hy-cells > svg path.tile.on { fill: var(--hy-fill-on, url(#hy-on)); } hy-cells[data-col] > svg path.tile.on { fill: var(--hy-fill-on-col, url(#hy-on-col)); }
+hy-cells > svg path.tile { stroke: none; } hy-cells > svg path:is(.tile, .body, .part).on { fill: var(--hy-fill-on, url(#hy-on)); } hy-cells > svg path:where(.body, .part).on { stroke: none; } hy-cells[data-col] > svg path.tile.on { fill: var(--hy-fill-on-col, url(#hy-on-col)); }
+hy-cells > svg path:is(.tile, .body).on.tall { fill: var(--hy-fill-on-tall, url(#hy-on-tall)); } hy-cells[data-col] > svg path.tile.on.tall { fill: var(--hy-fill-on-tall-col, url(#hy-on-tall-col)); }
 /* Violet whose work runs on this device has a radium edge. The role is clear on light, where nothing can glow. */
-hy-cells > svg path.local:where(.body.primary, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
-hy-cells > svg path.tile.dormant, hy-cells > svg path.tile.dormant.on { fill: none; }
+hy-cells > svg path.local:where(.body.primary, .body.on, .tile.on) { stroke: var(--hy-local-rim); stroke-opacity: 1; stroke-width: 2; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--hy-local-rim) 60%, transparent)); }
+hy-cells > svg path.tile.dormant, hy-cells > svg path:is(.tile, .body, .part).dormant.on.on { fill: none; } hy-cells > svg path:is(.body, .part).dormant.on { stroke: var(--hy-edge); }
 hy-cells > svg path.join { fill: var(--hy-control); stroke: none; }
 hy-cells > svg path.gap { fill: none; stroke: var(--hy-ground); stroke-opacity: 1; stroke-width: 4; } hy-cells > svg path.gap.out { stroke: var(--hy-ink); stroke-width: 8; }
-hy-cells > svg path.body.focus:not(.primary), hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile:is(.on, .primary) ~ path.ring { stroke: var(--hy-ink); }
+hy-cells > svg path.body.focus:not(.primary, .on), hy-cells > svg path.ring { stroke: var(--hy-accent-ink); stroke-opacity: 1; stroke-width: 2; } hy-cells > svg path.ring { fill: none; } hy-cells > svg path.tile:is(.on, .primary) ~ path.ring { stroke: var(--hy-ink); }
 hy-cells { --cell: var(--hy-size, 48px); } hy-cells[size="large"] { --cell: calc(var(--hy-size, 48px) * 4 / 3); }
 hy-cells > button { position: relative; display: block; flex: 1 1 auto; min-height: var(--cell); line-height: var(--cell); min-width: 52px; max-width: 100%; margin: 0; padding: 0 calc(var(--cell) * .42); overflow: hidden; text-overflow: ellipsis; text-align: center; border: 0; background: none; color: var(--hy-ink-2); font: inherit; font-size: calc(var(--cell) * .18 + 6.4px); font-weight: 500; white-space: nowrap; cursor: pointer; outline: 0; transition: color 120ms, opacity 160ms; user-select: none; -webkit-user-select: none; }
 /* On its own, or standing in a column, a button takes as many lines as its name needs. */
@@ -212,11 +216,12 @@ hy-theme .auto g { transform-origin: 20px 6px; } hy-theme .auto[aria-pressed="tr
 dialog.hy-sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0 24px max(28px, env(safe-area-inset-bottom)); border: 0; background: var(--hy-ground); color: var(--hy-ink); font-family: var(--hy-face, system-ui, sans-serif); }
 dialog.hy-sheet[open] { display: flex; flex-direction: column; align-items: center; animation: hy-in 220ms ease; }
 dialog.hy-sheet::backdrop { background: rgba(7,7,10,.6); }
-dialog.hy-sheet p { flex: 1; display: grid; place-items: center; text-align: center; max-width: 420px; margin: 0; font-size: 26px; line-height: 1.32; }
-dialog.hy-sheet button { width: 100%; max-width: 420px; border: 0; font: inherit; font-size: 21px; cursor: pointer; border-radius: 14px; outline: 0; }
-dialog.hy-sheet .go { height: 76px; background: linear-gradient(168deg, var(--hy-accent-top), var(--hy-accent-lit) 20%, var(--hy-accent) 62%, var(--hy-accent-shade) 84%, var(--hy-accent-foot)); color: var(--hy-on-accent); } dialog.hy-sheet .back { height: 60px; background: none; color: var(--hy-ink); }
+dialog.hy-sheet p { flex: 1 0 auto; padding-block: 16px; display: grid; place-items: center; text-align: center; max-width: 420px; margin: 0; font-size: 26px; line-height: 1.32; }
+dialog.hy-sheet, dialog.hy-sheet * { box-sizing: border-box; }
+dialog.hy-sheet button { flex: none; padding: 10px 16px; line-height: 1.25; width: 100%; max-width: 420px; border: 0; font: inherit; font-size: 21px; cursor: pointer; border-radius: 14px; outline: 0; }
+dialog.hy-sheet .go { min-height: 76px; background: linear-gradient(168deg, var(--hy-accent-top), var(--hy-accent-lit) 20%, var(--hy-accent) 62%, var(--hy-accent-shade) 84%, var(--hy-accent-foot)); color: var(--hy-on-accent); } dialog.hy-sheet .back { min-height: 60px; background: none; color: var(--hy-ink); }
 dialog.hy-sheet button:focus-visible { outline: var(--hy-ring) solid var(--hy-accent-ink); outline-offset: 3px; }
-@media (min-width: 761px) { dialog.hy-sheet { background: var(--hy-pane); width: 400px; height: 484px; margin: auto; padding: 0 22px 18px; border-radius: 32px; box-shadow: var(--shadow-lg); } }
+@media (min-width: 761px) { dialog.hy-sheet { background: var(--hy-pane); width: 400px; height: fit-content; min-height: min(484px, 100dvh); max-height: 100dvh; margin: auto; padding: 0 22px 18px; border-radius: 32px; box-shadow: var(--shadow-lg); } }
 @keyframes hy-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 
 hy-mitosis, hy-subsurface { position: absolute; inset: 0; display: block; pointer-events: none; }
